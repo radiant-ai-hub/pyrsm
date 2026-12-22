@@ -181,6 +181,34 @@ def levels_list(df):
     return {str(col): cat_levels(df[col]) for col in df.columns}
 
 
+def _level_text(value) -> str | None:
+    """A grid value as the level it names: 1, 1.0 and "1" all name level "1"."""
+    if value is None:
+        return None
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value)
+
+
+def _to_levels(s: pl.Series, dtype) -> pl.Series:
+    """Values matched to an Enum's (or Categorical's) levels by name.
+
+    A number is the level with that label, never the level at that position:
+    polars 1.x cast the integer 1 to an Enum's second level (pclass = 1 gave
+    "2nd"), and polars 2 refuses the cast. A value that is not a level raises.
+    """
+    text = pl.Series(s.name, [_level_text(v) for v in s.to_list()], dtype=pl.String)
+    if isinstance(dtype, pl.Enum):
+        levels = dtype.categories.to_list()
+        unknown = sorted({v for v in text.drop_nulls().to_list() if v not in levels})
+        if unknown:
+            raise ValueError(
+                f"{s.name} = {', '.join(unknown)} is not one of its levels: "
+                f"{', '.join(levels)}"
+            )
+    return text.cast(dtype)
+
+
 def expand_grid(dct, schema=None):
     """
     Provide a dictionary and get a polars DataFrame back with all possible
@@ -213,7 +241,11 @@ def expand_grid(dct, schema=None):
                 target_dtype = schema[col]
                 current_dtype = df[col].dtype
                 # Only cast if types differ and target is a valid polars dtype
-                if current_dtype != target_dtype and isinstance(
+                if isinstance(target_dtype, (pl.Enum, pl.Categorical)) and (
+                    current_dtype != target_dtype
+                ):
+                    cast_exprs.append(_to_levels(df[col], target_dtype))
+                elif current_dtype != target_dtype and isinstance(
                     target_dtype, pl.DataType
                 ):
                     cast_exprs.append(pl.col(col).cast(target_dtype))

@@ -231,6 +231,18 @@ def explore(
     if isinstance(df, pl.LazyFrame):
         df = df.collect(engine="in-memory")
 
+    # A grouping variable is constant within each of its own groups, so it is
+    # not summarised there. A text one gave a row of text "statistics" on
+    # polars 1.x (min = max = the group's label, mean null); polars 2 raises.
+    if cols is not None and by_cols:
+        kept = [c for c in cols if c not in by_cols]
+        if not kept:
+            raise ValueError(
+                "Every selected variable is also a grouping variable; select "
+                "at least one variable that is not in 'by'."
+            )
+        cols = kept
+
     # Convert categorical columns to dummies if requested
     if to_dummies:
         schema = df.schema
