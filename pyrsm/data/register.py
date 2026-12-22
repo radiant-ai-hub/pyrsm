@@ -21,7 +21,7 @@ def _as_polars(data: Any):
     import polars as pl
 
     if isinstance(data, pl.LazyFrame):
-        return data.collect()
+        return data.collect(engine="in-memory")
     if isinstance(data, pl.DataFrame):
         return data
     try:

@@ -1823,8 +1823,7 @@ def plot_predictions(
     # their own order (household size 3, 4, ..., 10 -- not "10", "3", "4")
     for v in dict.fromkeys(x for x in [color, facet_row, facet_col] if x):
         if isinstance(df.schema[v], pl.Enum | pl.Categorical):
-            present = set(df[v].cast(pl.Utf8).to_list())
-            levels = [lv for lv in df[v].cat.get_categories().to_list() if lv in present]
+            levels = cat_levels(df[v], drop_unused=True)
         else:
             levels = [str(x) for x in df[v].unique().drop_nulls().sort().to_list()]
         df = df.with_columns(pl.col(v).cast(pl.Utf8).cast(pl.Enum(levels)))

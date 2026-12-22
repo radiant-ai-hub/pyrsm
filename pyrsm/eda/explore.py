@@ -47,7 +47,7 @@ def _grouped_result(
     ``header="function"``, flipped to ``by..., statistic, <variable>...``
     for ``header="variable"``.
     """
-    wide = lf.group_by(by_cols).agg(exprs).collect()
+    wide = lf.group_by(by_cols).agg(exprs).collect(engine="in-memory")
 
     # Map each generated column back to its (variable, function) pair rather
     # than parsing the name — a column called "unit_price" would make
@@ -220,7 +220,7 @@ def explore(
         from pyrsm.data_scope import apply_scope
 
         if isinstance(df, pl.LazyFrame):
-            df = df.collect()
+            df = df.collect(engine="in-memory")
         df = apply_scope(df, data_filter, sort, slice)
 
     # Normalize ``by`` to a list so one and many grouping variables follow
@@ -229,7 +229,7 @@ def explore(
 
     # Materialize if LazyFrame
     if isinstance(df, pl.LazyFrame):
-        df = df.collect()
+        df = df.collect(engine="in-memory")
 
     # Convert categorical columns to dummies if requested
     if to_dummies:
@@ -309,7 +309,7 @@ def explore(
         result = _grouped_result(lf, by_cols, cols, agg, exprs, header)
     elif header == "variable":
         # Statistics as rows, variables as columns
-        wide_result = lf.select(exprs).collect()
+        wide_result = lf.select(exprs).collect(engine="in-memory")
         rows = []
         for func in agg:
             row = {"statistic": func}
@@ -319,7 +319,7 @@ def explore(
         result = pl.DataFrame(rows)
     else:
         # Variables as rows, functions as columns (default)
-        wide_result = lf.select(exprs).collect()
+        wide_result = lf.select(exprs).collect(engine="in-memory")
         rows = []
         for col in cols:
             row = {"variable": col}

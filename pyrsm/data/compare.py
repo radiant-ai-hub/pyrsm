@@ -100,7 +100,7 @@ def _to_polars(frame: Any) -> tuple[pl.DataFrame, bool]:
     if isinstance(frame, pl.DataFrame):
         return frame, False
     if isinstance(frame, pl.LazyFrame):
-        return frame.collect(), False
+        return frame.collect(engine="in-memory"), False
     try:
         import pandas as pd
     except ImportError:  # pragma: no cover - pandas is a pyrsm dependency

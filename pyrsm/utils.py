@@ -137,6 +137,22 @@ def cat_levels(s, drop_unused: bool = False) -> list:
     return s.drop_nulls().unique(maintain_order=True).to_list()
 
 
+def quantile_bins(s: pl.Series, inner_breaks, n: int) -> np.ndarray:
+    """1-based bin numbers of ``s`` for ``n`` right-closed bins split at ``inner_breaks``.
+
+    Polars 2 replaced ``Series.cut`` (deprecated) with ``bin_intervals``;
+    polars 1.x has only ``cut``. Both give right-closed bins here.
+    """
+    labels = [str(i) for i in range(n)]
+    # NaN stays missing: bin_intervals puts NaN in the top bin, cut left it null.
+    s = s.fill_nan(None)
+    if hasattr(s, "bin_intervals"):
+        binned = s.bin_intervals(list(inner_breaks), labels=labels, right_closed=True)
+    else:
+        binned = s.cut(list(inner_breaks), labels=labels)
+    return binned.cast(pl.String).cast(pl.Int64).to_numpy() + 1
+
+
 def levels_list(df):
     """
     Provide a DataFrame and get a dictionary back with the unique values for
@@ -239,6 +255,9 @@ def table2data(df, freq):
     other_cols = [c for c in df.columns if c != freq]
 
     # Repeat each row by its frequency value
+    # Rows with frequency 0 are dropped first: exploding their empty lists gave
+    # a row of nulls on polars 1.x and gives no row on polars 2.
+    df = df.filter(pl.col(freq) > 0)
     return df.select(other_cols).select(pl.all().repeat_by(df[freq])).explode(pl.all())
 
 

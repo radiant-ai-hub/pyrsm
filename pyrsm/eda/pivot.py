@@ -160,7 +160,7 @@ def pivot(
         from pyrsm.data_scope import apply_scope
 
         if isinstance(df, pl.LazyFrame):
-            df = df.collect()
+            df = df.collect(engine="in-memory")
         df = apply_scope(df, data_filter, sort, slice)
 
     # Convert to LazyFrame for consistency
@@ -206,7 +206,7 @@ def pivot(
         result = result.rename({"value": value_col})
 
         # Collect for further processing
-        pivoted = result.collect()
+        pivoted = result.collect(engine="in-memory")
 
         # ``perc`` never applies to raw frequencies, so record which value
         # columns are plain integer counts before ``totals`` casts every
@@ -242,7 +242,7 @@ def pivot(
             for col in pivoted.columns:
                 if col not in rows_list:
                     total_vals[col] = float(pivoted[col].sum())
-            total_vals[value_col] = float(lf.select(agg_expr).collect().item())
+            total_vals[value_col] = float(lf.select(agg_expr).collect(engine="in-memory").item())
 
             total_row = pl.DataFrame([total_vals])
             pivoted = pl.concat([pivoted, total_row])
@@ -262,7 +262,7 @@ def pivot(
 
     # Polars LazyFrame.pivot requires collect first; rows and columns in the
     # order of the variables' levels (radiant.data).
-    df_grouped = grouped.collect().sort(group_cols, nulls_last=True)
+    df_grouped = grouped.collect(engine="in-memory").sort(group_cols, nulls_last=True)
 
     # Pivot the data
     pivoted = df_grouped.pivot(
@@ -298,7 +298,7 @@ def pivot(
     # group, not the sum of the cell means. Computed before any totals row or
     # column is attached, so normalizing never counts an observation twice.
     row_marg = (
-        lf.group_by(rows_list).agg(agg_expr).collect()
+        lf.group_by(rows_list).agg(agg_expr).collect(engine="in-memory")
         .with_columns(pl.col(c).cast(pivoted[c].dtype) for c in rows_list)
     )
     raw_row_totals = (
@@ -307,7 +307,7 @@ def pivot(
         .get_column("value")
         .cast(pl.Float64)
     )
-    col_marg = lf.group_by(cols).agg(agg_expr).collect()
+    col_marg = lf.group_by(cols).agg(agg_expr).collect(engine="in-memory")
     col_marg_map = {
         ("null" if k is None else str(k)): v
         for k, v in zip(col_marg[cols].to_list(), col_marg["value"].to_list())
@@ -316,7 +316,7 @@ def pivot(
         col: float(col_marg_map[col]) if col_marg_map.get(col) is not None else float("nan")
         for col in data_cols
     }
-    grand_total = float(lf.select(agg_expr).collect().item())
+    grand_total = float(lf.select(agg_expr).collect(engine="in-memory").item())
 
     # Normalize the data cells. The result is a proportion (0-1), as in
     # radiant.data; ``perc`` below is the opt-in that renders percentages.

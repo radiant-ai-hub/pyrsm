@@ -16,7 +16,7 @@ from sklearn import metrics
 
 # from pyrsm import xtile, bincode
 from ..bins import bincode, xtile
-from ..utils import check_dataframe, ifelse
+from ..utils import check_dataframe, ifelse, quantile_bins
 from pyrsm.plot_style import FILL, LINE, REF, theme_pyrsm
 
 
@@ -263,8 +263,7 @@ def uplift_tab(df, rvar, lev, pred, tvar, tlev, scale=1, qnt=10):
         if len(np.unique(breaks)) == len(breaks):
             # Use polars cut
             s = pl.Series("x", x)
-            cut_result = s.cut(breaks[1:-1], labels=[str(i) for i in range(n)])
-            bins = cut_result.cast(pl.String).cast(pl.Int64).to_numpy() + 1
+            bins = quantile_bins(s, breaks[1:-1], n)  # 1-indexed, like bincode
         else:
             bins = bincode(x, breaks)
 

@@ -28,7 +28,7 @@ import polars as pl
 
 from pyrsm.data_scope import apply_scope
 from pyrsm.plot_style import FILL, LINE, REF, theme_pyrsm
-from pyrsm.utils import check_dataframe
+from pyrsm.utils import cat_levels, check_dataframe
 from pyrsm.basics import display_utils as du
 
 __all__ = ["evalreg", "evalbin", "confusion", "uplift", "auc", "rig", "xtile"]
@@ -113,10 +113,7 @@ def _splits(
 def _levels(series: pl.Series) -> list[str]:
     """Response levels in Radiant's order: factor levels, else sorted strings."""
     if isinstance(series.dtype, (pl.Enum, pl.Categorical)):
-        try:
-            return [str(v) for v in series.cat.get_categories().to_list()]
-        except Exception:  # pragma: no cover - older polars
-            pass
+        return [str(v) for v in cat_levels(series)]
     vals = series.drop_nulls().cast(pl.Utf8).unique().to_list()
     return sorted(vals)
 
