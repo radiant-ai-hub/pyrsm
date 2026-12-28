@@ -1,9 +1,9 @@
 import numpy as np
 import polars as pl
 
+from pyrsm.basics import display_utils as du
 from pyrsm.data_scope import apply_scope, print_scope
 from pyrsm.utils import check_dataframe
-from pyrsm.basics import display_utils as du
 
 
 class randomizer:
@@ -179,10 +179,14 @@ class randomizer:
         with pl.Config(tbl_hide_dataframe_shape=True, tbl_rows=-1, tbl_hide_column_data_types=True):
             print("\nAssignment frequencies:")
             if self.blocks is None:
-                print(pl.DataFrame({
-                    self.label: conds + ["Total"],
-                    "n": [int(v) for v in counts["count"].to_list()] + [total],
-                }))
+                print(
+                    pl.DataFrame(
+                        {
+                            self.label: conds + ["Total"],
+                            "n": [int(v) for v in counts["count"].to_list()] + [total],
+                        }
+                    )
+                )
             else:
                 cross = (
                     self.data.group_by([self.blocks, self.label])
@@ -197,10 +201,17 @@ class randomizer:
                 )
                 print(cross)
             print("\nAssignment proportions:")
-            print(pl.DataFrame({
-                self.label: conds + ["Total"],
-                "proportion": [round(int(v) / total, dec) for v in counts["count"].to_list()] + [1.0],
-            }))
+            print(
+                pl.DataFrame(
+                    {
+                        self.label: conds + ["Total"],
+                        "proportion": [
+                            round(int(v) / total, dec) for v in counts["count"].to_list()
+                        ]
+                        + [1.0],
+                    }
+                )
+            )
 
 
 def _complete_ra(n, conditions, probs, rng):

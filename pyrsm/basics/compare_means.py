@@ -7,10 +7,10 @@ import polars as pl
 
 import pyrsm.basics.display_utils as du
 import pyrsm.basics.utils as bu
-from pyrsm.utils import cat_levels, check_dataframe, ifelse
 from pyrsm.data_scope import apply_scope, print_scope
-from pyrsm.plot_utils import plot_each
 from pyrsm.plot_style import ALPHA, FILL, REF, SE, theme_pyrsm
+from pyrsm.plot_utils import plot_each
+from pyrsm.utils import cat_levels, check_dataframe, ifelse
 
 
 @lru_cache(maxsize=1)
@@ -36,7 +36,6 @@ def _sig_stars():
     return model_mod.sig_stars
 
 
-
 def _group_levels(s: "pl.Series") -> list:
     """Levels of a grouping variable: Enum order (text: order of appearance;
     numbers: numeric order), without levels that do not occur -- R drops
@@ -45,6 +44,7 @@ def _group_levels(s: "pl.Series") -> list:
         return [str(x) for x in cat_levels(s, drop_unused=True)]
     # numeric order, as the text the column is cast to below ("0", "2.0", "true")
     return s.drop_nulls().unique().sort().cast(pl.Utf8).to_list()
+
 
 class compare_means:
     """
@@ -223,12 +223,16 @@ class compare_means:
                 or self.data.get_column(self.var1).n_unique() > 10
             ):
                 cols = [self.var1] + var2_list
-                self.data = self.data.select(cols).unpivot(
-                    index=[],
-                    on=cols,
-                    variable_name="variable",
-                    value_name="value",
-                ).with_columns(pl.col("variable").cast(pl.Enum(cols)))
+                self.data = (
+                    self.data.select(cols)
+                    .unpivot(
+                        index=[],
+                        on=cols,
+                        variable_name="variable",
+                        value_name="value",
+                    )
+                    .with_columns(pl.col("variable").cast(pl.Enum(cols)))
+                )
                 # levels in the order selected, as radiant.basics
                 # (factor(levels = vars))
                 self.var1 = "variable"
@@ -263,8 +267,7 @@ class compare_means:
             x_var = np.nanvar(x, ddof=1)
             y_var = np.nanvar(y, ddof=1)
             dof = (x_var / x.size + y_var / y.size) ** 2 / (
-                (x_var / x.size) ** 2 / (x.size - 1)
-                + (y_var / y.size) ** 2 / (y.size - 1)
+                (x_var / x.size) ** 2 / (x.size - 1) + (y_var / y.size) ** 2 / (y.size - 1)
             )
 
             return dof
@@ -295,9 +298,7 @@ class compare_means:
             )
             .with_columns(
                 pl.struct(["n", "se"])
-                .map_elements(
-                    lambda s: margin_of_error(s["n"], s["se"]), return_dtype=pl.Float64
-                )
+                .map_elements(lambda s: margin_of_error(s["n"], s["se"]), return_dtype=pl.Float64)
                 .alias("me")
             )
             # rows in level order (Enum order), not order of appearance
@@ -322,16 +323,8 @@ class compare_means:
             alt_hyp = f"{v1} {alt_hyp_sign} {v2}"
 
             # Replace NaN with null, then compute the mean (ignoring nulls)
-            x_series = (
-                self.data.filter(pl.col(self.var1) == v1)
-                .get_column(self.var2)
-                .drop_nulls()
-            )
-            y_series = (
-                self.data.filter(pl.col(self.var1) == v2)
-                .get_column(self.var2)
-                .drop_nulls()
-            )
+            x_series = self.data.filter(pl.col(self.var1) == v1).get_column(self.var2).drop_nulls()
+            y_series = self.data.filter(pl.col(self.var1) == v2).get_column(self.var2).drop_nulls()
             diff = x_series.mean() - y_series.mean()
             x = x_series.to_numpy()
             y = y_series.to_numpy()
@@ -351,16 +344,12 @@ class compare_means:
                         alternative=self.alt_hyp,
                     )
                 else:
-                    result = stats.ttest_rel(
-                        x, y, nan_policy="omit", alternative=self.alt_hyp
-                    )
+                    result = stats.ttest_rel(x, y, nan_policy="omit", alternative=self.alt_hyp)
             elif self.test_type == "wilcox":
                 if self.sample_type == "independent":
                     result = stats.ranksums(x, y, alternative=self.alt_hyp)
                 else:
-                    result = stats.wilcoxon(
-                        x, y, correction=True, alternative=self.alt_hyp
-                    )
+                    result = stats.wilcoxon(x, y, correction=True, alternative=self.alt_hyp)
 
             t_val, p_val = result.statistic, result.pvalue
             se = diff / t_val if t_val != 0 else np.inf
@@ -441,7 +430,19 @@ class compare_means:
             column("me", semantic_type="number", decimals=dec),
         ]
         comparison_columns = [
-            column(name, semantic_type="p_value" if name == "p.value" else "number" if name in {"diff", "se", "t.value", "df"} or "%" in name else "text", decimals=dec)
+            column(
+                name,
+                semantic_type=(
+                    "p_value"
+                    if name == "p.value"
+                    else (
+                        "number"
+                        if name in {"diff", "se", "t.value", "df"} or "%" in name
+                        else "text"
+                    )
+                ),
+                decimals=dec,
+            )
             for name in comparisons.columns
         ]
         return document(
@@ -457,8 +458,18 @@ class compare_means:
                 "Adjustment": self.adjust or "None",
             },
             sections=[
-                table_section("descriptive_statistics", "Descriptive statistics", table_rows(self.descriptive_stats), descriptive_columns),
-                table_section("pairwise_comparisons", "Pairwise comparisons", table_rows(comparisons), comparison_columns),
+                table_section(
+                    "descriptive_statistics",
+                    "Descriptive statistics",
+                    table_rows(self.descriptive_stats),
+                    descriptive_columns,
+                ),
+                table_section(
+                    "pairwise_comparisons",
+                    "Pairwise comparisons",
+                    table_rows(comparisons),
+                    comparison_columns,
+                ),
             ],
         )
 
@@ -481,7 +492,9 @@ class compare_means:
             # Radiant's formatted report (pyrsm.report), as its Summary tab shows it
             from pyrsm.basics.report import compare_means_report
 
-            return du.show_report(self, compare_means_report(self, extra=extra, dec=dec), extra=extra, dec=dec)
+            return du.show_report(
+                self, compare_means_report(self, extra=extra, dec=dec), extra=extra, dec=dec
+            )
         display = du.SummaryDisplay(
             header_func=self._summary_header,
             plain_func=self._summary_plain,
@@ -501,15 +514,11 @@ class compare_means:
 
     def _summary_plain(self, extra=False, dec=3):
         """Print plain text tables using polars Config."""
-        desc = self.descriptive_stats.with_columns(
-            pl.col(["mean", "sd", "se", "me"]).round(dec)
-        )
+        desc = self.descriptive_stats.with_columns(pl.col(["mean", "sd", "se", "me"]).round(dec))
 
         comp_stats = self.comp_stats
         if not extra:
-            comp_stats = comp_stats.select(
-                ["Null hyp.", "Alt. hyp.", "diff", "p.value", ""]
-            )
+            comp_stats = comp_stats.select(["Null hyp.", "Alt. hyp.", "diff", "p.value", ""])
 
         comp_stats = comp_stats.with_columns(du.format_pval_expr("p.value", dec))
 
@@ -538,9 +547,7 @@ class compare_means:
 
         comp_stats = self.comp_stats
         if not extra:
-            comp_stats = comp_stats.select(
-                ["Null hyp.", "Alt. hyp.", "diff", "p.value", ""]
-            )
+            comp_stats = comp_stats.select(["Null hyp.", "Alt. hyp.", "diff", "p.value", ""])
 
         comp_stats = comp_stats.with_columns(du.format_pval_expr("p.value", dec))
 
@@ -549,9 +556,7 @@ class compare_means:
                 title="Descriptive Statistics",
                 subtitle=f"Variable: {self.var2} by {self.var1}",
             )
-            .fmt_number(
-                columns=["mean", "sd", "se", "me"], decimals=dec, use_seps=False
-            )
+            .fmt_number(columns=["mean", "sd", "se", "me"], decimals=dec, use_seps=False)
             .fmt_integer(columns=["n", "n_missing"], use_seps=False)
             .tab_options(table_margin_left="0px")
         )
@@ -642,9 +647,7 @@ class compare_means:
             pl_mean = lambda x: x.mean()
             p = (
                 ggplot(data, aes(x=self.var1, y=self.var2))
-                + geom_jitter(
-                    width=0.2, alpha=ALPHA, color=FILL
-                )
+                + geom_jitter(width=0.2, alpha=ALPHA, color=FILL)
                 + stat_summary(
                     fun_y=pl_mean,
                     fun_ymin=pl_mean,
@@ -689,9 +692,7 @@ class compare_means:
             tscore = _get_scipy_stats().t.ppf((1 + self.conf) / 2, means["n"].to_numpy() - 1)
             means = means.with_columns(
                 (pl.col("sd") / pl.col("n").sqrt()).alias("se")
-            ).with_columns(
-                (pl.col("se") * pl.Series(tscore)).alias("me")
-            )
+            ).with_columns((pl.col("se") * pl.Series(tscore)).alias("me"))
             p = (
                 ggplot(means, aes(x=self.var1, y="mean"))
                 + geom_col(fill=FILL, alpha=ALPHA)

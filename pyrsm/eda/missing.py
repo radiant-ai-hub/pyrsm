@@ -53,12 +53,8 @@ def missing(
         return pattern_df
 
     if by_cols:
-        missing_exprs = [
-            pl.col(c).null_count().alias(f"{c}_n_missing") for c in selected
-        ]
-        pct_exprs = [
-            pl.col(c).is_null().mean().alias(f"{c}_pct_missing") for c in selected
-        ]
+        missing_exprs = [pl.col(c).null_count().alias(f"{c}_n_missing") for c in selected]
+        pct_exprs = [pl.col(c).is_null().mean().alias(f"{c}_pct_missing") for c in selected]
         return df.group_by(by_cols, maintain_order=True).agg(
             [pl.len().alias("n"), *missing_exprs, *pct_exprs]
         )

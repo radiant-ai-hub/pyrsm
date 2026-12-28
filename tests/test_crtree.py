@@ -44,8 +44,19 @@ def r_args_to_kwargs(a: dict) -> dict:
     """Translate the R call into pyrsm arguments."""
     evar = a["evar"] if isinstance(a["evar"], list) else [a["evar"]]
     kw = dict(rvar=a["rvar"], evar=evar)
-    for k in ("lev", "cp", "minsplit", "prior", "cost", "margin", "split", "nodes",
-              "pcp", "wts", "data_filter"):
+    for k in (
+        "lev",
+        "cp",
+        "minsplit",
+        "prior",
+        "cost",
+        "margin",
+        "split",
+        "nodes",
+        "pcp",
+        "wts",
+        "data_filter",
+    ):
         if k in a:
             kw[k] = a[k]
     if "type" in a:
@@ -204,7 +215,7 @@ def test_mermaid_save(tmp_path):
     m = ct.plot()
     m.save(tmp_path / "tree.html")
     m.save(tmp_path / "tree.mmd")
-    assert "<pre class=\"mermaid\"" in (tmp_path / "tree.html").read_text()
+    assert '<pre class="mermaid"' in (tmp_path / "tree.html").read_text()
     assert (tmp_path / "tree.mmd").read_text().startswith("graph LR")
 
 
@@ -222,14 +233,21 @@ def test_cv_crtree_matches_r(capsys):
     ref = json.loads((REF / "cv_crtree.json").read_text())
     t, d = load("titanic"), load("diamonds")
     cases = [
-        ("titanic", crtree(t, rvar="survived", evar=["pclass", "sex", "age"], lev="Yes"),
-         dict(pcp=list(np.linspace(0, 0.01, 6)))),
-        ("diamonds", crtree(d, rvar="price", evar=["carat", "clarity"],
-                            mod_type="regression", cp=0.005),
-         dict(K=3, repeats=2, pcp=[0, 0.002, 0.01])),
-        ("prior", crtree(t, rvar="survived", evar=["pclass", "sex", "age"], lev="Yes",
-                         prior=0.5),
-         dict(pcp=[0, 0.005, 0.02])),
+        (
+            "titanic",
+            crtree(t, rvar="survived", evar=["pclass", "sex", "age"], lev="Yes"),
+            dict(pcp=list(np.linspace(0, 0.01, 6))),
+        ),
+        (
+            "diamonds",
+            crtree(d, rvar="price", evar=["carat", "clarity"], mod_type="regression", cp=0.005),
+            dict(K=3, repeats=2, pcp=[0, 0.002, 0.01]),
+        ),
+        (
+            "prior",
+            crtree(t, rvar="survived", evar=["pclass", "sex", "age"], lev="Yes", prior=0.5),
+            dict(pcp=[0, 0.005, 0.02]),
+        ),
     ]
     for name, model, kw in cases:
         out = cv_crtree(model, trace=False, **kw)
@@ -246,12 +264,17 @@ def test_cv_crtree_matches_r(capsys):
 def test_scope_equals_prescoped_data():
     """filter -> sort -> slice gives the same tree as scoping the data by hand."""
     d = load("titanic")
-    scoped = crtree(d, rvar="survived", evar=["pclass", "sex", "age"], lev="Yes",
-                    data_filter="age > 10", sort="-fare", slice="1:573")
+    scoped = crtree(
+        d,
+        rvar="survived",
+        evar=["pclass", "sex", "age"],
+        lev="Yes",
+        data_filter="age > 10",
+        sort="-fare",
+        slice="1:573",
+    )
     manual = (
-        d.filter(pl.col("age") > 10)
-        .sort("fare", descending=True, maintain_order=True)
-        .head(573)
+        d.filter(pl.col("age") > 10).sort("fare", descending=True, maintain_order=True).head(573)
     )
     by_hand = crtree(manual, rvar="survived", evar=["pclass", "sex", "age"], lev="Yes")
     assert ct_equal(scoped, by_hand)
@@ -271,10 +294,10 @@ def ct_equal(a: crtree, b: crtree) -> bool:
 
 def test_standardize_scales_numeric_evar():
     d = load("titanic")
-    ct1 = crtree(d, rvar="survived", evar=["pclass", "sex", "age"], lev="Yes",
-                 check="standardize-1sd")
-    ct2 = crtree(d, rvar="survived", evar=["pclass", "sex", "age"], lev="Yes",
-                 check="standardize")
+    ct1 = crtree(
+        d, rvar="survived", evar=["pclass", "sex", "age"], lev="Yes", check="standardize-1sd"
+    )
+    ct2 = crtree(d, rvar="survived", evar=["pclass", "sex", "age"], lev="Yes", check="standardize")
     assert ct1.sf == 1 and ct2.sf == 2
     age = d.drop_nulls(["survived", "pclass", "sex", "age"])["age"].to_numpy()
     X = ct1._encode(ct1.data.select(ct1.evar))
@@ -286,9 +309,7 @@ def test_standardize_scales_numeric_evar():
 
 
 def test_numeric_response_as_classification():
-    d = load("titanic").with_columns(
-        (pl.col("survived") == "Yes").cast(pl.Int32).alias("surv01")
-    )
+    d = load("titanic").with_columns((pl.col("survived") == "Yes").cast(pl.Int32).alias("surv01"))
     ct = crtree(d, rvar="surv01", evar=["pclass", "sex"], lev="1", mod_type="classification")
     ref = crtree(d, rvar="survived", evar=["pclass", "sex"], lev="Yes")
     assert ct.ylevels == ["1", "0"]
@@ -356,8 +377,14 @@ def test_pip_returns_table():
 # -- rules: one row per terminal node ------------------------------------------
 def test_rules_cover_every_leaf_once():
     d = load("titanic")
-    ct = crtree({"titanic": d}, rvar="survived", lev="Yes", evar=["pclass", "sex", "age"],
-                prior=0.5, cp=0.01)
+    ct = crtree(
+        {"titanic": d},
+        rvar="survived",
+        lev="Yes",
+        evar=["pclass", "sex", "age"],
+        prior=0.5,
+        cp=0.01,
+    )
     rules = ct.rules()
     leaves = [r for r in ct.fit.frame if r["leaf"]]
     assert sorted(rules["node"].to_list()) == sorted(r["id"] for r in leaves)
@@ -375,13 +402,21 @@ def test_rules_cover_every_leaf_once():
 
 def test_rules_merge_bounds_on_one_variable():
     d = load("titanic")
-    ct = crtree({"titanic": d}, rvar="survived", lev="Yes", evar=["pclass", "sex", "age"],
-                prior=0.5, cp=0.001)
+    ct = crtree(
+        {"titanic": d},
+        rvar="survived",
+        lev="Yes",
+        evar=["pclass", "sex", "age"],
+        prior=0.5,
+        cp=0.001,
+    )
     rules = ct.rules()["rule"].to_list()
     # each variable appears at most once per rule
     for rule in rules:
-        names = [part.split()[0] if not part[0].isdigit() else part.split()[2]
-                 for part in rule.split(" and ")]
+        names = [
+            part.split()[0] if not part[0].isdigit() else part.split()[2]
+            for part in rule.split(" and ")
+        ]
         assert len(names) == len(set(names)), rule
     assert any(" <= age < " in rule for rule in rules)
     assert any("pclass in 1st, 2nd" in rule for rule in rules)
@@ -398,12 +433,23 @@ def test_rules_regression_predicts_the_node_mean():
 
 def test_node_table_lists_every_node_in_print_order():
     d = load("titanic")
-    ct = crtree({"titanic": d}, rvar="survived", lev="Yes", evar=["pclass", "sex", "age"],
-                prior=0.5, cp=0.005)
+    ct = crtree(
+        {"titanic": d},
+        rvar="survived",
+        lev="Yes",
+        evar=["pclass", "sex", "age"],
+        prior=0.5,
+        cp=0.005,
+    )
     nodes = ct.node_table()
     assert nodes["node"].to_list() == [r["id"] for r in ct.fit.frame]
     assert nodes["depth"].to_list() == [0, 1, 2, 2, 3, 3, 1, 2, 2]
-    assert nodes["split"].to_list()[:4] == ["", "sex = female", "pclass in 1st, 2nd", "pclass = 3rd"]
+    assert nodes["split"].to_list()[:4] == [
+        "",
+        "sex = female",
+        "pclass in 1st, 2nd",
+        "pclass = 3rd",
+    ]
     assert nodes["last"].to_list() == [False, False, False, True, False, True, True, False, True]
     leaves = nodes.filter(pl.col("leaf"))
     assert leaves["n"].sum() == 1043
@@ -415,8 +461,14 @@ def test_node_table_lists_every_node_in_print_order():
 @pytest.mark.parametrize("prior", [None, 0.5])
 def test_node_table_removed_is_rpart_improvement_over_root_impurity(prior):
     d = load("titanic")
-    ct = crtree({"titanic": d}, rvar="survived", lev="Yes", evar=["pclass", "sex", "age"],
-                prior=prior, cp=0.005)
+    ct = crtree(
+        {"titanic": d},
+        rvar="survived",
+        lev="Yes",
+        evar=["pclass", "sex", "age"],
+        prior=prior,
+        cp=0.005,
+    )
     nodes = ct.node_table()
     root = np.asarray(ct.fit.frame[0]["yval2"][1:3], dtype=float)
     shares = np.array([0.5, 0.5]) if prior else root / root.sum()
@@ -431,8 +483,7 @@ def test_node_table_removed_is_rpart_improvement_over_root_impurity(prior):
 
 def test_node_table_counts_without_a_prior_recompute_everything():
     d = load("titanic")
-    ct = crtree({"titanic": d}, rvar="survived", lev="Yes", evar=["pclass", "sex", "age"],
-                cp=0.005)
+    ct = crtree({"titanic": d}, rvar="survived", lev="Yes", evar=["pclass", "sex", "age"], cp=0.005)
     rows = {r["node"]: r for r in ct.node_table().iter_rows(named=True)}
     yes, no = rows[2]["counts"]
     assert (yes, no) == (290, 96)

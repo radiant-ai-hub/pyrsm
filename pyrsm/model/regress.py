@@ -5,8 +5,8 @@ import pandas as pd
 import polars as pl
 
 from pyrsm.basics import display_utils as du
-from pyrsm.utils import check_dataframe, complete_rows, format_nr, ifelse, setdiff
 from pyrsm.data_scope import apply_scope, print_scope
+from pyrsm.utils import check_dataframe, complete_rows, format_nr, ifelse, setdiff
 
 
 @lru_cache(maxsize=1)
@@ -296,7 +296,10 @@ class regress:
         # interactions), as radiant.model lists them
         keep = [n for n in model_utils.r_coef_order(self.fitted) if n not in self.aliased]
         params, bse, tvalues, pvalues = (
-            inf.params[keep], inf.bse[keep], inf.tvalues[keep], inf.pvalues[keep]
+            inf.params[keep],
+            inf.bse[keep],
+            inf.tvalues[keep],
+            inf.pvalues[keep],
         )
 
         # Build coefficient table as polars DataFrame
@@ -448,13 +451,19 @@ class regress:
                 "model_fit",
                 "Model fit",
                 table_rows(model_utils.model_fit(self.fitted, dec=dec, prn=False)),
-                [column(name, semantic_type="p_value" if "pval" in name else "number", decimals=dec)
-                 for name in model_utils.model_fit(self.fitted, dec=dec, prn=False).columns],
+                [
+                    column(
+                        name, semantic_type="p_value" if "pval" in name else "number", decimals=dec
+                    )
+                    for name in model_utils.model_fit(self.fitted, dec=dec, prn=False).columns
+                ],
             ),
         ]
         if vif:
             if _model_utils().n_model_terms(self.fitted) < 2:
-                sections.append(key_value_section("vif", "Variance inflation factors", {"available": False}))
+                sections.append(
+                    key_value_section("vif", "Variance inflation factors", {"available": False})
+                )
             else:
                 vif_table = model_utils.gvif(self.fitted, dec=dec, round_first=True)
                 sections.append(
@@ -462,7 +471,10 @@ class regress:
                         "vif",
                         "Variance inflation factors",
                         table_rows(vif_table, include_index=True),
-                        [column(name, semantic_type="number", decimals=dec) for name in ["index", *vif_table.columns]],
+                        [
+                            column(name, semantic_type="number", decimals=dec)
+                            for name in ["index", *vif_table.columns]
+                        ],
                     )
                 )
         if ssq:
@@ -473,9 +485,17 @@ class regress:
                     [
                         {"index": "Regression", "df": self.fitted.df_model, "SS": self.fitted.ess},
                         {"index": "Error", "df": self.fitted.df_resid, "SS": self.fitted.ssr},
-                        {"index": "Total", "df": self.fitted.df_model + self.fitted.df_resid, "SS": self.fitted.centered_tss},
+                        {
+                            "index": "Total",
+                            "df": self.fitted.df_model + self.fitted.df_resid,
+                            "SS": self.fitted.centered_tss,
+                        },
                     ],
-                    [column("index"), column("df", semantic_type="number", decimals=0), column("SS", semantic_type="number", decimals=0)],
+                    [
+                        column("index"),
+                        column("df", semantic_type="number", decimals=0),
+                        column("SS", semantic_type="number", decimals=0),
+                    ],
                 )
             )
         if rmse:
@@ -495,7 +515,15 @@ class regress:
                     "Confidence intervals",
                     table_rows(confidence_intervals, include_index=True),
                     [
-                        column(name, semantic_type="p_value" if name == "p.values" else "number" if name != "index" and name != "  " else "text", decimals=dec)
+                        column(
+                            name,
+                            semantic_type=(
+                                "p_value"
+                                if name == "p.values"
+                                else "number" if name != "index" and name != "  " else "text"
+                            ),
+                            decimals=dec,
+                        )
                         for name in ["index", *confidence_intervals.columns]
                     ],
                 )
@@ -505,14 +533,24 @@ class regress:
                 key_value_section(
                     "requested_test",
                     "Requested nested-model test",
-                    {"variables": ", ".join(test), "status": "Run with f_test() for the established printed comparison."},
+                    {
+                        "variables": ", ".join(test),
+                        "status": "Run with f_test() for the established printed comparison.",
+                    },
                 )
             )
         return document(
             producer="pyrsm.model.regress.summary_data",
             title="Linear regression (OLS)",
             analysis_kind="linear_regression",
-            options={"vif": vif, "ssq": ssq, "rmse": rmse, "test": test or [], "ci": ci, "dec": dec},
+            options={
+                "vif": vif,
+                "ssq": ssq,
+                "rmse": rmse,
+                "test": test or [],
+                "ci": ci,
+                "dec": dec,
+            },
             metadata={
                 "Data": self.name,
                 "Response variable": self.rvar,
@@ -523,7 +561,6 @@ class regress:
             },
             sections=sections,
         )
-
 
     def summary(
         self,
@@ -701,8 +738,15 @@ class regress:
         return _model_utils().fit_on_rows(self.fitted.resid, self.fitted, self.data.height)
 
     def predict(
-        self, data=None, cmd=None, data_cmd=None, ci=False, conf=0.95, dec=None,
-        interval="confidence", drop_missing=True,
+        self,
+        data=None,
+        cmd=None,
+        data_cmd=None,
+        ci=False,
+        conf=0.95,
+        dec=None,
+        interval="confidence",
+        drop_missing=True,
     ) -> pl.DataFrame:
         """
         Generate predictions using the fitted model.
@@ -764,9 +808,7 @@ class regress:
 
         if data_cmd is not None:
             # Apply data_cmd values to pred_data
-            pred_data = pred_data.with_columns(
-                [pl.lit(v).alias(k) for k, v in data_cmd.items()]
-            )
+            pred_data = pred_data.with_columns([pl.lit(v).alias(k) for k, v in data_cmd.items()])
             # Re-apply Enum types after modifying columns
             if self._enum_types:
                 pred_data = model_utils.apply_enum_types(pred_data, self._enum_types)
@@ -776,7 +818,9 @@ class regress:
                 # As R: variables the command does not mention are held at
                 # their mean or most common value in the rows the model was
                 # estimated on (not rows dropped for a missing value)
-                pred_data = model_utils.estimation_rows(self.data_raw, self.fitted).select(self.evar)
+                pred_data = model_utils.estimation_rows(self.data_raw, self.fitted).select(
+                    self.evar
+                )
             pred_data = model_utils.sim_prediction(data=pred_data, vary=cmd, text=self._text_cols)
             # Re-apply Enum types after sim_prediction creates new data
             if self._enum_types:
@@ -792,7 +836,9 @@ class regress:
         if ci:
             ci_result = pl.from_pandas(
                 ols_interval(
-                    self.fitted, model_utils.to_model_pandas(model_data), conf=conf,
+                    self.fitted,
+                    model_utils.to_model_pandas(model_data),
+                    conf=conf,
                     interval=interval,
                 )
             )
@@ -1099,8 +1145,9 @@ class regress:
         ) / (self.fitted.nobs - self.fitted.df_model - 1)
 
         pvalue = du.format_pval(fpval, dec)
-        print(f"R-squared, Model 1 vs 2: {round(r2_sub, 3) + 0.0:.3f} vs {self.fitted.rsquared:.3f}")
+        print(
+            f"R-squared, Model 1 vs 2: {round(r2_sub, 3) + 0.0:.3f} vs {self.fitted.rsquared:.3f}"
+        )
         print(
             f"F-statistic: {round(fvalue, dec)} df ({df_num:.0f}, {df_denom:.0f}), p.value {pvalue}"
         )
-

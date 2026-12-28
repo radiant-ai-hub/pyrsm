@@ -107,6 +107,10 @@ packages = {find = {include = ["pyrsm*"], exclude = ["*.tests", "*.tests.*", "te
 [tool.setuptools.dynamic]
 version = {attr = "pyrsm.__version__"}
 
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"

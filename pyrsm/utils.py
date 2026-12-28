@@ -203,8 +203,7 @@ def _to_levels(s: pl.Series, dtype) -> pl.Series:
         unknown = sorted({v for v in text.drop_nulls().to_list() if v not in levels})
         if unknown:
             raise ValueError(
-                f"{s.name} = {', '.join(unknown)} is not one of its levels: "
-                f"{', '.join(levels)}"
+                f"{s.name} = {', '.join(unknown)} is not one of its levels: " f"{', '.join(levels)}"
             )
     return text.cast(dtype)
 
@@ -245,9 +244,7 @@ def expand_grid(dct, schema=None):
                     current_dtype != target_dtype
                 ):
                     cast_exprs.append(_to_levels(df[col], target_dtype))
-                elif current_dtype != target_dtype and isinstance(
-                    target_dtype, pl.DataType
-                ):
+                elif current_dtype != target_dtype and isinstance(target_dtype, pl.DataType):
                     cast_exprs.append(pl.col(col).cast(target_dtype))
                 else:
                     cast_exprs.append(pl.col(col))
@@ -438,11 +435,7 @@ def months_abb(start=1, nr=12, year=datetime.today().year):
     """
 
     rng = ceil((nr + (start - 1)) / 12)
-    mnths = [
-        date(year, m, 1).strftime("%B")[0:3]
-        for i in range(1, rng + 1)
-        for m in range(1, 13)
-    ]
+    mnths = [date(year, m, 1).strftime("%B")[0:3] for i in range(1, rng + 1) for m in range(1, 13)]
     start -= 1
     return mnths[start : (nr + start)]
 
@@ -564,9 +557,11 @@ def complete_rows(df: pl.DataFrame, columns: list[str]) -> pl.Expr:
     """Rows with a value -- not null and not NaN -- in every one of ``columns``
     (the rows a model is estimated on, the points a scatter plot draws)."""
     keep = [
-        pl.col(c).is_not_null() & ~pl.col(c).is_nan()
-        if df.schema[c].is_float()
-        else pl.col(c).is_not_null()
+        (
+            pl.col(c).is_not_null() & ~pl.col(c).is_nan()
+            if df.schema[c].is_float()
+            else pl.col(c).is_not_null()
+        )
         for c in dict.fromkeys(columns)
     ]
     return pl.all_horizontal(keep) if keep else pl.lit(True)
@@ -646,12 +641,8 @@ def _polychoric_nll(x, y, inf=10):
     np.add.at(n_table, (x_idx, y_idx), 1.0)
 
     # Two-step thresholds from the marginals (held fixed while optimizing rho).
-    x_thresh = np.concatenate(
-        ([-inf], norm.ppf(np.cumsum(n_table.sum(axis=1))[:-1] / n), [inf])
-    )
-    y_thresh = np.concatenate(
-        ([-inf], norm.ppf(np.cumsum(n_table.sum(axis=0))[:-1] / n), [inf])
-    )
+    x_thresh = np.concatenate(([-inf], norm.ppf(np.cumsum(n_table.sum(axis=1))[:-1] / n), [inf]))
+    y_thresh = np.concatenate(([-inf], norm.ppf(np.cumsum(n_table.sum(axis=0))[:-1] / n), [inf]))
 
     # Bivariate-normal CDF over the whole threshold grid via Sheppard's
     # formula  Phi2(h,k,rho) = Phi(h)Phi(k) + int_0^rho phi2(h,k,t) dt,
@@ -676,9 +667,7 @@ def _polychoric_nll(x, y, inf=10):
             t = 0.5 * rho * (gl_nodes + 1.0)
             w = 0.5 * rho * gl_weights
             omt2 = 1.0 - t**2
-            expo = -(h2k2[:, None] - 2.0 * t[None, :] * hk[:, None]) / (
-                2.0 * omt2[None, :]
-            )
+            expo = -(h2k2[:, None] - 2.0 * t[None, :] * hk[:, None]) / (2.0 * omt2[None, :])
             dens = np.exp(expo) / (2.0 * np.pi * np.sqrt(omt2)[None, :])
             cdf = base + dens @ w
         return cdf.reshape(p + 1, m + 1)

@@ -25,7 +25,7 @@ from typing import Any
 
 import numpy as np
 
-from pyrsm.utils import ifelse
+from pyrsm.utils import ifelse  # noqa: F401 (offered to simulation formulas)
 
 #: Largest array a function may create
 MAX_ARRAY = 10_000_000

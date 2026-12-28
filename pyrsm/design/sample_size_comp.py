@@ -75,13 +75,9 @@ def _prop_solve_n_unequal(h, n_known, sig_level, power, alt_hyp, known_is_n1=Tru
 
     def objective(n_unknown):
         if known_is_n1:
-            return (
-                _prop_power_unequal_n(h, n_known, n_unknown, sig_level, alt_hyp) - power
-            )
+            return _prop_power_unequal_n(h, n_known, n_unknown, sig_level, alt_hyp) - power
         else:
-            return (
-                _prop_power_unequal_n(h, n_unknown, n_known, sig_level, alt_hyp) - power
-            )
+            return _prop_power_unequal_n(h, n_unknown, n_known, sig_level, alt_hyp) - power
 
     return brentq(objective, 2, 1e10)
 
@@ -96,8 +92,6 @@ def _prop_solve_sig_level(h, n1, n2, power, alt_hyp):
             return _prop_power_unequal_n(h, n1, n2, sig_level, alt_hyp) - power
 
     return brentq(objective, 1e-10, 1 - 1e-10)
-
-
 
 
 def _prop_solve_h(n1, n2, sig_level, power, alt_hyp):
@@ -138,9 +132,7 @@ def _mean_power(es, n1, n2, sig_level, alt_hyp):
     return _t_tail(t_dist.isf(sig_level, nu), nu, ncp, True)
 
 
-NO_SOLUTION = (
-    "These inputs do not have a solution. Change one of the values and try again"
-)
+NO_SOLUTION = "These inputs do not have a solution. Change one of the values and try again"
 
 
 def _num(x, dec):
@@ -274,9 +266,7 @@ class sample_size_comp:
                 if power is None:
                     power = power_at(es, n1, n2, sig_level)
                 elif sig_level is None:
-                    sig_level = brentq(
-                        lambda a: power_at(es, n1, n2, a) - power, 1e-10, 1 - 1e-10
-                    )
+                    sig_level = brentq(lambda a: power_at(es, n1, n2, a) - power, 1e-10, 1 - 1e-10)
                     conf = 1 - sig_level
                 elif n1 is None and n2 is None:
                     n2 = brentq(
@@ -286,17 +276,11 @@ class sample_size_comp:
                     )
                     n1 = ratio * n2
                 elif n1 is None:
-                    n1 = brentq(
-                        lambda n: power_at(es, n, n2, sig_level) - power, 2, 1e9
-                    )
+                    n1 = brentq(lambda n: power_at(es, n, n2, sig_level) - power, 2, 1e9)
                 elif n2 is None:
-                    n2 = brentq(
-                        lambda n: power_at(es, n1, n, sig_level) - power, 2, 1e9
-                    )
+                    n2 = brentq(lambda n: power_at(es, n1, n, sig_level) - power, 2, 1e9)
                 else:
-                    es = brentq(
-                        lambda e: power_at(e, n1, n2, sig_level) - power, 1e-10, 100
-                    )
+                    es = brentq(lambda e: power_at(e, n1, n2, sig_level) - power, 1e-10, 100)
                     if delta is None:
                         delta = es * sd
                     else:
@@ -357,22 +341,16 @@ class sample_size_comp:
                         n1 = n2 = _prop_solve_n(h, sig_level, power, alt_hyp)
                     else:
                         n2 = brentq(
-                            lambda n: _prop_power_unequal_n(
-                                h, ratio * n, n, sig_level, alt_hyp
-                            )
+                            lambda n: _prop_power_unequal_n(h, ratio * n, n, sig_level, alt_hyp)
                             - power,
                             n_low,
                             1e10,
                         )
                         n1 = ratio * n2
                 elif n1 is None:
-                    n1 = _prop_solve_n_unequal(
-                        h, n2, sig_level, power, alt_hyp, known_is_n1=False
-                    )
+                    n1 = _prop_solve_n_unequal(h, n2, sig_level, power, alt_hyp, known_is_n1=False)
                 elif n2 is None:
-                    n2 = _prop_solve_n_unequal(
-                        h, n1, sig_level, power, alt_hyp, known_is_n1=True
-                    )
+                    n2 = _prop_solve_n_unequal(h, n1, sig_level, power, alt_hyp, known_is_n1=True)
                 elif p1 is None:
                     h_val = _prop_solve_h(n1, n2, sig_level, power, alt_hyp)
                     candidates = _backout_es_h(h_val, p2)
@@ -424,9 +402,7 @@ class sample_size_comp:
         print(f"Sample size calculation for comparison of {label}")
         print(f"Sample size 1    : {format_nr(math.ceil(self.n1), dec=0)}")
         print(f"Sample size 2    : {format_nr(math.ceil(self.n2), dec=0)}")
-        print(
-            f"Total sample size: {format_nr(math.ceil(self.n1) + math.ceil(self.n2), dec=0)}"
-        )
+        print(f"Total sample size: {format_nr(math.ceil(self.n1) + math.ceil(self.n2), dec=0)}")
 
         if self.type == "mean":
             print(f"Delta            : {_num(self.delta, dec)}")
@@ -458,16 +434,13 @@ class sample_size_comp:
 
         if self.type == "mean":
             es = self.delta / self.sd
-            powers = [
-                _mean_power(es, n, n * share, sig_level, self.alt_hyp) for n in n_range
-            ]
+            powers = [_mean_power(es, n, n * share, sig_level, self.alt_hyp) for n in n_range]
         else:
             p1_val = self.p1[0] if isinstance(self.p1, list) else self.p1
             p2_val = self.p2[0] if isinstance(self.p2, list) else self.p2
             h = _cohen_h(p1_val, p2_val)
             powers = [
-                _prop_power_unequal_n(h, n, n * share, sig_level, self.alt_hyp)
-                for n in n_range
+                _prop_power_unequal_n(h, n, n * share, sig_level, self.alt_hyp) for n in n_range
             ]
 
         import polars as pl

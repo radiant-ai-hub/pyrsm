@@ -176,8 +176,7 @@ def combine(
     # Validate how
     if how not in ALL_TYPES:
         raise ValueError(
-            f"Unknown combine type: {how}\n"
-            f"Supported: {', '.join(sorted(ALL_TYPES))}"
+            f"Unknown combine type: {how}\n" f"Supported: {', '.join(sorted(ALL_TYPES))}"
         )
 
     is_join = how in JOIN_TYPES
@@ -218,9 +217,7 @@ def combine(
         if left_keys == right_keys:
             result = x_lf.join(y_lf, on=left_keys, how=how, suffix=suffix)
         else:
-            result = x_lf.join(
-                y_lf, left_on=left_keys, right_on=right_keys, how=how, suffix=suffix
-            )
+            result = x_lf.join(y_lf, left_on=left_keys, right_on=right_keys, how=how, suffix=suffix)
 
     elif how == "bind_rows":
         result = pl.concat([x_lf, y_lf], how="diagonal")

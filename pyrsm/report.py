@@ -23,7 +23,8 @@ import html
 import io
 import math
 import re
-from typing import Any, Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from typing import Any
 
 SIG_CODES = "0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1"
 
@@ -52,7 +53,7 @@ def format_p_value(value: Any, dec: int = 3) -> str:
     ``< .001``, or ``< 0.001``) is mapped to the same presentation. Presentation only: the
     numbers, pyrsm's captured raw text and the generated code are untouched.
     """
-    threshold = 10.0 ** -dec
+    threshold = 10.0**-dec
     if isinstance(value, str):
         text = value.strip()
         if re.fullmatch(r"<\s*0?\.0*1", text):
@@ -262,7 +263,12 @@ def text_header(summary_text: str) -> dict[str, Any]:
             after_blank = True
             continue
         label, sep, value = stripped.partition(":")
-        if not sep or not label.strip() or len(label) > 30 or label.strip().startswith(("P(", "1 - P(")):
+        if (
+            not sep
+            or not label.strip()
+            or len(label) > 30
+            or label.strip().startswith(("P(", "1 - P("))
+        ):
             break
         # "Sample means:" after a blank line heads the next block, not the header
         # (a blank value inside the header block, e.g. "Upper bound :", is kept).
@@ -319,15 +325,19 @@ def text_tables(summary_text: str) -> tuple[list[dict[str, Any]], list[str]]:
             body_start = next(
                 (k + 1 for k, ln in enumerate(lines[i + 1 : j]) if ln.strip().startswith("╞")), 0
             )
-            body = [
-                ln.strip() for ln in lines[i + 1 + body_start : j] if ln.strip().startswith("│")
-            ] if body_start else box[1:]
+            body = (
+                [ln.strip() for ln in lines[i + 1 + body_start : j] if ln.strip().startswith("│")]
+                if body_start
+                else box[1:]
+            )
             cells = [[c.strip() for c in ln.strip("│").split("┆")] for ln in body]
             last = len(names) - 1
 
             def is_stars(k: int) -> bool:
-                return k == last and k > 0 and all(
-                    set(r[k]) <= set("*. ") for r in cells if len(r) > k
+                return (
+                    k == last
+                    and k > 0
+                    and all(set(r[k]) <= set("*. ") for r in cells if len(r) > k)
                 )
 
             # An unnamed column is a significance-stars column only when it
@@ -353,8 +363,12 @@ def text_tables(summary_text: str) -> tuple[list[dict[str, Any]], list[str]]:
                 terms.append(key)
             tables.append(
                 table(
-                    f"t{len(tables) + 1}", rows, title=label, columns=keys,
-                    terms=terms, labels={k: "" for k in keys if k.startswith("col")},
+                    f"t{len(tables) + 1}",
+                    rows,
+                    title=label,
+                    columns=keys,
+                    terms=terms,
+                    labels={k: "" for k in keys if k.startswith("col")},
                 )
             )
             title = ""
@@ -407,20 +421,30 @@ def build_report(
         "sections": [dict(s) for s in sections],
         "downloads": downloads,
     }
-    every = report["tables"] + [s["table"] for s in report["sections"] if isinstance(s.get("table"), dict)]
+    every = report["tables"] + [
+        s["table"] for s in report["sections"] if isinstance(s.get("table"), dict)
+    ]
     for t in every:
         t["total_rows"] = len(t.get("rows") or [])
     return report
 
 
-def rows_table(id: str, rows: Sequence[Mapping[str, Any]], *, title: str = "", dec: int = 3,
-               percent: Sequence[str] = ()) -> dict[str, Any]:
+def rows_table(
+    id: str,
+    rows: Sequence[Mapping[str, Any]],
+    *,
+    title: str = "",
+    dec: int = 3,
+    percent: Sequence[str] = (),
+) -> dict[str, Any]:
     """:func:`table` from plain row dicts; the leading text columns are row labels."""
     rows = [dict(r) for r in rows]
     columns = list(rows[0]) if rows else []
     terms = []
     for key in columns:
-        if any(isinstance(r.get(key), (int, float)) and not isinstance(r.get(key), bool) for r in rows):
+        if any(
+            isinstance(r.get(key), (int, float)) and not isinstance(r.get(key), bool) for r in rows
+        ):
             break
         terms.append(key)
     return table(id, rows, title=title, columns=columns, terms=terms, dec=dec, percent=percent)
@@ -705,12 +729,18 @@ def _table_html(t: Mapping[str, Any], with_title: bool = True) -> str:
         out.append("</caption>")
     columns = list(t.get("columns") or [])
     out.append("<thead><tr>")
-    out.extend(f'<th class="pyrsm-col--{_esc(c.get("kind", "number"))}" scope="col">{_esc(c.get("label", ""))}</th>'
-               for c in columns)
+    out.extend(
+        f'<th class="pyrsm-col--{_esc(c.get("kind", "number"))}" scope="col">{_esc(c.get("label", ""))}</th>'
+        for c in columns
+    )
     out.append("</tr></thead><tbody>")
     for row in t.get("rows") or []:
         leaf = row.get("_leaf")
-        cls = ' class="pyrsm-row--leaf"' if leaf == "1" else ' class="pyrsm-row--branch"' if leaf == "0" else ""
+        cls = (
+            ' class="pyrsm-row--leaf"'
+            if leaf == "1"
+            else ' class="pyrsm-row--branch"' if leaf == "0" else ""
+        )
         out.append(f"<tr{cls}>")
         for c in columns:
             key, kind = c.get("key", ""), c.get("kind", "number")
@@ -718,16 +748,20 @@ def _table_html(t: Mapping[str, Any], with_title: bool = True) -> str:
             if kind == "term":
                 out.append(f'<th scope="row" class="pyrsm-col--term">{value}</th>')
             elif kind == "tree":
-                out.append(f'<th scope="row" class="pyrsm-col--term pyrsm-col--tree"><span class="pyrsm-guide">'
-                           f'{_esc(row.get("_guide", ""))}</span><span class="pyrsm-node">{value}</span></th>')
+                out.append(
+                    f'<th scope="row" class="pyrsm-col--term pyrsm-col--tree"><span class="pyrsm-guide">'
+                    f'{_esc(row.get("_guide", ""))}</span><span class="pyrsm-node">{value}</span></th>'
+                )
             elif kind == "bar":
                 try:
                     width = 100 * float(row.get(f"{key}__bar") or 0)
                 except (TypeError, ValueError):
                     width = 0
-                out.append(f'<td class="pyrsm-col--number pyrsm-col--bar"><span class="pyrsm-bar__track">'
-                           f'<span class="pyrsm-bar" style="width: {width:g}%"></span></span>'
-                           f'<span class="pyrsm-bar__value">{value}</span></td>')
+                out.append(
+                    f'<td class="pyrsm-col--number pyrsm-col--bar"><span class="pyrsm-bar__track">'
+                    f'<span class="pyrsm-bar" style="width: {width:g}%"></span></span>'
+                    f'<span class="pyrsm-bar__value">{value}</span></td>'
+                )
             else:
                 out.append(f'<td class="pyrsm-col--{_esc(kind)}">{value}</td>')
         out.append("</tr>")
@@ -745,7 +779,9 @@ def _section_html(section: Mapping[str, Any]) -> str:
     if lines and section.get("preformatted"):
         out.append(f'<pre class="pyrsm-pre">{_esc(chr(10).join(lines))}</pre>')
     elif lines:
-        out.append('<div class="pyrsm-lines">' + "".join(f"<div>{_esc(x)}</div>" for x in lines) + "</div>")
+        out.append(
+            '<div class="pyrsm-lines">' + "".join(f"<div>{_esc(x)}</div>" for x in lines) + "</div>"
+        )
     for t in section.get("tables") or []:
         out.append(f'<div class="pyrsm-table-block">{_table_html(t)}</div>')
     return "".join(out)
@@ -762,11 +798,17 @@ def render_html(report: Mapping[str, Any], *, style: bool = True) -> str:
     if report.get("title"):
         out.append(f'<div class="pyrsm-header__title">{_esc(report["title"])}</div>')
     out.append('<dl class="pyrsm-meta">')
-    out.extend(f"<dt>{_esc(m.get('label'))}</dt><dd>{_esc(m.get('value'))}</dd>" for m in report.get("meta") or [])
+    out.extend(
+        f"<dt>{_esc(m.get('label'))}</dt><dd>{_esc(m.get('value'))}</dd>"
+        for m in report.get("meta") or []
+    )
     out.append("</dl>")
     if report.get("hypotheses"):
         out.append('<dl class="pyrsm-hypotheses">')
-        out.extend(f"<dt>{_esc(h.get('label'))}</dt><dd>{_esc(h.get('value'))}</dd>" for h in report["hypotheses"])
+        out.extend(
+            f"<dt>{_esc(h.get('label'))}</dt><dd>{_esc(h.get('value'))}</dd>"
+            for h in report["hypotheses"]
+        )
         out.append("</dl>")
     out.append("</header>")
     for t in report.get("tables") or []:
@@ -784,11 +826,15 @@ def render_html(report: Mapping[str, Any], *, style: bool = True) -> str:
         out.append("</div>")
     for section in report.get("sections") or []:
         if section.get("collapsed"):
-            out.append(f'<details class="pyrsm-section"><summary>{_esc(section.get("title"))}</summary>'
-                       f"{_section_html(section)}</details>")
+            out.append(
+                f'<details class="pyrsm-section"><summary>{_esc(section.get("title"))}</summary>'
+                f"{_section_html(section)}</details>"
+            )
         else:
-            out.append(f'<div class="pyrsm-section"><div class="pyrsm-section__title">{_esc(section.get("title"))}'
-                       f"</div>{_section_html(section)}</div>")
+            out.append(
+                f'<div class="pyrsm-section"><div class="pyrsm-section__title">{_esc(section.get("title"))}'
+                f"</div>{_section_html(section)}</div>"
+            )
     out.append("</section>")
     return "".join(out)
 
@@ -838,8 +884,17 @@ def _table_md(t: Mapping[str, Any], with_title: bool = True) -> str:
     if max(len(line) for line in lines) > 72:
         # Too wide for a PDF page at the body font: a smaller font there (Word
         # and HTML ignore a LaTeX block), so the numbers keep their columns.
-        lines = ["```{=latex}", "\\begingroup\\footnotesize", "```", "", *lines,
-                 "", "```{=latex}", "\\endgroup", "```"]
+        lines = [
+            "```{=latex}",
+            "\\begingroup\\footnotesize",
+            "```",
+            "",
+            *lines,
+            "",
+            "```{=latex}",
+            "\\endgroup",
+            "```",
+        ]
     out.extend(lines)
     if t.get("note"):
         out.append(f"\n{_md(t['note'])}")
@@ -855,9 +910,13 @@ def render_markdown(report: Mapping[str, Any]) -> str:
     out = []
     if report.get("title"):
         out.append(f"**{_md(report['title'])}**\n")
-    lines = [f"{_md(m.get('label'))}: {_md(m.get('value'))}" if m.get("label") else _md(m.get("value"))
-             for m in report.get("meta") or []]
-    lines += [f"{_md(h.get('label'))}: *{_md(h.get('value'))}*" for h in report.get("hypotheses") or []]
+    lines = [
+        f"{_md(m.get('label'))}: {_md(m.get('value'))}" if m.get("label") else _md(m.get("value"))
+        for m in report.get("meta") or []
+    ]
+    lines += [
+        f"{_md(h.get('label'))}: *{_md(h.get('value'))}*" for h in report.get("hypotheses") or []
+    ]
     if lines:
         out.append("\\\n".join(lines) + "\n")
     for t in report.get("tables") or []:

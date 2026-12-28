@@ -336,9 +336,7 @@ class TestPdpSmModes:
             grid_resolution=10,
             n_sample=100,
         )
-        plot_fast = pdp_sm(
-            model, df_pl, incl=["yrs_since_phd"], mode="fast", grid_resolution=10
-        )
+        plot_fast = pdp_sm(model, df_pl, incl=["yrs_since_phd"], mode="fast", grid_resolution=10)
 
         assert plot_pdp is not None
         assert plot_fast is not None
@@ -710,9 +708,7 @@ class TestPredPlotSkOrdering:
 
         # Predictions should be probabilities [0, 1]
         preds = pred_dict["age"]["prediction"].to_list()
-        assert all(
-            0 <= p <= 1 for p in preds
-        ), "Predictions out of valid probability range"
+        assert all(0 <= p <= 1 for p in preds), "Predictions out of valid probability range"
 
         # Age values should be in original scale (not scaled)
         age_vals = pred_dict["age"]["age"].to_list()
@@ -884,15 +880,17 @@ class TestInteractionIce:
     @staticmethod
     def _ice_layers(plot):
         return [
-            layer for layer in plot.layers
+            layer
+            for layer in plot.layers
             if type(layer.geom).__name__ == "geom_line" and "ice_group" in str(layer.mapping)
         ]
 
     def test_statsmodels_interaction_gets_ice_lines(self, ols_model):
         model, df = ols_model
         df_pl = pl.from_pandas(df)
-        kwargs = dict(incl=[], incl_int=["yrs_since_phd:rank"], mode="pdp",
-                      grid_resolution=5, n_sample=60)
+        kwargs = dict(
+            incl=[], incl_int=["yrs_since_phd:rank"], mode="pdp", grid_resolution=5, n_sample=60
+        )
         without = pdp_sm(model, df_pl, ice=False, **kwargs)
         with_ice = pdp_sm(model, df_pl, ice=True, ice_nobs=10, **kwargs)
         assert not self._ice_layers(without)
@@ -907,15 +905,38 @@ class TestInteractionIce:
         """With every sampled row drawn, the ICE lines average to the PDP line."""
         model, df = ols_model
         df_pl = pl.from_pandas(df)
-        plot = pdp_sm(model, df_pl, incl=[], incl_int=["yrs_since_phd:rank"], mode="pdp",
-                      grid_resolution=4, n_sample=50, ice=True, ice_nobs=-1)
+        plot = pdp_sm(
+            model,
+            df_pl,
+            incl=[],
+            incl_int=["yrs_since_phd:rank"],
+            mode="pdp",
+            grid_resolution=4,
+            n_sample=50,
+            ice=True,
+            ice_nobs=-1,
+        )
         (layer,) = self._ice_layers(plot)
-        ice = self._frame(layer._data).groupby(["yrs_since_phd", "rank"])["prediction"].mean().round(6)
+        ice = (
+            self._frame(layer._data)
+            .groupby(["yrs_since_phd", "rank"])["prediction"]
+            .mean()
+            .round(6)
+        )
         pdp = self._frame(plot.data).set_index(["yrs_since_phd", "rank"])["prediction"].round(6)
         assert ice.sort_index().tolist() == pdp.sort_index().tolist()
 
     def test_sklearn_interaction_gets_ice_lines(self, rf_classifier, titanic_data):
-        plot = pdp_sk(rf_classifier.fitted, titanic_data, incl=[], incl_int=["age:sex"],
-                      mode="pdp", grid_resolution=5, n_sample=50, ice=True, ice_nobs=8)
+        plot = pdp_sk(
+            rf_classifier.fitted,
+            titanic_data,
+            incl=[],
+            incl_int=["age:sex"],
+            mode="pdp",
+            grid_resolution=5,
+            n_sample=50,
+            ice=True,
+            ice_nobs=8,
+        )
         (layer,) = self._ice_layers(plot)
         assert len(layer._data) == 5 * 2 * 8

@@ -94,9 +94,12 @@ def _r_non_finite(table: pl.DataFrame) -> pl.DataFrame:
         if not table.select((col.is_infinite() | col.is_nan()).any()).item():
             continue
         exprs.append(
-            pl.when(col.is_nan()).then(pl.lit("NaN"))
-            .when(col == float("inf")).then(pl.lit("Inf"))
-            .when(col == float("-inf")).then(pl.lit("-Inf"))
+            pl.when(col.is_nan())
+            .then(pl.lit("NaN"))
+            .when(col == float("inf"))
+            .then(pl.lit("Inf"))
+            .when(col == float("-inf"))
+            .then(pl.lit("-Inf"))
             .otherwise(col.cast(pl.Utf8))
             .alias(name)
         )

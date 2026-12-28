@@ -116,7 +116,9 @@ def _as_text(series: pl.Series) -> pl.Series:
     try:
         return series.cast(pl.String)
     except Exception:  # noqa: BLE001 - nested/object types
-        return pl.Series(series.name, [None if v is None else str(v) for v in series.to_list()], dtype=pl.String)
+        return pl.Series(
+            series.name, [None if v is None else str(v) for v in series.to_list()], dtype=pl.String
+        )
 
 
 def _comparable(series: pl.Series) -> pl.Series:
@@ -204,7 +206,11 @@ def compare_frames(
         aligned_by = "key"
         absent = [k for k in keys if k not in exp_cols or k not in act_cols]
         if absent:
-            messages.append("Key column(s) " + ", ".join(f"`{k}`" for k in absent) + " not present in both frames.")
+            messages.append(
+                "Key column(s) "
+                + ", ".join(f"`{k}`" for k in absent)
+                + " not present in both frames."
+            )
         else:
             key_diag = KeyDiagnostics(key=keys)
             ke = exp.select([_comparable(exp[k]).cast(pl.String).alias(k) for k in keys])
@@ -213,27 +219,48 @@ def compare_frames(
             dup_a = ka.filter(ka.is_duplicated())
             key_diag.duplicates_expected = dup_e.unique().height
             key_diag.duplicates_actual = dup_a.unique().height
-            key_diag.examples_duplicate_actual = [_jsonable(r if len(r) > 1 else r[0]) for r in dup_a.unique().head(max_examples).rows()]
+            key_diag.examples_duplicate_actual = [
+                _jsonable(r if len(r) > 1 else r[0])
+                for r in dup_a.unique().head(max_examples).rows()
+            ]
             only_e = ke.unique().join(ka.unique(), on=keys, how="anti")
             only_a = ka.unique().join(ke.unique(), on=keys, how="anti")
             key_diag.unmatched_expected = only_e.height
             key_diag.unmatched_actual = only_a.height
-            key_diag.examples_unmatched_expected = [_jsonable(r if len(r) > 1 else r[0]) for r in only_e.head(max_examples).rows()]
-            key_diag.examples_unmatched_actual = [_jsonable(r if len(r) > 1 else r[0]) for r in only_a.head(max_examples).rows()]
+            key_diag.examples_unmatched_expected = [
+                _jsonable(r if len(r) > 1 else r[0]) for r in only_e.head(max_examples).rows()
+            ]
+            key_diag.examples_unmatched_actual = [
+                _jsonable(r if len(r) > 1 else r[0]) for r in only_a.head(max_examples).rows()
+            ]
             label = ", ".join(f"`{k}`" for k in keys)
             if key_diag.duplicates_actual:
-                messages.append(f"{key_diag.duplicates_actual} {label} value(s) appear more than once in the result.")
+                messages.append(
+                    f"{key_diag.duplicates_actual} {label} value(s) appear more than once in the result."
+                )
             if key_diag.duplicates_expected:
-                messages.append(f"{key_diag.duplicates_expected} {label} value(s) are duplicated in the expected data.")
+                messages.append(
+                    f"{key_diag.duplicates_expected} {label} value(s) are duplicated in the expected data."
+                )
             if key_diag.unmatched_expected:
-                messages.append(f"{key_diag.unmatched_expected} expected {label} value(s) are missing from the result.")
+                messages.append(
+                    f"{key_diag.unmatched_expected} expected {label} value(s) are missing from the result."
+                )
             if key_diag.unmatched_actual:
-                messages.append(f"{key_diag.unmatched_actual} {label} value(s) in the result are not in the expected data.")
+                messages.append(
+                    f"{key_diag.unmatched_actual} {label} value(s) in the result are not in the expected data."
+                )
             if not key_diag.duplicates_actual and not key_diag.duplicates_expected:
                 tag = "__pyrsm_row__"
-                e_idx = exp.with_row_index(tag).with_columns([_comparable(exp[k]).cast(pl.String).alias(k) for k in keys])
-                a_idx = act.with_row_index(tag).with_columns([_comparable(act[k]).cast(pl.String).alias(k) for k in keys])
-                pairs = e_idx.select(keys + [tag]).join(a_idx.select(keys + [tag]), on=keys, how="inner", suffix="_a")
+                e_idx = exp.with_row_index(tag).with_columns(
+                    [_comparable(exp[k]).cast(pl.String).alias(k) for k in keys]
+                )
+                a_idx = act.with_row_index(tag).with_columns(
+                    [_comparable(act[k]).cast(pl.String).alias(k) for k in keys]
+                )
+                pairs = e_idx.select(keys + [tag]).join(
+                    a_idx.select(keys + [tag]), on=keys, how="inner", suffix="_a"
+                )
                 aligned_exp = exp[pairs[tag].to_list()]
                 aligned_act = act[pairs[f"{tag}_a"].to_list()]
                 # keep the key labels for examples
@@ -241,7 +268,9 @@ def compare_frames(
     elif exp.height == act.height:
         aligned_exp, aligned_act = exp, act
     elif not messages or not messages[0].startswith("Shape differs"):
-        messages.append("Row counts differ, so values were not compared by position (pass key=... to match rows).")
+        messages.append(
+            "Row counts differ, so values were not compared by position (pass key=... to match rows)."
+        )
 
     # --- per column ------------------------------------------------------------
     columns: list[ColumnDiff] = []
@@ -262,7 +291,9 @@ def compare_frames(
         if in_e and in_a and not diff.dtype_equal:
             messages.append(f"`{name}` is {diff.dtype_actual}, expected {diff.dtype_expected}.")
         if in_e and in_a and diff.nulls_expected != diff.nulls_actual:
-            messages.append(f"`{name}` has {diff.nulls_actual} missing value(s), expected {diff.nulls_expected}.")
+            messages.append(
+                f"`{name}` has {diff.nulls_actual} missing value(s), expected {diff.nulls_expected}."
+            )
         if in_e and in_a and aligned_exp is not None and aligned_act is not None:
             se, sa = _comparable(aligned_exp[name]), _comparable(aligned_act[name])
             if se.dtype == sa.dtype:
@@ -279,7 +310,9 @@ def compare_frames(
                 for r in rows:
                     ex: dict[str, Any] = {"row": int(r)}
                     if aligned_by == "key":
-                        ex["key"] = _jsonable(aligned_keys.row(r) if len(keys) > 1 else aligned_keys.row(r)[0])
+                        ex["key"] = _jsonable(
+                            aligned_keys.row(r) if len(keys) > 1 else aligned_keys.row(r)[0]
+                        )
                     if show_values:
                         ex["expected"] = _jsonable(se[r])
                         ex["actual"] = _jsonable(sa[r])
@@ -294,7 +327,9 @@ def compare_frames(
     if equal:
         messages = []
     elif not messages:
-        messages.append("The frames differ in a way the column checks did not isolate (e.g. row order).")
+        messages.append(
+            "The frames differ in a way the column checks did not isolate (e.g. row order)."
+        )
 
     return FrameComparison(
         equal=equal,

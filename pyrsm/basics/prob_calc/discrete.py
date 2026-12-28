@@ -132,9 +132,7 @@ def summary_prob_disc(dct, type="values", dec=3, ret=False):
             if lb < max(v):
                 summary.update(
                     {
-                        f"P(X  > {lb})": round(
-                            1 - (dct.get("p_lb", 0) + dct.get("p_elb", 0)), dec
-                        ),
+                        f"P(X  > {lb})": round(1 - (dct.get("p_lb", 0) + dct.get("p_elb", 0)), dec),
                         f"P(X >= {lb})": round(1 - dct.get("p_lb", 0), dec),
                     }
                 )
@@ -151,9 +149,7 @@ def summary_prob_disc(dct, type="values", dec=3, ret=False):
             if ub < max(v):
                 summary.update(
                     {
-                        f"P(X  > {ub})": round(
-                            1 - (dct.get("p_ub", 0) + dct.get("p_eub", 0)), dec
-                        ),
+                        f"P(X  > {ub})": round(1 - (dct.get("p_ub", 0) + dct.get("p_eub", 0)), dec),
                         f"P(X >= {ub})": round(1 - dct.get("p_ub", 0), dec),
                     }
                 )

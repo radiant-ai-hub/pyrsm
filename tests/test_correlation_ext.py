@@ -34,15 +34,9 @@ class TestCorrelationBaseline:
         """Test different correlation methods."""
         numeric_cols = ["salary", "yrs_since_phd", "yrs_service"]
 
-        cr_pearson = correlation(
-            {"salary": salary_data}, vars=numeric_cols, method="pearson"
-        )
-        cr_spearman = correlation(
-            {"salary": salary_data}, vars=numeric_cols, method="spearman"
-        )
-        cr_kendall = correlation(
-            {"salary": salary_data}, vars=numeric_cols, method="kendall"
-        )
+        cr_pearson = correlation({"salary": salary_data}, vars=numeric_cols, method="pearson")
+        cr_spearman = correlation({"salary": salary_data}, vars=numeric_cols, method="spearman")
+        cr_kendall = correlation({"salary": salary_data}, vars=numeric_cols, method="kendall")
 
         # All should produce valid correlation matrices
         for cr in [cr_pearson, cr_spearman, cr_kendall]:
@@ -121,7 +115,9 @@ def test_correlation_drops_rows_with_missing_values_as_radiant_basics():
     assert c.nobs == 6 and c.nobs_dropped == 2
     assert np.allclose(c.cr[[1, 2, 2], [0, 0, 1]], [0.9439504386, 0.7706422917, 0.6010411026])
     assert np.allclose(c.cp[[1, 2, 2], [0, 0, 1]], [0.004624288651, 0.072874761204, 0.20700151756])
-    assert np.allclose(c.cv, [[5.366666667, 6.3, 4.433333333], [6.3, 8.3, 4.3], [4.433333333, 4.3, 6.166666667]])
+    assert np.allclose(
+        c.cv, [[5.366666667, 6.3, 4.433333333], [6.3, 8.3, 4.3], [4.433333333, 4.3, 6.166666667]]
+    )
 
     out = io.StringIO()
     with redirect_stdout(out):
@@ -136,7 +132,13 @@ def test_correlation_drops_rows_with_missing_values_as_radiant_basics():
 
 def test_correlation_drops_nan_as_missing():
     """R's na.omit drops NaN too."""
-    df = pl.DataFrame({"a": [1.0, 2.0, 3.0, 4.0, 5.0], "b": [2.0, float("nan"), 3.0, 5.0, 4.0], "c": [1.0, 2.0, 2.0, 3.0, 1.0]})
+    df = pl.DataFrame(
+        {
+            "a": [1.0, 2.0, 3.0, 4.0, 5.0],
+            "b": [2.0, float("nan"), 3.0, 5.0, 4.0],
+            "c": [1.0, 2.0, 2.0, 3.0, 1.0],
+        }
+    )
     c = correlation(df)
     assert c.nobs_dropped == 1 and np.isfinite(c.cr).all()
 
@@ -144,8 +146,16 @@ def test_correlation_drops_nan_as_missing():
 def test_correlation_refuses_variables_without_variation():
     """As radiant.basics: a variable that is constant once incomplete rows are
     dropped is named, not reported as NaN correlations."""
-    df = pl.DataFrame({"spend": [None, None, 3.0, 5.0, 4.0], "buyer": [0, 0, 1, 1, 1], "age": [30, 40, 35, 50, 45]})
-    with pytest.raises(ValueError, match="no variation after dropping rows with missing values: buyer"):
+    df = pl.DataFrame(
+        {
+            "spend": [None, None, 3.0, 5.0, 4.0],
+            "buyer": [0, 0, 1, 1, 1],
+            "age": [30, 40, 35, 50, 45],
+        }
+    )
+    with pytest.raises(
+        ValueError, match="no variation after dropping rows with missing values: buyer"
+    ):
         correlation(df)
     with pytest.raises(ValueError, match=r"no variation: k\."):
         correlation(pl.DataFrame({"k": [1, 1, 1], "x": [1, 2, 3]}))
@@ -208,8 +218,14 @@ def test_hetcor_two_step_matches_r():
     from pyrsm.basics.correlation import correlation
 
     c = correlation({"titanic": _titanic()}, vars=_VARS, method="polychoric")
-    r = {(0, 1): 0.44409, (0, 2): -0.47134, (0, 3): -0.65048,
-         (1, 2): 0.07268, (1, 3): -0.31375, (2, 3): 0.17721}
+    r = {
+        (0, 1): 0.44409,
+        (0, 2): -0.47134,
+        (0, 3): -0.65048,
+        (1, 2): 0.07268,
+        (1, 3): -0.31375,
+        (2, 3): 0.17721,
+    }
     for (i, j), value in r.items():
         assert c.cr[i, j] == _pytest.approx(value, abs=5e-4)
     assert not c.hcor_se
@@ -232,10 +248,22 @@ def test_hetcor_with_standard_errors_keeps_the_estimates():
     plain = correlation({"titanic": _titanic()}, vars=_VARS, method="polychoric")
     c = correlation({"titanic": _titanic()}, vars=_VARS, method="polychoric", hcor_se=True)
     assert _np.array_equal(c.cr, plain.cr)
-    r = {(0, 1): 0.44407, (0, 2): -0.47134, (0, 3): -0.65048,
-         (1, 2): 0.07268, (1, 3): -0.31375, (2, 3): 0.17721}
-    se = {(0, 1): 0.037925, (0, 2): 0.026014, (0, 3): 0.053518,
-          (1, 2): 0.039013, (1, 3): 0.042383, (2, 3): 0.030007}
+    r = {
+        (0, 1): 0.44407,
+        (0, 2): -0.47134,
+        (0, 3): -0.65048,
+        (1, 2): 0.07268,
+        (1, 3): -0.31375,
+        (2, 3): 0.17721,
+    }
+    se = {
+        (0, 1): 0.037925,
+        (0, 2): 0.026014,
+        (0, 3): 0.053518,
+        (1, 2): 0.039013,
+        (1, 3): 0.042383,
+        (2, 3): 0.030007,
+    }
     for (i, j), value in r.items():
         assert c.cr[i, j] == _pytest.approx(value, abs=1e-4)
         assert c.se[i, j] == _pytest.approx(se[(i, j)], rel=0.01)
@@ -253,7 +281,9 @@ def test_polyserial_matches_r_on_salary_with_and_without_standard_errors(salary_
     plain = correlation({"salary": salary_data}, vars=v, method="polychoric")
     c = correlation({"salary": salary_data}, vars=v, method="polychoric", hcor_se=True)
     assert _np.array_equal(c.cr, plain.cr)
-    for j, (rho, se) in enumerate([(0.770517, 0.060303), (0.875036, 0.012779), (0.759445, 0.030841)]):
+    for j, (rho, se) in enumerate(
+        [(0.770517, 0.060303), (0.875036, 0.012779), (0.759445, 0.030841)]
+    ):
         assert c.cr[3, j] == _pytest.approx(rho, abs=1e-5)
         assert c.se[3, j] == _pytest.approx(se, rel=1e-3)
     assert c.cr[1, 0] == _pytest.approx(0.4192311, abs=1e-6)  # Pearson, as hetcor
@@ -280,7 +310,9 @@ def test_hetcor_summary_shows_p_values_only_with_standard_errors(capsys):
     correlation({"titanic": _titanic()}, vars=_VARS, method="polychoric").summary(cov=True)
     out = capsys.readouterr().out
     assert "p.values:" not in out and "Not available for the polychoric" in out
-    correlation({"titanic": _titanic()}, vars=_VARS, method="polychoric", hcor_se=True).summary(cov=True)
+    correlation({"titanic": _titanic()}, vars=_VARS, method="polychoric", hcor_se=True).summary(
+        cov=True
+    )
     out = capsys.readouterr().out
     assert "p.values:" in out and "Not available for the polychoric" in out
 

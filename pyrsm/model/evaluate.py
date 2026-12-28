@@ -26,10 +26,10 @@ import numpy as np
 import pandas as pd
 import polars as pl
 
+from pyrsm.basics import display_utils as du
 from pyrsm.data_scope import apply_scope
 from pyrsm.plot_style import FILL, LINE, REF, theme_pyrsm
 from pyrsm.utils import cat_levels, check_dataframe
-from pyrsm.basics import display_utils as du
 
 __all__ = ["evalreg", "evalbin", "confusion", "uplift", "auc", "rig", "xtile"]
 
@@ -38,8 +38,23 @@ _SUFFIX = {"All": "", "Training": " (train)", "Test": " (test)"}
 EVALBIN_PLOTS = ("lift", "gains", "profit", "expected_profit", "rome")
 UPLIFT_PLOTS = ("inc_uplift", "uplift", "inc_profit")
 CONFUSION_METRICS = (
-    "TP", "FP", "TN", "FN", "total", "TPR", "TNR", "precision", "Fscore",
-    "RIG", "accuracy", "kappa", "profit", "index", "ROME", "contact", "AUC",
+    "TP",
+    "FP",
+    "TN",
+    "FN",
+    "total",
+    "TPR",
+    "TNR",
+    "precision",
+    "Fscore",
+    "RIG",
+    "accuracy",
+    "kappa",
+    "profit",
+    "index",
+    "ROME",
+    "contact",
+    "AUC",
 )
 
 
@@ -85,8 +100,8 @@ def _splits(
     if not has_training and not (train == "Test" and has_test):
         raise ValueError(
             "A filter or a slice is required to tell training rows from test "
-            "rows. Set data_filter (e.g. \"training == 1\") or slice, or use "
-            "train=\"All\"."
+            'rows. Set data_filter (e.g. "training == 1") or slice, or use '
+            'train="All".'
         )
     indexed = df.with_row_index("__row__")
     scoped = apply_scope(indexed, data_filter, sort, slice)
@@ -196,12 +211,15 @@ def _header(obj, title: str, extra: list[tuple[str, str]]) -> None:
 
 
 def _print_table(df: pl.DataFrame, dec: int) -> None:
-    rounded = df.with_columns(
-        [pl.col(c).round(dec) for c, t in df.schema.items() if t.is_float()]
-    )
-    with pl.Config(tbl_rows=-1, tbl_cols=-1, tbl_hide_dataframe_shape=True,
-                   tbl_hide_column_data_types=True, fmt_str_lengths=60,
-                   tbl_width_chars=200):
+    rounded = df.with_columns([pl.col(c).round(dec) for c, t in df.schema.items() if t.is_float()])
+    with pl.Config(
+        tbl_rows=-1,
+        tbl_cols=-1,
+        tbl_hide_dataframe_shape=True,
+        tbl_hide_column_data_types=True,
+        fmt_str_lengths=60,
+        tbl_width_chars=200,
+    ):
         print(rounded)
 
 
@@ -209,9 +227,12 @@ def _whole(df: pl.DataFrame, cols: list[str]) -> pl.DataFrame:
     """Counts (and profit with whole-number cost, margin and scale) as integers,
     so a table shows 1,387 rather than 1,387.000."""
     keep = [
-        c for c in cols
-        if c in df.columns and df[c].dtype.is_float()
-        and df[c].is_finite().all() and (df[c] == df[c].round(0)).all()
+        c
+        for c in cols
+        if c in df.columns
+        and df[c].dtype.is_float()
+        and df[c].is_finite().all()
+        and (df[c] == df[c].round(0)).all()
     ]
     return df.with_columns([pl.col(c).cast(pl.Int64) for c in keep])
 
@@ -220,8 +241,19 @@ def _single_series(obj) -> bool:
     return len(obj.pred) < 2 and obj.train != "Both"
 
 
-def _line_plot(df, x, y, ylab, single: bool, ref=None, percent_y=False, comma_y=False,
-               points=True, vlines=None, hlines=None):
+def _line_plot(
+    df,
+    x,
+    y,
+    ylab,
+    single: bool,
+    ref=None,
+    percent_y=False,
+    comma_y=False,
+    points=True,
+    vlines=None,
+    hlines=None,
+):
     """A cumulative curve per predictor, in the pyrsm style."""
     from mizani.formatters import comma_format, percent_format
     from plotnine import (
@@ -261,16 +293,30 @@ def _line_plot(df, x, y, ylab, single: bool, ref=None, percent_y=False, comma_y=
         g += geom_segment(x=x0, y=y0, xend=x1, yend=y1, linetype="dashdot", color=REF, size=0.3)
     if vlines is not None and len(vlines):
         if single:
-            g += geom_vline(xintercept=list(vlines["contact"]), color=LINE, linetype="dashdot", size=0.5)
+            g += geom_vline(
+                xintercept=list(vlines["contact"]), color=LINE, linetype="dashdot", size=0.5
+            )
         else:
-            g += geom_vline(aes(xintercept="contact", color="pred"), data=_same_colours(vlines),
-                            linetype="dashdot", size=0.5, show_legend=False)
+            g += geom_vline(
+                aes(xintercept="contact", color="pred"),
+                data=_same_colours(vlines),
+                linetype="dashdot",
+                size=0.5,
+                show_legend=False,
+            )
     if hlines is not None and len(hlines):
         if single:
-            g += geom_hline(yintercept=list(hlines["max_profit"]), color=LINE, linetype="dashdot", size=0.5)
+            g += geom_hline(
+                yintercept=list(hlines["max_profit"]), color=LINE, linetype="dashdot", size=0.5
+            )
         else:
-            g += geom_hline(aes(yintercept="max_profit", color="pred"), data=_same_colours(hlines),
-                            linetype="dashdot", size=0.5, show_legend=False)
+            g += geom_hline(
+                aes(yintercept="max_profit", color="pred"),
+                data=_same_colours(hlines),
+                linetype="dashdot",
+                size=0.5,
+                show_legend=False,
+            )
     g += labs(x="Proportion of population targeted", y=ylab, color="Predictor")
     g += scale_x_continuous(labels=percent_format())
     if percent_y:
@@ -287,12 +333,18 @@ def _metric_bars(df: pl.DataFrame, metrics: list[str], title: str, scale_y: bool
     """Faceted bars: one row per metric, a bar per predictor (Radiant's evalreg/confusion plot)."""
     from plotnine import aes, facet_grid, geom_col, ggplot, labs, position_dodge, theme
 
-    long = df.select(["Type", "Predictor", *metrics]).unpivot(
-        index=["Type", "Predictor"], on=metrics, variable_name="Metric", value_name="Value"
-    ).to_pandas()
+    long = (
+        df.select(["Type", "Predictor", *metrics])
+        .unpivot(
+            index=["Type", "Predictor"], on=metrics, variable_name="Metric", value_name="Value"
+        )
+        .to_pandas()
+    )
     long["Metric"] = long["Metric"].astype("category").cat.reorder_categories(metrics)
-    long["Predictor"] = long["Predictor"].astype("category").cat.reorder_categories(
-        list(dict.fromkeys(df["Predictor"].to_list()))
+    long["Predictor"] = (
+        long["Predictor"]
+        .astype("category")
+        .cat.reorder_categories(list(dict.fromkeys(df["Predictor"].to_list())))
     )
     types = list(dict.fromkeys(df["Type"].to_list()))
     if len(types) < 2:
@@ -318,8 +370,18 @@ def _plot_result(plot_list: list):
 class _Evaluation:
     """Shared constructor bits: data, scope, train/test split."""
 
-    def _setup(self, data, pred, rvar, train, data_filter, sort, slice, extra=(),  # noqa: A002
-               test_filter=""):
+    def _setup(
+        self,
+        data,
+        pred,
+        rvar,
+        train,
+        data_filter,
+        sort,
+        slice,
+        extra=(),  # noqa: A002
+        test_filter="",
+    ):
         self.name, frame = _frame(data)
         self.pred = _as_list(pred)
         self.rvar = rvar
@@ -375,8 +437,17 @@ class evalreg(_Evaluation):
     >>> ev.summary(); ev.plot()
     """
 
-    def __init__(self, data, pred, rvar: str, train: str = "All", data_filter: str = "",
-                 sort: str = "", slice: str = "", test_filter: str = "") -> None:  # noqa: A002
+    def __init__(
+        self,
+        data,
+        pred,
+        rvar: str,
+        train: str = "All",
+        data_filter: str = "",
+        sort: str = "",
+        slice: str = "",
+        test_filter: str = "",
+    ) -> None:  # noqa: A002
         self._setup(data, pred, rvar, train, data_filter, sort, slice, test_filter=test_filter)
         if not self.data[rvar].dtype.is_numeric():
             raise ValueError(f"The response variable {rvar} must be numeric")
@@ -387,14 +458,16 @@ class evalreg(_Evaluation):
                 pv = frame[p].cast(pl.Float64).to_numpy()
                 ok = ~(np.isnan(rv) | np.isnan(pv))
                 r = np.corrcoef(rv[ok], pv[ok])[0, 1] if ok.sum() > 1 else np.nan
-                rows.append({
-                    "Type": label,
-                    "Predictor": p,
-                    "n": int(frame.height),
-                    "Rsq": float(r**2),
-                    "RMSE": float(np.sqrt(np.mean((rv[ok] - pv[ok]) ** 2))),
-                    "MAE": float(np.mean(np.abs(rv[ok] - pv[ok]))),
-                })
+                rows.append(
+                    {
+                        "Type": label,
+                        "Predictor": p,
+                        "n": int(frame.height),
+                        "Rsq": float(r**2),
+                        "RMSE": float(np.sqrt(np.mean((rv[ok] - pv[ok]) ** 2))),
+                        "MAE": float(np.mean(np.abs(rv[ok] - pv[ok]))),
+                    }
+                )
         self.dat = pl.DataFrame(rows)
 
     def summary(self, dec: int = 3, plain: bool = True) -> None:
@@ -406,7 +479,13 @@ class evalreg(_Evaluation):
             # Radiant's formatted report (pyrsm.report), as its Summary tab shows it
             from pyrsm.model.report import evaluate_report
 
-            return du.show_text_report(self, lambda text: evaluate_report("evalreg", text, [(self.dat, "Regression performance")]), dec=dec)
+            return du.show_text_report(
+                self,
+                lambda text: evaluate_report(
+                    "evalreg", text, [(self.dat, "Regression performance")]
+                ),
+                dec=dec,
+            )
 
         _header(self, "Evaluate predictions for regression models", [])
         _print_table(self.dat, dec)
@@ -454,14 +533,30 @@ class confusion(_Evaluation):
         that is not a training row, as in Radiant.
     """
 
-    def __init__(self, data, pred, rvar: str, lev: str = "", cost: float = 1, margin: float = 2,
-                 scale: float = 1, train: str = "All", data_filter: str = "", sort: str = "",
-                 slice: str = "", test_filter: str = "") -> None:  # noqa: A002
+    def __init__(
+        self,
+        data,
+        pred,
+        rvar: str,
+        lev: str = "",
+        cost: float = 1,
+        margin: float = 2,
+        scale: float = 1,
+        train: str = "All",
+        data_filter: str = "",
+        sort: str = "",
+        slice: str = "",
+        test_filter: str = "",
+    ) -> None:  # noqa: A002
         self._setup(data, pred, rvar, train, data_filter, sort, slice, test_filter=test_filter)
         self.lev = _check_lev(self.data[rvar], lev, rvar)
         self.cost, self.margin, self.scale = cost, margin, scale
-        if cost is None or margin is None or (isinstance(cost, float) and np.isnan(cost)) \
-                or (isinstance(margin, float) and np.isnan(margin)):
+        if (
+            cost is None
+            or margin is None
+            or (isinstance(cost, float) and np.isnan(cost))
+            or (isinstance(margin, float) and np.isnan(margin))
+        ):
             break_even = 0.5
         elif margin == 0:
             break_even = cost / 1
@@ -479,11 +574,19 @@ class confusion(_Evaluation):
                 fp = int((pos & ~rv).sum())
                 tn = int((~pos & ~rv).sum())
                 fn = int((~pos & rv).sum())
-                rows.append({
-                    "Type": label, "Predictor": p, "TP": tp, "FP": fp, "TN": tn, "FN": fn,
-                    "AUC": auc(pv, rv), "RIG": rig(pv, rv),
-                    "kappa": _kappa(tn, fp, fn, tp),
-                })
+                rows.append(
+                    {
+                        "Type": label,
+                        "Predictor": p,
+                        "TP": tp,
+                        "FP": fp,
+                        "TN": tn,
+                        "FN": fn,
+                        "AUC": auc(pv, rv),
+                        "RIG": rig(pv, rv),
+                        "kappa": _kappa(tn, fp, fn, tp),
+                    }
+                )
         df = pl.DataFrame(rows)
         m, c, s = float(margin or 0), float(cost or 0), float(scale or 1)
         df = df.with_columns(total=pl.col("TN") + pl.col("FN") + pl.col("FP") + pl.col("TP"))
@@ -498,7 +601,9 @@ class confusion(_Evaluation):
             contact=(pl.col("TP") + pl.col("FP")) / pl.col("total"),
         )
         df = df.with_columns(
-            Fscore=2 * (pl.col("precision") * pl.col("TPR")) / (pl.col("precision") + pl.col("TPR")),
+            Fscore=2
+            * (pl.col("precision") * pl.col("TPR"))
+            / (pl.col("precision") + pl.col("TPR")),
             index=pl.col("profit") / pl.col("profit").max().over("Type"),
         )
         self.dataset = _whole(df.select(["Type", "Predictor", *CONFUSION_METRICS]), ["profit"])
@@ -512,20 +617,61 @@ class confusion(_Evaluation):
             # Radiant's formatted report (pyrsm.report), as its Summary tab shows it
             from pyrsm.model.report import evaluate_report
 
-            return du.show_text_report(self, lambda text: evaluate_report("evalbin.confusion", text, [(self.dataset, "Confusion matrix and metrics")]), dec=dec)
+            return du.show_text_report(
+                self,
+                lambda text: evaluate_report(
+                    "evalbin.confusion", text, [(self.dataset, "Confusion matrix and metrics")]
+                ),
+                dec=dec,
+            )
 
-        _header(self, "Confusion matrix", [
-            ("Level", f"{self.lev} in {self.rvar}"),
-            ("Cost", f"{self.cost}"),
-            ("Margin", f"{self.margin}"),
-            ("Scale", f"{self.scale}"),
-        ])
+        _header(
+            self,
+            "Confusion matrix",
+            [
+                ("Level", f"{self.lev} in {self.rvar}"),
+                ("Cost", f"{self.cost}"),
+                ("Margin", f"{self.margin}"),
+                ("Scale", f"{self.scale}"),
+            ],
+        )
         df = self.dataset
-        _print_table(df.select(["Type", "Predictor", "TP", "FP", "TN", "FN", "total",
-                                "TPR", "TNR", "precision", "Fscore"]), dec)
+        _print_table(
+            df.select(
+                [
+                    "Type",
+                    "Predictor",
+                    "TP",
+                    "FP",
+                    "TN",
+                    "FN",
+                    "total",
+                    "TPR",
+                    "TNR",
+                    "precision",
+                    "Fscore",
+                ]
+            ),
+            dec,
+        )
         print()
-        _print_table(df.select(["Type", "Predictor", "RIG", "accuracy", "kappa", "profit",
-                                "index", "ROME", "contact", "AUC"]), dec)
+        _print_table(
+            df.select(
+                [
+                    "Type",
+                    "Predictor",
+                    "RIG",
+                    "accuracy",
+                    "kappa",
+                    "profit",
+                    "index",
+                    "ROME",
+                    "contact",
+                    "AUC",
+                ]
+            ),
+            dec,
+        )
 
     def plot(self, vars=("kappa", "index", "ROME", "AUC"), scale_y: bool = True):
         """Bars per predictor, one facet row per metric (counts shown as shares of total)."""
@@ -583,9 +729,22 @@ class evalbin(_Evaluation):
     >>> ev.summary(); ev.plot(plots=["lift", "gains"])
     """
 
-    def __init__(self, data, pred, rvar: str, lev: str = "", qnt: int = 10, cost: float = 1,
-                 margin: float = 2, scale: float = 1, train: str = "All", data_filter: str = "",
-                 sort: str = "", slice: str = "", test_filter: str = "") -> None:  # noqa: A002
+    def __init__(
+        self,
+        data,
+        pred,
+        rvar: str,
+        lev: str = "",
+        qnt: int = 10,
+        cost: float = 1,
+        margin: float = 2,
+        scale: float = 1,
+        train: str = "All",
+        data_filter: str = "",
+        sort: str = "",
+        slice: str = "",
+        test_filter: str = "",
+    ) -> None:  # noqa: A002
         self._setup(data, pred, rvar, train, data_filter, sort, slice, test_filter=test_filter)
         cost = 0 if cost is None else cost
         margin = 0 if margin is None else margin
@@ -595,9 +754,20 @@ class evalbin(_Evaluation):
             raise ValueError("The number of quantiles (qnt) must be at least 2")
         self.lev = _check_lev(self.data[rvar], lev, rvar)
         self.qnt, self.cost, self.margin, self.scale = qnt, cost, margin, scale
-        self.cnf = confusion(data, self.pred, rvar, lev=self.lev, cost=cost, margin=margin,
-                             scale=scale, train=self.train, data_filter=self.data_filter,
-                             sort=self.sort, slice=self.slice, test_filter=self.test_filter)
+        self.cnf = confusion(
+            data,
+            self.pred,
+            rvar,
+            lev=self.lev,
+            cost=cost,
+            margin=margin,
+            scale=scale,
+            train=self.train,
+            data_filter=self.data_filter,
+            sort=self.sort,
+            slice=self.slice,
+            test_filter=self.test_filter,
+        )
 
         tables = []
         for label, frame in self.dat_list.items():
@@ -610,33 +780,59 @@ class evalbin(_Evaluation):
                 bins = xtile(pv, qnt, rev=True)
                 t = (
                     pl.DataFrame({"bins": bins, "resp": rv})
-                    .group_by("bins").agg(
+                    .group_by("bins")
+                    .agg(
                         nr_obs=pl.len().cast(pl.Float64) * scale,
                         nr_resp=pl.col("resp").sum().cast(pl.Float64) * scale,
                     )
                     .sort("bins")
-                    .with_columns(resp_rate=pl.col("nr_resp") / pl.col("nr_obs"),
-                                  gains=pl.col("nr_resp") / tot_resp)
+                    .with_columns(
+                        resp_rate=pl.col("nr_resp") / pl.col("nr_obs"),
+                        gains=pl.col("nr_resp") / tot_resp,
+                    )
                 )
                 if t["resp_rate"][0] < t["resp_rate"][-1]:
                     t = t.reverse()
-                t = t.with_columns(
-                    profit=margin * pl.col("nr_resp").cum_sum() - cost * pl.col("nr_obs").cum_sum(),
-                    ROME=(margin * pl.col("nr_resp").cum_sum() - cost * pl.col("nr_obs").cum_sum())
-                    / (cost * pl.col("nr_obs").cum_sum()),
-                    cum_prop=(pl.col("nr_obs") / tot_obs).cum_sum(),
-                    cum_resp=pl.col("nr_resp").cum_sum(),
-                ).with_columns(
-                    cum_resp_rate=pl.col("cum_resp") / pl.col("nr_obs").cum_sum(),
-                ).with_columns(
-                    cum_lift=pl.col("cum_resp_rate") / tot_rate,
-                    cum_gains=pl.col("cum_resp") / tot_resp,
-                    ROME=pl.col("ROME").fill_nan(0).fill_null(0),
-                ).with_columns(pred=pl.lit(p + _SUFFIX[label]))
-                tables.append(t.select([
-                    "pred", "bins", "nr_obs", "nr_resp", "resp_rate", "gains", "profit",
-                    "ROME", "cum_prop", "cum_resp", "cum_resp_rate", "cum_lift", "cum_gains",
-                ]))
+                t = (
+                    t.with_columns(
+                        profit=margin * pl.col("nr_resp").cum_sum()
+                        - cost * pl.col("nr_obs").cum_sum(),
+                        ROME=(
+                            margin * pl.col("nr_resp").cum_sum() - cost * pl.col("nr_obs").cum_sum()
+                        )
+                        / (cost * pl.col("nr_obs").cum_sum()),
+                        cum_prop=(pl.col("nr_obs") / tot_obs).cum_sum(),
+                        cum_resp=pl.col("nr_resp").cum_sum(),
+                    )
+                    .with_columns(
+                        cum_resp_rate=pl.col("cum_resp") / pl.col("nr_obs").cum_sum(),
+                    )
+                    .with_columns(
+                        cum_lift=pl.col("cum_resp_rate") / tot_rate,
+                        cum_gains=pl.col("cum_resp") / tot_resp,
+                        ROME=pl.col("ROME").fill_nan(0).fill_null(0),
+                    )
+                    .with_columns(pred=pl.lit(p + _SUFFIX[label]))
+                )
+                tables.append(
+                    t.select(
+                        [
+                            "pred",
+                            "bins",
+                            "nr_obs",
+                            "nr_resp",
+                            "resp_rate",
+                            "gains",
+                            "profit",
+                            "ROME",
+                            "cum_prop",
+                            "cum_resp",
+                            "cum_resp_rate",
+                            "cum_lift",
+                            "cum_gains",
+                        ]
+                    )
+                )
         self.dataset = _whole(
             pl.concat(tables).with_columns(pl.col("bins").cast(pl.Int64)),
             ["nr_obs", "nr_resp", "profit", "cum_resp"],
@@ -651,15 +847,28 @@ class evalbin(_Evaluation):
             # Radiant's formatted report (pyrsm.report), as its Summary tab shows it
             from pyrsm.model.report import evaluate_report
 
-            return du.show_text_report(self, lambda text: evaluate_report("evalbin.evaluate", text, [(self.dataset, "Model performance by quantile")] if prn else []), prn=prn, dec=dec)
+            return du.show_text_report(
+                self,
+                lambda text: evaluate_report(
+                    "evalbin.evaluate",
+                    text,
+                    [(self.dataset, "Model performance by quantile")] if prn else [],
+                ),
+                prn=prn,
+                dec=dec,
+            )
 
-        _header(self, "Evaluate predictions for binary response models", [
-            ("Level", f"{self.lev} in {self.rvar}"),
-            ("Bins", f"{self.qnt}"),
-            ("Cost", f"{self.cost}"),
-            ("Margin", f"{self.margin}"),
-            ("Scale", f"{self.scale}"),
-        ])
+        _header(
+            self,
+            "Evaluate predictions for binary response models",
+            [
+                ("Level", f"{self.lev} in {self.rvar}"),
+                ("Bins", f"{self.qnt}"),
+                ("Cost", f"{self.cost}"),
+                ("Margin", f"{self.margin}"),
+                ("Scale", f"{self.scale}"),
+            ],
+        )
         if prn:
             _print_table(self.dataset, dec)
 
@@ -671,8 +880,10 @@ class evalbin(_Evaluation):
 
     def _with_origin(self, cols: list[str]) -> pl.DataFrame:
         df = self.dataset.select(["pred", *cols])
-        origin = df.group_by("pred", maintain_order=True).first().with_columns(
-            [pl.lit(0.0).alias(c) for c in cols]
+        origin = (
+            df.group_by("pred", maintain_order=True)
+            .first()
+            .with_columns([pl.lit(0.0).alias(c) for c in cols])
         )
         order = {p: i for i, p in enumerate(dict.fromkeys(df["pred"].to_list()))}
         # sorted by the order the predictors first appear in, not by name:
@@ -693,41 +904,94 @@ class evalbin(_Evaluation):
         plots = _as_list(plots)
         unknown = [p for p in plots if p not in EVALBIN_PLOTS]
         if unknown:
-            raise ValueError(f"Unknown plot type(s): {', '.join(unknown)}. Use {', '.join(EVALBIN_PLOTS)}")
+            raise ValueError(
+                f"Unknown plot type(s): {', '.join(unknown)}. Use {', '.join(EVALBIN_PLOTS)}"
+            )
         single = _single_series(self)
         out = []
         for kind in plots:
             if kind == "lift":
-                out.append(_line_plot(self.dataset, "cum_prop", "cum_lift", "Cumulative lift",
-                                      single, ref=(0, 1, 1, 1)))
+                out.append(
+                    _line_plot(
+                        self.dataset,
+                        "cum_prop",
+                        "cum_lift",
+                        "Cumulative lift",
+                        single,
+                        ref=(0, 1, 1, 1),
+                    )
+                )
             elif kind == "gains":
-                out.append(_line_plot(self._with_origin(["cum_prop", "cum_gains"]), "cum_prop",
-                                      "cum_gains", "Cumulative gains", single, ref=(0, 0, 1, 1),
-                                      percent_y=True))
+                out.append(
+                    _line_plot(
+                        self._with_origin(["cum_prop", "cum_gains"]),
+                        "cum_prop",
+                        "cum_gains",
+                        "Cumulative gains",
+                        single,
+                        ref=(0, 0, 1, 1),
+                        percent_y=True,
+                    )
+                )
             elif kind == "profit":
-                out.append(_line_plot(self._with_origin(["cum_prop", "profit"]), "cum_prop",
-                                      "profit", "Profit", single, ref=(0, 0, 1, 0), comma_y=True,
-                                      vlines=self._contact()))
+                out.append(
+                    _line_plot(
+                        self._with_origin(["cum_prop", "profit"]),
+                        "cum_prop",
+                        "profit",
+                        "Profit",
+                        single,
+                        ref=(0, 0, 1, 0),
+                        comma_y=True,
+                        vlines=self._contact(),
+                    )
+                )
             elif kind == "expected_profit":
                 frames = []
                 for label, frame in self.dat_list.items():
                     for p in self.pred:
                         pv = np.sort(frame[p].cast(pl.Float64).to_numpy())[::-1]
                         n = len(pv)
-                        frames.append(pl.DataFrame({
-                            "pred": [p + _SUFFIX[label]] * n,
-                            "cum_prop": np.arange(1, n + 1) / n,
-                            "cum_profit": np.cumsum(pv * self.margin - self.cost) * self.scale,
-                        }))
+                        frames.append(
+                            pl.DataFrame(
+                                {
+                                    "pred": [p + _SUFFIX[label]] * n,
+                                    "cum_prop": np.arange(1, n + 1) / n,
+                                    "cum_profit": np.cumsum(pv * self.margin - self.cost)
+                                    * self.scale,
+                                }
+                            )
+                        )
                 ep = pl.concat(frames)
-                hl = ep.group_by("pred", maintain_order=True).agg(max_profit=pl.col("cum_profit").max())
-                out.append(_line_plot(ep, "cum_prop", "cum_profit", "Expected profit", single,
-                                      ref=(0, 0, 1, 0), comma_y=True, points=False,
-                                      vlines=self._contact(), hlines=hl))
+                hl = ep.group_by("pred", maintain_order=True).agg(
+                    max_profit=pl.col("cum_profit").max()
+                )
+                out.append(
+                    _line_plot(
+                        ep,
+                        "cum_prop",
+                        "cum_profit",
+                        "Expected profit",
+                        single,
+                        ref=(0, 0, 1, 0),
+                        comma_y=True,
+                        points=False,
+                        vlines=self._contact(),
+                        hlines=hl,
+                    )
+                )
             elif kind == "rome":
-                out.append(_line_plot(self.dataset, "cum_prop", "ROME",
-                                      "Return on Marketing Expenditures (ROME)", single,
-                                      ref=(0, 0, 1, 0), percent_y=True))
+                out.append(
+                    _line_plot(
+                        self.dataset,
+                        "cum_prop",
+                        "ROME",
+                        "Return on Marketing Expenditures (ROME)",
+                        single,
+                        ref=(0, 0, 1, 0),
+                        percent_y=True,
+                    )
+                )
         return _plot_result(out)
 
 
@@ -765,20 +1029,54 @@ class uplift(_Evaluation):
         that is not a training row, as in Radiant.
     """
 
-    def __init__(self, data, pred, rvar: str, tvar: str, lev: str = "", tlev: str = "",
-                 qnt: int = 10, cost: float = 1, margin: float = 2, scale: float = 1,
-                 train: str = "All", data_filter: str = "", sort: str = "",
-                 slice: str = "", test_filter: str = "") -> None:  # noqa: A002
-        self._setup(data, pred, rvar, train, data_filter, sort, slice, extra=(tvar,),
-                    test_filter=test_filter)
+    def __init__(
+        self,
+        data,
+        pred,
+        rvar: str,
+        tvar: str,
+        lev: str = "",
+        tlev: str = "",
+        qnt: int = 10,
+        cost: float = 1,
+        margin: float = 2,
+        scale: float = 1,
+        train: str = "All",
+        data_filter: str = "",
+        sort: str = "",
+        slice: str = "",
+        test_filter: str = "",
+    ) -> None:  # noqa: A002
+        self._setup(
+            data,
+            pred,
+            rvar,
+            train,
+            data_filter,
+            sort,
+            slice,
+            extra=(tvar,),
+            test_filter=test_filter,
+        )
         self.tvar = tvar
         qnt = 10 if not qnt else int(qnt)
         self.lev = _check_lev(self.data[rvar], lev, rvar)
         self.tlev = _check_lev(self.data[tvar], tlev, tvar)
         self.qnt, self.cost, self.margin, self.scale = qnt, cost, margin, scale
-        self.cnf = confusion(data, self.pred, rvar, lev=self.lev, cost=cost, margin=margin,
-                             scale=scale, train=self.train, data_filter=self.data_filter,
-                             sort=self.sort, slice=self.slice, test_filter=self.test_filter)
+        self.cnf = confusion(
+            data,
+            self.pred,
+            rvar,
+            lev=self.lev,
+            cost=cost,
+            margin=margin,
+            scale=scale,
+            train=self.train,
+            data_filter=self.data_filter,
+            sort=self.sort,
+            slice=self.slice,
+            test_filter=self.test_filter,
+        )
         tables = []
         for label, frame in self.dat_list.items():
             rv = _is_level(frame[rvar], self.lev)
@@ -791,14 +1089,17 @@ class uplift(_Evaluation):
                 bins = qnt + 1 - bins
                 t = (
                     pl.DataFrame({"bins": bins, "t": tv, "r": rv})
-                    .group_by("bins").agg(
+                    .group_by("bins")
+                    .agg(
                         T_resp=(pl.col("t") & pl.col("r")).sum().cast(pl.Float64) * scale,
                         T_n=pl.col("t").sum().cast(pl.Float64) * scale,
                         C_resp=(~pl.col("t") & pl.col("r")).sum().cast(pl.Float64) * scale,
                         C_n=(~pl.col("t")).sum().cast(pl.Float64) * scale,
                     )
                     .sort("bins")
-                    .with_columns(uplift=pl.col("T_resp") / pl.col("T_n") - pl.col("C_resp") / pl.col("C_n"))
+                    .with_columns(
+                        uplift=pl.col("T_resp") / pl.col("T_n") - pl.col("C_resp") / pl.col("C_n")
+                    )
                     .with_columns(
                         cum_prop=pl.col("bins") / qnt,
                         T_resp=pl.col("T_resp").cum_sum(),
@@ -807,18 +1108,33 @@ class uplift(_Evaluation):
                         C_n=pl.col("C_n").cum_sum(),
                     )
                     .with_columns(
-                        incremental_resp=pl.col("T_resp") - pl.col("C_resp") * pl.col("T_n") / pl.col("C_n"),
+                        incremental_resp=pl.col("T_resp")
+                        - pl.col("C_resp") * pl.col("T_n") / pl.col("C_n"),
                     )
                     .with_columns(
-                        incremental_profit=margin * pl.col("incremental_resp") - cost * pl.col("T_n"),
+                        incremental_profit=margin * pl.col("incremental_resp")
+                        - cost * pl.col("T_n"),
                         inc_uplift=pl.col("incremental_resp") / pl.col("T_n").last() * 100,
                         pred=pl.lit(p + _SUFFIX[label]),
                     )
                 )
-                tables.append(t.select([
-                    "pred", "bins", "cum_prop", "T_resp", "T_n", "C_resp", "C_n",
-                    "incremental_resp", "incremental_profit", "inc_uplift", "uplift",
-                ]))
+                tables.append(
+                    t.select(
+                        [
+                            "pred",
+                            "bins",
+                            "cum_prop",
+                            "T_resp",
+                            "T_n",
+                            "C_resp",
+                            "C_n",
+                            "incremental_resp",
+                            "incremental_profit",
+                            "inc_uplift",
+                            "uplift",
+                        ]
+                    )
+                )
         self.dataset = _whole(
             pl.concat(tables).with_columns(pl.col("bins").cast(pl.Int64)),
             ["nr_obs", "nr_resp", "profit", "cum_resp"],
@@ -833,17 +1149,28 @@ class uplift(_Evaluation):
             # Radiant's formatted report (pyrsm.report), as its Summary tab shows it
             from pyrsm.model.report import evaluate_report
 
-            return du.show_text_report(self, lambda text: evaluate_report("evalbin.uplift", text, [(self.dataset, "Uplift by quantile")] if prn else []), prn=prn, dec=dec)
+            return du.show_text_report(
+                self,
+                lambda text: evaluate_report(
+                    "evalbin.uplift", text, [(self.dataset, "Uplift by quantile")] if prn else []
+                ),
+                prn=prn,
+                dec=dec,
+            )
 
-        _header(self, "Evaluate uplift for binary response models", [
-            ("Level", f"{self.lev} in {self.rvar}"),
-            ("Treatment", self.tvar),
-            ("Level", f"{self.tlev} in {self.tvar}"),
-            ("Bins", f"{self.qnt}"),
-            ("Cost", f"{self.cost}"),
-            ("Margin", f"{self.margin}"),
-            ("Scale", f"{self.scale}"),
-        ])
+        _header(
+            self,
+            "Evaluate uplift for binary response models",
+            [
+                ("Level", f"{self.lev} in {self.rvar}"),
+                ("Treatment", self.tvar),
+                ("Level", f"{self.tlev} in {self.tvar}"),
+                ("Bins", f"{self.qnt}"),
+                ("Cost", f"{self.cost}"),
+                ("Margin", f"{self.margin}"),
+                ("Scale", f"{self.scale}"),
+            ],
+        )
         if prn:
             _print_table(self.dataset, dec)
 
@@ -864,26 +1191,44 @@ class uplift(_Evaluation):
         plots = _as_list(plots)
         unknown = [p for p in plots if p not in UPLIFT_PLOTS]
         if unknown:
-            raise ValueError(f"Unknown plot type(s): {', '.join(unknown)}. Use {', '.join(UPLIFT_PLOTS)}")
+            raise ValueError(
+                f"Unknown plot type(s): {', '.join(unknown)}. Use {', '.join(UPLIFT_PLOTS)}"
+            )
         single = _single_series(self)
         out = []
         for kind in plots:
             if kind == "inc_uplift":
                 df = self.dataset.select(["pred", "cum_prop", "inc_uplift"])
-                origin = df.group_by("pred", maintain_order=True).first().with_columns(
-                    cum_prop=pl.lit(0.0), inc_uplift=pl.lit(0.0))
-                df = pl.concat([origin, df]).sort("pred", maintain_order=True).with_columns(
-                    inc_uplift=pl.col("inc_uplift") / 100)
+                origin = (
+                    df.group_by("pred", maintain_order=True)
+                    .first()
+                    .with_columns(cum_prop=pl.lit(0.0), inc_uplift=pl.lit(0.0))
+                )
+                df = (
+                    pl.concat([origin, df])
+                    .sort("pred", maintain_order=True)
+                    .with_columns(inc_uplift=pl.col("inc_uplift") / 100)
+                )
                 yend = float(self.dataset["inc_uplift"][-1]) / 100
-                out.append(_line_plot(df, "cum_prop", "inc_uplift", "Incremental uplift", single,
-                                      ref=(0, 0, 1, yend), percent_y=True))
+                out.append(
+                    _line_plot(
+                        df,
+                        "cum_prop",
+                        "inc_uplift",
+                        "Incremental uplift",
+                        single,
+                        ref=(0, 0, 1, yend),
+                        percent_y=True,
+                    )
+                )
             elif kind == "uplift":
                 pdf = self.dataset.select(["pred", "cum_prop", "uplift"]).to_pandas()
                 if single:
                     g = ggplot(pdf, aes(x="cum_prop", y="uplift")) + geom_col(fill=FILL)
                 else:
                     g = ggplot(pdf, aes(x="cum_prop", y="uplift", fill="pred")) + geom_col(
-                        position=position_dodge())
+                        position=position_dodge()
+                    )
                 g += labs(x="Proportion of population targeted", y="Uplift", fill="Predictor")
                 g += scale_x_continuous(labels=percent_format())
                 g += scale_y_continuous(labels=percent_format())
@@ -893,12 +1238,25 @@ class uplift(_Evaluation):
                 out.append(g)
             elif kind == "inc_profit":
                 df = self.dataset.select(["pred", "cum_prop", "incremental_profit"])
-                origin = df.group_by("pred", maintain_order=True).first().with_columns(
-                    cum_prop=pl.lit(0.0), incremental_profit=pl.lit(0.0))
+                origin = (
+                    df.group_by("pred", maintain_order=True)
+                    .first()
+                    .with_columns(cum_prop=pl.lit(0.0), incremental_profit=pl.lit(0.0))
+                )
                 df = pl.concat([origin, df]).sort("pred", maintain_order=True)
                 cnf = self.cnf.dataset.with_columns(
                     pred=pl.col("Predictor") + pl.col("Type").replace_strict(_SUFFIX)
                 ).select(["pred", "contact"])
-                out.append(_line_plot(df, "cum_prop", "incremental_profit", "Incremental profit",
-                                      single, ref=(0, 0, 1, 0), comma_y=True, vlines=cnf))
+                out.append(
+                    _line_plot(
+                        df,
+                        "cum_prop",
+                        "incremental_profit",
+                        "Incremental profit",
+                        single,
+                        ref=(0, 0, 1, 0),
+                        comma_y=True,
+                        vlines=cnf,
+                    )
+                )
         return _plot_result(out)

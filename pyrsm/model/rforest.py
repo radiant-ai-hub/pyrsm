@@ -7,6 +7,8 @@ import pandas as pd
 import polars as pl
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 
+from pyrsm.basics import display_utils as du
+from pyrsm.data_scope import apply_scope, print_scope
 from pyrsm.model.model import (
     check_binary,
     conditional_get_dummies,
@@ -18,8 +20,6 @@ from pyrsm.model.model import (
     sim_prediction,
 )
 from pyrsm.utils import cat_levels, check_dataframe, ifelse
-from pyrsm.data_scope import apply_scope, print_scope
-from pyrsm.basics import display_utils as du
 
 
 @lru_cache(maxsize=1)
@@ -185,16 +185,13 @@ class rforest:
         cat_cols = [
             c
             for c in self.evar
-            if self.data.get_column(c).dtype
-            in (pl.Utf8, pl.String, pl.Categorical, pl.Enum)
+            if self.data.get_column(c).dtype in (pl.Utf8, pl.String, pl.Categorical, pl.Enum)
         ]
         self.categories = {}
         for col in cat_cols:
             prefix = f"{col}_"
             self.categories[col] = [
-                c.replace(prefix, "")
-                for c in self.data_onehot.columns
-                if c.startswith(prefix)
+                c.replace(prefix, "") for c in self.data_onehot.columns if c.startswith(prefix)
             ]
         # Store feature order for prediction
         self.feature_names = self.data_onehot.columns
@@ -220,7 +217,9 @@ class rforest:
             # Radiant's formatted report (pyrsm.report), as its Summary tab shows it
             from pyrsm.model.report import fit_metrics, fit_report
 
-            return du.show_text_report(self, lambda text: fit_report("rforest", text, fit_metrics(self), dec=dec), dec=dec)
+            return du.show_text_report(
+                self, lambda text: fit_report("rforest", text, fit_metrics(self), dec=dec), dec=dec
+            )
 
         print("Random Forest")
         print(f"Data                 : {self.name}")
@@ -351,9 +350,7 @@ class rforest:
             pred_data = check_dataframe(data).select(self.evar)
 
         if data_cmd is not None and data_cmd != "":
-            pred_data = pred_data.with_columns(
-                [pl.lit(v).alias(k) for k, v in data_cmd.items()]
-            )
+            pred_data = pred_data.with_columns([pl.lit(v).alias(k) for k, v in data_cmd.items()])
         elif cmd is not None and cmd != "":
             cmd = {k: ifelse(isinstance(v, str), [v], v) for k, v in cmd.items()}
             pred_data = sim_prediction(data=pred_data, vary=cmd)
@@ -364,7 +361,9 @@ class rforest:
             oob = self.oob_score and self.is_estimation_data(pred_data)
         if oob:
             if not self.oob_score:
-                raise ValueError("Out-of-bag predictions need a forest estimated with oob_score=True")
+                raise ValueError(
+                    "Out-of-bag predictions need a forest estimated with oob_score=True"
+                )
             if pred_data.height != self.data.height:
                 raise ValueError(
                     "Out-of-bag predictions are only available for the data the forest "
@@ -402,7 +401,9 @@ class rforest:
             )
         return pred
 
-    def tree_depth(self, tree: int = 1, depth: int | None = 3, max_boxes: int | None = None) -> int | None:
+    def tree_depth(
+        self, tree: int = 1, depth: int | None = 3, max_boxes: int | None = None
+    ) -> int | None:
         """The number of levels a "tree" plot of ``tree`` draws.
 
         ``depth`` (None = all), lowered when that would draw more than
@@ -417,7 +418,9 @@ class rforest:
             raise ValueError(f"tree must be between 1 and {len(trees)}, got {tree}")
         return fit_depth(trees[int(tree) - 1], depth, MAX_BOXES if max_boxes is None else max_boxes)
 
-    def to_mermaid(self, tree: int = 1, depth: int | None = 3, orient: str = "LR", dec: int = 2) -> str:
+    def to_mermaid(
+        self, tree: int = 1, depth: int | None = 3, orient: str = "LR", dec: int = 2
+    ) -> str:
         """Mermaid source for one tree of the forest, drawn as ``crtree.plot("tree")``.
 
         Parameters
@@ -528,16 +531,16 @@ class rforest:
             Maximum width of a "tree" plot.
 
         """
-        plots = convert_to_list(
-            plots
-        )  # control for the case where a single string is passed
+        plots = convert_to_list(plots)  # control for the case where a single string is passed
         if "tree" in plots:
             from pyrsm.model._mermaid import MermaidDiagram
 
             shown = self.tree_depth(tree, depth)
             if shown != (None if depth is None or depth < 1 else depth):
                 print(tree_depth_note(self, tree, depth, shown))
-            return MermaidDiagram(self.to_mermaid(tree=tree, depth=shown, orient=orient), width=width)
+            return MermaidDiagram(
+                self.to_mermaid(tree=tree, depth=shown, orient=orient), width=width
+            )
         excl = convert_to_list(excl)
         incl = ifelse(incl is None, None, convert_to_list(incl))
         incl_int = convert_to_list(incl_int)
@@ -610,9 +613,7 @@ class rforest:
             _, _, _, pip_plot_sklearn = _get_visualize_plots()
             p, return_pip = pip_plot_sklearn(
                 self.fitted,
-                self.data_onehot.cast(
-                    {pl.UInt8: pl.Float64, pl.Int64: pl.Float64}
-                ).to_pandas(),
+                self.data_onehot.cast({pl.UInt8: pl.Float64, pl.Int64: pl.Float64}).to_pandas(),
                 self.data.get_column(self.rvar),
                 rep=5,
                 ret=ret,

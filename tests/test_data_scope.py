@@ -99,7 +99,9 @@ def test_the_generated_polars_selects_the_same_rows(data_filter, df):
     """A snippet that does not reproduce the result is worse than none,
     because it looks like it does."""
     namespace = {"pl": pl, "data": df}
-    exec(f"data = data.filter({filter_code(data_filter, dict(df.schema))})", namespace)  # noqa: S102
+    exec(
+        f"data = data.filter({filter_code(data_filter, dict(df.schema))})", namespace
+    )  # noqa: S102
 
     assert namespace["data"].equals(apply_scope(df, data_filter))
 
@@ -155,8 +157,13 @@ def test_the_generated_sort_matches(df):
 
 @pytest.mark.parametrize(
     ("spec", "expected"),
-    [("1:3", [1000, 6000, 8000]), ("2", [1000, 6000]), ("-2", [None, 2000]),
-     ("1 3 5", [1000, 8000, 2000]), ("2 2", [6000, 8000])],
+    [
+        ("1:3", [1000, 6000, 8000]),
+        ("2", [1000, 6000]),
+        ("-2", [None, 2000]),
+        ("1 3 5", [1000, 8000, 2000]),
+        ("2 2", [6000, 8000]),
+    ],
 )
 def test_slice_counts_rows_from_one(spec, expected, df):
     assert apply_scope(df, "", "", spec)["price"].to_list() == expected
@@ -263,9 +270,7 @@ def test_no_scope_means_no_extra_lines(build, kwargs, df):
 def test_a_column_name_with_dots_is_one_column():
     """R data often has dotted names (ketchup's ``price.heinz28``); a filter
     reads them as one column, and the generated polars code does too."""
-    df = pl.DataFrame(
-        {"price.heinz28": [3.5, 4.5, 5.0], "disp.heinz28": ["no", "yes", "yes"]}
-    )
+    df = pl.DataFrame({"price.heinz28": [3.5, 4.5, 5.0], "disp.heinz28": ["no", "yes", "yes"]})
     expr = "price.heinz28 > 4 and disp.heinz28 == 'yes'"
     assert apply_scope(df, expr)["price.heinz28"].to_list() == [4.5, 5.0]
     code = filter_code(expr, df.schema)
@@ -325,9 +330,10 @@ def test_the_city_data_filters_on_from():
     city2 = pl.read_parquet(_DATA / "multivariate" / "city2.parquet")
     out = apply_scope(city2, "from != 'Atlanta' and to != 'Atlanta'")
     assert "Atlanta" not in set(out["from"].cast(pl.Utf8)) | set(out["to"].cast(pl.Utf8))
-    assert out.height == city2.filter(
-        (pl.col("from") != "Atlanta") & (pl.col("to") != "Atlanta")
-    ).height
+    assert (
+        out.height
+        == city2.filter((pl.col("from") != "Atlanta") & (pl.col("to") != "Atlanta")).height
+    )
 
 
 def test_a_method_call_on_a_dotted_name_is_still_refused():

@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import contextlib
 import io
-import itertools
 import re
 import warnings
 
@@ -132,7 +131,9 @@ FULL_CASES = {
     "int_carpet_rev": dict(
         dataset="carpet", rvar="ranking", evar="design:money_back", int="price:seal", reverse=True
     ),
-    "filter_mp3": dict(dataset="mp3", rvar="Rating", evar="Memory:Shape", data_filter="Rating > 30"),
+    "filter_mp3": dict(
+        dataset="mp3", rvar="Rating", evar="Memory:Shape", data_filter="Rating > 30"
+    ),
     # pyrsm-only sort / slice; R reference built with mp3[1:16, ] and
     # arrange(mp3, desc(Rating)) %>% slice(1:14)
     "slice_mp3": dict(dataset="mp3", rvar="Rating", evar="Memory:Shape", slice="1:16"),
@@ -205,7 +206,10 @@ BY_CASES = {
         dataset="mp3", rvar="Rating", evar=["Memory", "Price"], by="Radio", reverse=True
     ),
     "by_movie_sight_rev": dict(
-        dataset="movie", rvar="Ranking", evar=["price", "comfort", "food"], by="sight",
+        dataset="movie",
+        rvar="Ranking",
+        evar=["price", "comfort", "food"],
+        by="sight",
         reverse=True,
     ),
 }
@@ -267,7 +271,9 @@ def test_by_aliased_terms(mv_data, mv_ref):
     # Memory, Size, Price, Shape (fixture by_in_evar)
     ref = _ref(mv_ref, "by_in_evar")
     cj = conjoint(
-        {"mp3": mv_data("mp3")}, rvar="Rating", evar=["Memory", "Size", "Price", "Shape"],
+        {"mp3": mv_data("mp3")},
+        rvar="Rating",
+        evar=["Memory", "Size", "Price", "Shape"],
         by="Radio",
     )
     for lev in ("No", "Yes"):
@@ -331,7 +337,9 @@ def test_numeric_attribute(mv_data, mv_ref):
     """With max_levels=0 a numeric attribute keeps one slope, as in R's lm(),
     and there are no part-worths."""
     ref = _ref(mv_ref, "num_attr")
-    cj = conjoint({"mp3": _numeric_price(mv_data)}, rvar="Rating", evar="Memory:Shape", max_levels=0)
+    cj = conjoint(
+        {"mp3": _numeric_price(mv_data)}, rvar="Rating", evar="Memory:Shape", max_levels=0
+    )
     assert cj.coeff["label"].to_list() == ref["coeff"]["label"]
     np.testing.assert_allclose(cj.coeff["coefficient"].to_numpy(), ref["coeff"]["coefficient"])
     assert cj.PW is None and cj.as_categorical == []
@@ -349,9 +357,13 @@ def test_numeric_attribute_with_few_values_is_categorical(mv_data, mv_ref):
     cj = conjoint({"mp3": d}, rvar="Rating", evar="Memory:Shape")
     assert cj.as_categorical == ["Price"]
     assert cj.PW.filter(pl.col("Attributes") == "Price")["Levels"].to_list() == ["50", "100", "150"]
-    e = mv_data("mp3").with_columns(pl.col("Price").cast(pl.Utf8).cast(pl.Enum(["$50", "$100", "$150"])))
+    e = mv_data("mp3").with_columns(
+        pl.col("Price").cast(pl.Utf8).cast(pl.Enum(["$50", "$100", "$150"]))
+    )
     ce = conjoint({"mp3": e}, rvar="Rating", evar="Memory:Shape")
-    np.testing.assert_allclose(cj.coeff["coefficient"].to_numpy(), ce.coeff["coefficient"].to_numpy())
+    np.testing.assert_allclose(
+        cj.coeff["coefficient"].to_numpy(), ce.coeff["coefficient"].to_numpy()
+    )
     np.testing.assert_allclose(cj.PW["PW"].to_numpy(), ce.PW["PW"].to_numpy())
     np.testing.assert_allclose(cj.IW["IW"].to_numpy(), ce.IW["IW"].to_numpy())
     buf = io.StringIO()
@@ -364,7 +376,9 @@ def test_numeric_attribute_with_few_values_is_categorical(mv_data, mv_ref):
     c = cj.predict(pred_cmd={"Price": ["50", 150.0]})
     np.testing.assert_allclose(a["Prediction"].to_numpy(), b["Prediction"].to_numpy())
     np.testing.assert_allclose(a["Prediction"].to_numpy(), c["Prediction"].to_numpy())
-    np.testing.assert_allclose(cj.predict(d)["Prediction"].to_numpy(), ce.predict(e)["Prediction"].to_numpy())
+    np.testing.assert_allclose(
+        cj.predict(d)["Prediction"].to_numpy(), ce.predict(e)["Prediction"].to_numpy()
+    )
     with pytest.raises(Exception):
         cj.predict(pred_cmd={"Price": [75]})
     assert len(cj.plot("pw")) == 5
@@ -582,7 +596,9 @@ def test_summary_body_lines(mv_data, mv_ref, capsys):
     flat = [" ".join(r) for r in rows]
     for labels, value in want:
         assert any(all(lab in f for lab in labels) and f.endswith(value) for f in flat), (
-            labels, value)
+            labels,
+            value,
+        )
 
 
 def test_summary_additional(mv_data, mv_ref, capsys):

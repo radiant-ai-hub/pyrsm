@@ -296,7 +296,9 @@ def test_ice_lines_stay_inside_the_y_axis():
     import pyrsm as rsm
 
     t = pl.read_parquet("examples/data/model/titanic.parquet")
-    rf = rsm.model.rforest({"titanic": t}, rvar="survived", lev="Yes", evar=["pclass", "sex", "age"], n_estimators=20)
+    rf = rsm.model.rforest(
+        {"titanic": t}, rvar="survived", lev="Yes", evar=["pclass", "sex", "age"], n_estimators=20
+    )
     p = rf.plot("pdp", incl=["age"], ice=True, ice_nobs=50)
     ice = p.layers[0].geom.data
     low, high = [s for s in p.scales if "y" in s.aesthetics][0].limits
@@ -309,8 +311,11 @@ class TestRforestTreePlot:
     @pytest.fixture(scope="class")
     def rf(self, titanic_polars):
         return rforest(
-            {"titanic": titanic_polars}, rvar="survived", lev="Yes",
-            evar=["pclass", "sex", "age"], mod_type="classification",
+            {"titanic": titanic_polars},
+            rvar="survived",
+            lev="Yes",
+            evar=["pclass", "sex", "age"],
+            mod_type="classification",
         )
 
     def test_levels_not_dummies(self, rf):
@@ -346,7 +351,12 @@ class TestRforestTreePlot:
 
     def test_regression_tree(self):
         catalog = pl.read_parquet("examples/data/model/catalog.parquet")
-        rf = rforest({"catalog": catalog}, rvar="Sales", evar=["Income", "HH_size", "Age"], mod_type="regression")
+        rf = rforest(
+            {"catalog": catalog},
+            rvar="Sales",
+            evar=["Income", "HH_size", "Age"],
+            mod_type="regression",
+        )
         src = rf.to_mermaid(tree=1, depth=2)
         assert "<b>b:</b>" in src and "<b>p:</b>" not in src
         # HH_size is an integer: its cut-offs are whole numbers
@@ -361,10 +371,17 @@ class TestTreeBoxes:
 
     @pytest.fixture(scope="class")
     def big(self):
-        d = pl.read_parquet(os.path.join(os.path.dirname(__file__), "..", "examples", "data", "model", "diamonds.parquet"))
+        d = pl.read_parquet(
+            os.path.join(
+                os.path.dirname(__file__), "..", "examples", "data", "model", "diamonds.parquet"
+            )
+        )
         return rforest(
-            {"diamonds": d}, rvar="price", evar=["carat", "clarity", "cut", "color"],
-            mod_type="regression", n_estimators=3,
+            {"diamonds": d},
+            rvar="price",
+            evar=["carat", "clarity", "cut", "color"],
+            mod_type="regression",
+            n_estimators=3,
         )
 
     def test_boxes_count_levels(self, big):
@@ -389,8 +406,12 @@ class TestTreeBoxes:
 
     def test_small_tree_is_not_cut(self, titanic_polars, capsys):
         rf = rforest(
-            {"titanic": titanic_polars}, rvar="survived", lev="Yes",
-            evar=["pclass", "sex", "age"], mod_type="classification", n_estimators=3,
+            {"titanic": titanic_polars},
+            rvar="survived",
+            lev="Yes",
+            evar=["pclass", "sex", "age"],
+            mod_type="classification",
+            n_estimators=3,
         )
         assert rf.tree_depth(1, 10) == 10
         assert rf.tree_depth(1, 10, max_boxes=20) < 10
@@ -403,7 +424,12 @@ class TestFitLines:
 
     def test_rforest_regression_is_out_of_bag(self, capsys):
         catalog = pl.read_parquet("examples/data/model/catalog.parquet")
-        rf = rforest({"catalog": catalog}, rvar="Sales", evar=["Income", "HH_size", "Age"], mod_type="regression")
+        rf = rforest(
+            {"catalog": catalog},
+            rvar="Sales",
+            evar=["Income", "HH_size", "Age"],
+            mod_type="regression",
+        )
         rf.summary()
         out = capsys.readouterr().out
         assert "Model fit            : out-of-bag (OOB)" in out
@@ -414,7 +440,9 @@ class TestFitLines:
         assert f"{m['r2']:.3f}" in out
 
     def test_rforest_classification_auc_is_out_of_bag(self, capsys, titanic_polars):
-        rf = rforest({"titanic": titanic_polars}, rvar="survived", lev="Yes", evar=["pclass", "sex", "age"])
+        rf = rforest(
+            {"titanic": titanic_polars}, rvar="survived", lev="Yes", evar=["pclass", "sex", "age"]
+        )
         rf.summary()
         assert "(OOB)" in capsys.readouterr().out
 
@@ -422,7 +450,12 @@ class TestFitLines:
         from pyrsm.model.mlp import mlp
 
         catalog = pl.read_parquet("examples/data/model/catalog.parquet")
-        nn = mlp({"catalog": catalog}, rvar="Sales", evar=["Income", "HH_size", "Age"], mod_type="regression")
+        nn = mlp(
+            {"catalog": catalog},
+            rvar="Sales",
+            evar=["Income", "HH_size", "Age"],
+            mod_type="regression",
+        )
         nn.summary()
         out = capsys.readouterr().out
         assert "Model fit            : estimation data" in out

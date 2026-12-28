@@ -40,4 +40,8 @@ def test_prob_calc_is_the_class_after_importing_the_module_directly():
         "pc = rsm.basics.prob_calc('norm', ub=0)\n"
         "assert pc.dct['p_ub'] == 0.5\n"
     )
-    subprocess.run([sys.executable, "-c", code], check=True, cwd=str(__import__("pathlib").Path(__file__).parents[1]))
+    subprocess.run(
+        [sys.executable, "-c", code],
+        check=True,
+        cwd=str(__import__("pathlib").Path(__file__).parents[1]),
+    )

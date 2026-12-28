@@ -186,9 +186,7 @@ class mnl:
             parts = self._term_vars(term)
             missing = [p for p in parts if p not in self.evar]
             if missing:
-                raise ValueError(
-                    f"Term '{term}' uses variables not in evar: {', '.join(missing)}"
-                )
+                raise ValueError(f"Term '{term}' uses variables not in evar: {', '.join(missing)}")
 
         self.weights_name = None if weights in (None, "", "None") else weights
         if standardize is True:
@@ -229,8 +227,10 @@ class mnl:
             raise ValueError(f"Level '{lev}' is not a level of {rvar}: {', '.join(levs)}")
         self.lev = lev
         self.levels = [lev] + [x for x in levs if x != lev]
-        y_str = rv.cast(pl.Utf8).to_numpy() if rv.dtype != pl.Boolean else (
-            rv.cast(pl.Utf8).str.to_lowercase().to_numpy()
+        y_str = (
+            rv.cast(pl.Utf8).to_numpy()
+            if rv.dtype != pl.Boolean
+            else (rv.cast(pl.Utf8).str.to_lowercase().to_numpy())
         )
         code = {x: i for i, x in enumerate(self.levels)}
         self._y = np.array([code[v] for v in y_str], dtype=np.intp)
@@ -356,9 +356,17 @@ class mnl:
             # no intercept and no terms: every level equally likely
             k = len(self.levels)
             w = np.ones(len(self._y)) if self._w is None else self._w
-            return {"llf": -float(w.sum() * math.log(k)), "params": np.zeros(0), "names": [],
-                    "X": X, "B": np.zeros((0, k - 1)), "bse": np.zeros(0),
-                    "cov": np.zeros((0, 0)), "llnull": None, "converged": True}
+            return {
+                "llf": -float(w.sum() * math.log(k)),
+                "params": np.zeros(0),
+                "names": [],
+                "X": X,
+                "B": np.zeros((0, k - 1)),
+                "bse": np.zeros(0),
+                "cov": np.zeros((0, 0)),
+                "llnull": None,
+                "converged": True,
+            }
         fit = mnl_fit(X, self._y, len(self.levels), self._w)
         fit["names"] = names
         fit["X"] = X
@@ -393,7 +401,9 @@ class mnl:
                 "level": [lv for lv in self.levels[1:] for _ in range(p)],
                 "index": names * M,
                 "RRR": pl.Series(np.where(is_int, np.nan, rrr), dtype=pl.Float64).fill_nan(None),
-                "RRR%": pl.Series(np.where(is_int, np.nan, rrr_pct), dtype=pl.Float64).fill_nan(None),
+                "RRR%": pl.Series(np.where(is_int, np.nan, rrr_pct), dtype=pl.Float64).fill_nan(
+                    None
+                ),
                 "coefficient": params,
                 "std.error": bse,
                 "z.value": z,
@@ -501,8 +511,14 @@ class mnl:
         high = c["coefficient"] + zc * c["std.error"]
         lo, hi = [f"{round(100 * q, 4):g}%" for q in ((1 - conf) / 2, 1 - (1 - conf) / 2)]
         return pl.DataFrame(
-            {"level": c["level"], "index": c["index"], "coefficient": c["coefficient"],
-             lo: low, hi: high, "+/-": high - c["coefficient"]}
+            {
+                "level": c["level"],
+                "index": c["index"],
+                "coefficient": c["coefficient"],
+                lo: low,
+                hi: high,
+                "+/-": high - c["coefficient"],
+            }
         )
 
     def summary(
@@ -556,8 +572,11 @@ class mnl:
         if main:
             if self.stepwise:
                 print(self.step_trace)
-                title = {"backward": "Backward", "forward": "Forward",
-                         "both": "Forward and Backward"}[self.stepwise]
+                title = {
+                    "backward": "Backward",
+                    "forward": "Forward",
+                    "both": "Forward and Backward",
+                }[self.stepwise]
                 line = "-" * 52
                 print(f"\n{line}\n{title} stepwise selection of variables\n{line}")
             self._summary_header()
@@ -574,15 +593,12 @@ class mnl:
                 du.print_plain_tables(tab)
             if rrr:
                 lab = "std RRR" if self.standardize else "RRR"
-                tab = (
-                    cis.filter(pl.col("index") != "Intercept")
-                    .select(
-                        "level",
-                        "index",
-                        pl.col("coefficient").exp().round(dec).alias(lab),
-                        pl.col(lo).exp().round(dec),
-                        pl.col(hi).exp().round(dec),
-                    )
+                tab = cis.filter(pl.col("index") != "Intercept").select(
+                    "level",
+                    "index",
+                    pl.col("coefficient").exp().round(dec).alias(lab),
+                    pl.col(lo).exp().round(dec),
+                    pl.col(hi).exp().round(dec),
                 )
                 print("\nRelative risk ratios:\n")
                 du.print_plain_tables(tab)
@@ -664,7 +680,8 @@ class mnl:
 
         drop = set(_as_list(test))
         sub = [
-            t for t in self.terms
+            t
+            for t in self.terms
             if t not in drop and not (set(self._term_vars(t)) & drop and t not in self.evar)
         ]
         fit_sub = self._estimate(sub)
@@ -741,7 +758,9 @@ class mnl:
         chosen = probs[np.arange(len(self._y)), self._y]
         return on_all_rows(1.0 - chosen, self._kept_rows)
 
-    def predict(self, data=None, cmd=None, data_cmd=None, dec=None, drop_missing=True) -> pl.DataFrame:
+    def predict(
+        self, data=None, cmd=None, data_cmd=None, dec=None, drop_missing=True
+    ) -> pl.DataFrame:
         """
         Predicted probabilities of every response level
 
@@ -781,12 +800,12 @@ class mnl:
         base = self.data if data is None else check_dataframe(data)
         pred_data = base.select(self.evar)
         if data_cmd:
-            pred_data = pred_data.with_columns(
-                [pl.lit(v).alias(k) for k, v in data_cmd.items()]
-            )
+            pred_data = pred_data.with_columns([pl.lit(v).alias(k) for k, v in data_cmd.items()])
         elif cmd:
-            cmd = {k: [v] if isinstance(v, str) or not hasattr(v, "__len__") else list(v)
-                   for k, v in cmd.items()}
+            cmd = {
+                k: [v] if isinstance(v, str) or not hasattr(v, "__len__") else list(v)
+                for k, v in cmd.items()
+            }
             pred_data = sim_prediction(data=self.data.select(self.evar), vary=cmd)
         from pyrsm.model.model import drop_missing_rows, on_prediction_rows
 
@@ -801,7 +820,9 @@ class mnl:
             if c not in self.xlevels:
                 continue
             s = pred_data[c]
-            labels = s.cast(pl.Utf8).str.to_lowercase() if s.dtype == pl.Boolean else s.cast(pl.Utf8)
+            labels = (
+                s.cast(pl.Utf8).str.to_lowercase() if s.dtype == pl.Boolean else s.cast(pl.Utf8)
+            )
             known = labels.is_in(list(self.xlevels[c])).fill_null(False).to_numpy()
             new = ~known & labels.is_not_null().to_numpy()
             if new.any():
@@ -815,8 +836,11 @@ class mnl:
                 stacklevel=2,
             )
         # keep the estimation data's column types (Enum levels, numeric types)
-        casts = [pl.col(c).cast(self.data[c].dtype) for c in self.evar
-                 if pred_data[c].dtype != self.data[c].dtype and c in self.xlevels]
+        casts = [
+            pl.col(c).cast(self.data[c].dtype)
+            for c in self.evar
+            if pred_data[c].dtype != self.data[c].dtype and c in self.xlevels
+        ]
         P = np.full((pred_data.height, len(self.levels)), np.nan)
         if bad.any():
             good = pred_data.filter(pl.Series(~bad)).with_columns(casts)
@@ -832,7 +856,11 @@ class mnl:
             out = on_prediction_rows(out, full, keep)
         if dec is not None:
             out = out.with_columns(
-                [pl.col(c).round(dec) for c in out.columns if out[c].dtype in (pl.Float64, pl.Float32)]
+                [
+                    pl.col(c).round(dec)
+                    for c in out.columns
+                    if out[c].dtype in (pl.Float64, pl.Float32)
+                ]
             )
         return out
 
@@ -903,24 +931,39 @@ class mnl:
         if "corr" in plots:
             from pyrsm.model.model import corr_plot
 
-            return corr_plot(
-                self.data.select([self.rvar] + self.evar), nobs=nobs, figsize=figsize
-            )
+            return corr_plot(self.data.select([self.rvar] + self.evar), nobs=nobs, figsize=figsize)
         if "pip" in plots or "vimp" in plots:
             imp, p = self._pip_plot(rep)
             return (p, imp) if ret else p
         if "pred" in plots or "pdp" in plots:
             mode = "pdp" if "pdp" in plots else "pred"
             return self._effect_plots(
-                mode, incl, excl, incl_int, nnv, minq, maxq, fix, hline, n_sample,
+                mode,
+                incl,
+                excl,
+                incl_int,
+                nnv,
+                minq,
+                maxq,
+                fix,
+                hline,
+                n_sample,
                 ice_nobs=ice_nobs if ice and mode == "pdp" else None,
             )
         return self._coef_plot(1 - alpha, intercept, incl, excl)
 
     def _coef_plot(self, conf, intercept, incl, excl):
         from plotnine import (
-            aes, element_blank, geom_errorbarh, geom_point, geom_vline, ggplot, labs,
-            scale_x_log10, scale_y_continuous, theme,
+            aes,
+            element_blank,
+            geom_errorbarh,
+            geom_point,
+            geom_vline,
+            ggplot,
+            labs,
+            scale_x_log10,
+            scale_y_continuous,
+            theme,
         )
 
         from pyrsm.plot_style import REF, theme_pyrsm
@@ -936,12 +979,20 @@ class mnl:
             df = df.filter(pl.col("index") != "Intercept")
         if incl:
             keep = _as_list(incl)
-            df = df.filter(pl.col("index").map_elements(
-                lambda s: any(s == v or s.startswith(f"{v}[") for v in keep), return_dtype=pl.Boolean))
+            df = df.filter(
+                pl.col("index").map_elements(
+                    lambda s: any(s == v or s.startswith(f"{v}[") for v in keep),
+                    return_dtype=pl.Boolean,
+                )
+            )
         if excl:
             drop = _as_list(excl)
-            df = df.filter(~pl.col("index").map_elements(
-                lambda s: any(s == v or s.startswith(f"{v}[") for v in drop), return_dtype=pl.Boolean))
+            df = df.filter(
+                ~pl.col("index").map_elements(
+                    lambda s: any(s == v or s.startswith(f"{v}[") for v in drop),
+                    return_dtype=pl.Boolean,
+                )
+            )
         pdf = df.to_pandas()
         # one row per term, the response levels side by side within it
         terms = list(dict.fromkeys(pdf["index"]))
@@ -953,8 +1004,11 @@ class mnl:
             for t, lv in zip(pdf["index"], pdf["level"])
         ]
         pdf["level"] = pd.Categorical(pdf["level"], categories=self.levels[1:])
-        yl = "RRR (standardized)" if self.standardize else (
-            "RRR (centered)" if self.center else "RRR")
+        yl = (
+            "RRR (standardized)"
+            if self.standardize
+            else ("RRR (centered)" if self.center else "RRR")
+        )
         return (
             ggplot(pdf, aes(x="RRR", y="y", color="level"))
             + geom_vline(xintercept=1, linetype="dashdot", color=REF)
@@ -962,11 +1016,11 @@ class mnl:
             + geom_point()
             + scale_x_log10()
             + scale_y_continuous(
-                breaks=[len(terms) - i for i in range(len(terms))], labels=terms,
+                breaks=[len(terms) - i for i in range(len(terms))],
+                labels=terms,
                 limits=(0.5, len(terms) + 0.5),
             )
-            + labs(x=f"{yl} ({100 * conf:g}% CI), relative to {self.lev}", y="",
-                   color=self.rvar)
+            + labs(x=f"{yl} ({100 * conf:g}% CI), relative to {self.lev}", y="", color=self.rvar)
             + theme_pyrsm()
             + theme(panel_grid_minor_y=element_blank())
         )
@@ -1013,8 +1067,12 @@ class mnl:
         for i, combo in enumerate(combos):
             frames.append(
                 base.with_columns(
-                    [pl.lit(v).cast(self.data[k].dtype if k in self.xlevels else pl.Float64).alias(k)
-                     for k, v in combo.items()]
+                    [
+                        pl.lit(v)
+                        .cast(self.data[k].dtype if k in self.xlevels else pl.Float64)
+                        .alias(k)
+                        for k, v in combo.items()
+                    ]
                 ).with_columns(pl.lit(i).alias("__combo"))
             )
         stacked = pl.concat(frames)
@@ -1025,9 +1083,7 @@ class mnl:
         means = probs.group_by("__combo").mean().sort("__combo")
         keys = pl.DataFrame([{k: c[k] for k in names} for c in combos])
         if any(k in self.xlevels for k in names):
-            keys = keys.with_columns(
-                [pl.col(k).cast(pl.Utf8) for k in names if k in self.xlevels]
-            )
+            keys = keys.with_columns([pl.col(k).cast(pl.Utf8) for k in names if k in self.xlevels])
         return pl.concat([keys, means.drop("__combo")], how="horizontal")
 
     def _ice_frame(self, vary: dict, n_sample: int, ice_nobs: int) -> pl.DataFrame:
@@ -1049,8 +1105,12 @@ class mnl:
         stacked = pl.concat(
             [
                 base.with_columns(
-                    [pl.lit(v).cast(self.data[k].dtype if k in self.xlevels else pl.Float64).alias(k)
-                     for k, v in combo.items()]
+                    [
+                        pl.lit(v)
+                        .cast(self.data[k].dtype if k in self.xlevels else pl.Float64)
+                        .alias(k)
+                        for k, v in combo.items()
+                    ]
                     + [obs]
                 )
                 for combo in combos
@@ -1090,17 +1150,23 @@ class mnl:
             else:
                 vals = sorted(long[panel].unique())
                 labels = [f"{v:.4g}" for v in vals]
-                long["panel"] = pd.Categorical(
-                    [f"{v:.4g}" for v in long[panel]], categories=labels
-                )
+                long["panel"] = pd.Categorical([f"{v:.4g}" for v in long[panel]], categories=labels)
         return long
 
-    def _effect_plots(self, mode, incl, excl, incl_int, nnv, minq, maxq, fix, hline, n_sample,
-                      ice_nobs=None):
+    def _effect_plots(
+        self, mode, incl, excl, incl_int, nnv, minq, maxq, fix, hline, n_sample, ice_nobs=None
+    ):
         from mizani.breaks import breaks_extended
         from plotnine import (
-            aes, facet_wrap, geom_hline, geom_line, geom_point, ggplot, labs,
-            scale_x_continuous, theme,
+            aes,
+            facet_wrap,
+            geom_hline,
+            geom_line,
+            geom_point,
+            ggplot,
+            labs,
+            scale_x_continuous,
+            theme,
         )
 
         from pyrsm.plot_style import theme_pyrsm
@@ -1150,9 +1216,12 @@ class mnl:
                 long["categorical"] = False
             if title in ice_frames:
                 ice = self._long(ice_frames[title], x, panel)
-                ice["x"] = [pos[str(v)] for v in ice[x].astype(str)] if pos else ice[x].astype(float)
+                ice["x"] = (
+                    [pos[str(v)] for v in ice[x].astype(str)] if pos else ice[x].astype(float)
+                )
                 ice["facet"] = (
-                    title if panel is None
+                    title
+                    if panel is None
                     else [f"{x} | {panel} = {v}" for v in ice["panel"].astype(str)]
                 )
                 ice["ice_group"] = ice["__obs"].astype(str) + ":" + ice["level"].astype(str)
@@ -1190,11 +1259,17 @@ class mnl:
         if ice_parts:
             # Behind the averages, so each level's partial dependence stays readable.
             ice_data = pd.concat(ice_parts, ignore_index=True)
-            ice_data["facet"] = pd.Categorical(ice_data["facet"], categories=data["facet"].cat.categories)
-            ice_data["level"] = pd.Categorical(ice_data["level"].astype(str), categories=self.levels)
+            ice_data["facet"] = pd.Categorical(
+                ice_data["facet"], categories=data["facet"].cat.categories
+            )
+            ice_data["level"] = pd.Categorical(
+                ice_data["level"].astype(str), categories=self.levels
+            )
             p = p + geom_line(
-                data=ice_data, mapping=aes(x="x", y="prediction", color="level", group="ice_group"),
-                alpha=0.15, size=0.3,
+                data=ice_data,
+                mapping=aes(x="x", y="prediction", color="level", group="ice_group"),
+                alpha=0.15,
+                size=0.3,
             )
         p = (
             p
@@ -1205,8 +1280,11 @@ class mnl:
         )
         if hline:
             p = p + geom_hline(
-                self._shares(), aes(yintercept="share", color="level"), linetype="dashed",
-                alpha=0.8, size=0.6,
+                self._shares(),
+                aes(yintercept="share", color="level"),
+                linetype="dashed",
+                alpha=0.8,
+                size=0.6,
             )
         return (
             p
@@ -1222,7 +1300,14 @@ class mnl:
         """Permutation importance: the drop in McFadden's pseudo R-squared when
         one explanatory variable is shuffled (its interactions move with it)."""
         from plotnine import (
-            aes, coord_flip, geom_bar, ggplot, ggtitle, labs, scale_x_discrete, theme,
+            aes,
+            coord_flip,
+            geom_bar,
+            ggplot,
+            ggtitle,
+            labs,
+            scale_x_discrete,
+            theme,
         )
 
         from pyrsm.plot_style import FILL, theme_pyrsm

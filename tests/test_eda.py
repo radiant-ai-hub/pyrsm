@@ -266,12 +266,18 @@ class TestExplore:
         test asserted that broken behaviour.
         """
         by_fun = explore(
-            sample_data, cols=["price"], agg=["mean", "max"],
-            by="category", header="function",
+            sample_data,
+            cols=["price"],
+            agg=["mean", "max"],
+            by="category",
+            header="function",
         )
         by_var = explore(
-            sample_data, cols=["price"], agg=["mean", "max"],
-            by="category", header="variable",
+            sample_data,
+            cols=["price"],
+            agg=["mean", "max"],
+            by="category",
+            header="variable",
         )
         assert by_fun.columns != by_var.columns
 
@@ -284,18 +290,23 @@ class TestExplore:
     def test_grouped_header_layouts_carry_the_same_numbers(self, sample_data):
         """Flipping the layout must not change any value."""
         by_fun = explore(
-            sample_data, cols=["price", "quantity"], agg=["mean", "max"],
-            by="category", header="function",
+            sample_data,
+            cols=["price", "quantity"],
+            agg=["mean", "max"],
+            by="category",
+            header="function",
         )
         by_var = explore(
-            sample_data, cols=["price", "quantity"], agg=["mean", "max"],
-            by="category", header="variable",
+            sample_data,
+            cols=["price", "quantity"],
+            agg=["mean", "max"],
+            by="category",
+            header="variable",
         )
         for row in by_fun.iter_rows(named=True):
             for func in ("mean", "max"):
                 flipped = by_var.filter(
-                    (pl.col("category") == row["category"])
-                    & (pl.col("statistic") == func)
+                    (pl.col("category") == row["category"]) & (pl.col("statistic") == func)
                 )[row["variable"]].to_list()[0]
                 assert flipped == pytest.approx(row[func])
 
@@ -309,12 +320,8 @@ class TestExplore:
 
     def test_grouped_header_handles_underscored_variable_names(self):
         """A column called ``unit_price`` must not be mis-split on "_"."""
-        df = pl.DataFrame(
-            {"g": ["a", "a", "b"], "unit_price": [1.0, 3.0, 5.0]}
-        )
-        result = explore(
-            df, cols=["unit_price"], agg=["mean", "max"], by="g", header="function"
-        )
+        df = pl.DataFrame({"g": ["a", "a", "b"], "unit_price": [1.0, 3.0, 5.0]})
+        result = explore(df, cols=["unit_price"], agg=["mean", "max"], by="g", header="function")
         assert result.columns == ["g", "variable", "mean", "max"]
         assert set(result["variable"].to_list()) == {"unit_price"}
         assert result.filter(pl.col("g") == "a")["mean"].to_list() == [2.0]
@@ -364,9 +371,7 @@ class TestProfile:
         """Profile includes type, missingness, unique counts, and summaries."""
         result = profile(sample_data)
         assert result.height == len(sample_data.columns)
-        assert {"variable", "type", "n_missing", "pct_missing", "n_unique"}.issubset(
-            result.columns
-        )
+        assert {"variable", "type", "n_missing", "pct_missing", "n_unique"}.issubset(result.columns)
 
         price = result.filter(pl.col("variable") == "price").row(0, named=True)
         category = result.filter(pl.col("variable") == "category").row(0, named=True)
@@ -388,12 +393,8 @@ class TestMissing:
     def missing_data(self, sample_data):
         """Create sample data with null values."""
         return sample_data.with_columns(
-            price=pl.when(pl.arange(0, pl.len()) < 3)
-            .then(None)
-            .otherwise(pl.col("price")),
-            region=pl.when(pl.arange(0, pl.len()) == 0)
-            .then(None)
-            .otherwise(pl.col("region")),
+            price=pl.when(pl.arange(0, pl.len()) < 3).then(None).otherwise(pl.col("price")),
+            region=pl.when(pl.arange(0, pl.len()) == 0).then(None).otherwise(pl.col("region")),
         )
 
     def test_missing_column_summary(self, missing_data):
@@ -428,9 +429,7 @@ class TestAssociations:
             cols=["price_scaled", "category", "region"],
             target="price",
         )
-        assert {"var1", "var2", "metric", "value", "p_value", "n"}.issubset(
-            result.columns
-        )
+        assert {"var1", "var2", "metric", "value", "p_value", "n"}.issubset(result.columns)
         assert set(result["var2"].to_list()) == {"price"}
         assert "pearson" in result["metric"].to_list()
         assert "eta_squared" in result["metric"].to_list()
@@ -488,8 +487,16 @@ def _channel_data() -> pl.DataFrame:
         {
             "region": ["West"] * 6 + ["East"] * 4,
             "channel": [
-                "mobile", "mobile", "desktop", "desktop", "mobile", "desktop",
-                "mobile", "desktop", "desktop", "desktop",
+                "mobile",
+                "mobile",
+                "desktop",
+                "desktop",
+                "mobile",
+                "desktop",
+                "mobile",
+                "desktop",
+                "desktop",
+                "desktop",
             ],
         }
     )
@@ -537,9 +544,7 @@ class TestPivot:
         appended, so each column sum double-counted every observation and
         every proportion came out halved.
         """
-        result = pivot(
-            sample_data, rows="category", cols="region", normalize="column", totals=True
-        )
+        result = pivot(sample_data, rows="category", cols="region", normalize="column", totals=True)
         body = result.filter(pl.col("category") != "Total")
         total_row = result.filter(pl.col("category") == "Total")
 
@@ -553,9 +558,7 @@ class TestPivot:
 
     def test_pivot_normalize_total_totals(self, sample_data):
         """Total normalization: all data cells sum to 1, totals included."""
-        result = pivot(
-            sample_data, rows="category", cols="region", normalize="total", totals=True
-        )
+        result = pivot(sample_data, rows="category", cols="region", normalize="total", totals=True)
         body = result.filter(pl.col("category") != "Total")
         total_row = result.filter(pl.col("category") == "Total")
 
@@ -569,9 +572,7 @@ class TestPivot:
 
     def test_pivot_normalize_row_marginal(self, sample_data):
         """Row normalization: the bottom Total row is the column marginal."""
-        result = pivot(
-            sample_data, rows="category", cols="region", normalize="row", totals=True
-        )
+        result = pivot(sample_data, rows="category", cols="region", normalize="row", totals=True)
         total_row = result.filter(pl.col("category") == "Total")
         assert abs(sum(total_row[c].to_list()[0] for c in ("North", "South")) - 1.0) < 1e-9
         assert abs(total_row["Total"].to_list()[0] - 1.0) < 1e-9
@@ -601,18 +602,19 @@ class TestPivot:
     def test_pivot_normalize_known_values(self):
         """Hand-checked crosstab so the proportions are pinned, not just summed."""
         df = _channel_data()
+
         # counts: West desktop=3 mobile=3 (6); East desktop=3 mobile=1 (4); grand=10
         def cell(res, row, col):
             return res.filter(pl.col("region") == row)[col].to_list()[0]
 
         res = pivot(df, rows="region", cols="channel", normalize="column", totals=True)
-        assert abs(cell(res, "West", "desktop") - 0.50) < 1e-9   # 3/6
-        assert abs(cell(res, "East", "mobile") - 0.25) < 1e-9    # 1/4
-        assert abs(cell(res, "West", "Total") - 0.60) < 1e-9     # 6/10
+        assert abs(cell(res, "West", "desktop") - 0.50) < 1e-9  # 3/6
+        assert abs(cell(res, "East", "mobile") - 0.25) < 1e-9  # 1/4
+        assert abs(cell(res, "West", "Total") - 0.60) < 1e-9  # 6/10
 
         res = pivot(df, rows="region", cols="channel", normalize="total", totals=True)
-        assert abs(cell(res, "East", "mobile") - 0.10) < 1e-9    # 1/10
-        assert abs(cell(res, "West", "desktop") - 0.30) < 1e-9   # 3/10
+        assert abs(cell(res, "East", "mobile") - 0.10) < 1e-9  # 1/10
+        assert abs(cell(res, "West", "desktop") - 0.30) < 1e-9  # 3/10
         assert abs(cell(res, "Total", "desktop") - 0.60) < 1e-9  # 6/10
 
     def test_pivot_totals_apply_the_agg_not_a_sum(self):
@@ -662,16 +664,14 @@ class TestPivot:
     def test_pivot_perc_formats_with_percent_sign(self):
         """``perc=True`` renders proportions as percentage strings."""
         df = _channel_data()
-        res = pivot(
-            df, rows="region", cols="channel", normalize="column", totals=True, perc=True
-        )
+        res = pivot(df, rows="region", cols="channel", normalize="column", totals=True, perc=True)
 
         def cell(row, col):
             return res.filter(pl.col("region") == row)[col].to_list()[0]
 
         assert cell("West", "desktop") == "50.00%"  # 3/6
-        assert cell("East", "mobile") == "25.00%"   # 1/4
-        assert cell("West", "Total") == "60.00%"    # 6/10
+        assert cell("East", "mobile") == "25.00%"  # 1/4
+        assert cell("West", "Total") == "60.00%"  # 6/10
         assert cell("Total", "desktop") == "100.00%"
 
     def test_pivot_perc_dec(self):
@@ -923,15 +923,14 @@ class TestVisualize:
         import matplotlib.pyplot as plt
 
         p = visualize(sample_data, x="category", y="price", geom="bar")
-        expected = sample_data.group_by("category").agg(
-            pl.col("price").mean().alias("price")
-        )
+        expected = sample_data.group_by("category").agg(pl.col("price").mean().alias("price"))
         actual = p.data
 
         assert actual.height == expected.height
-        assert actual.sort("category")["category"].to_list() == expected.sort(
-            "category"
-        )["category"].to_list()
+        assert (
+            actual.sort("category")["category"].to_list()
+            == expected.sort("category")["category"].to_list()
+        )
         assert actual.sort("category")["price"].to_list() == pytest.approx(
             expected.sort("category")["price"].to_list()
         )
@@ -944,9 +943,7 @@ class TestVisualize:
     def test_visualize_bar_with_y_respects_sum_agg(self, sample_data):
         """Bar-chart agg selection is computed with Polars group_by."""
         p = visualize(sample_data, x="category", y="price", geom="bar", agg="sum")
-        expected = sample_data.group_by("category").agg(
-            pl.col("price").sum().alias("price")
-        )
+        expected = sample_data.group_by("category").agg(pl.col("price").sum().alias("price"))
         actual = p.data
 
         assert actual.height == expected.height
@@ -1032,9 +1029,7 @@ class TestVisualizeCombine:
         grid = visualize(sample_data, x=["price", "quantity"], geom="density")
         assert isinstance(grid, Compose)
 
-        one = visualize(
-            sample_data, x=["price", "quantity"], geom="density", combine="x"
-        )
+        one = visualize(sample_data, x=["price", "quantity"], geom="density", combine="x")
         assert isinstance(one, ggplot)
         assert not isinstance(one, Compose)
 
@@ -1060,9 +1055,7 @@ class TestVisualizeCombine:
     # --- the reshape ----------------------------------------------------
 
     def test_combine_reshapes_to_long_with_variable_and_value(self, sample_data):
-        p = visualize(
-            sample_data, x=["price", "quantity"], geom="density", combine="x"
-        )
+        p = visualize(sample_data, x=["price", "quantity"], geom="density", combine="x")
         assert "variable" in p.data.columns
         assert "value" in p.data.columns
         # one row per (row, combined variable)
@@ -1074,9 +1067,7 @@ class TestVisualizeCombine:
         radiant-for-r needed factor_key=TRUE for this; getting it wrong sorts
         the legend alphabetically and silently reorders stacked bars.
         """
-        p = visualize(
-            sample_data, x=["quantity", "price"], geom="density", combine="x"
-        )
+        p = visualize(sample_data, x=["quantity", "price"], geom="density", combine="x")
         order = list(p.data["variable"].unique(maintain_order=True))
         assert order == ["quantity", "price"]
         assert isinstance(p.data.schema["variable"], pl.Enum)
@@ -1100,9 +1091,7 @@ class TestVisualizeCombine:
     # --- which aesthetic gets used --------------------------------------
 
     def test_combine_maps_fill_for_fill_geoms(self, sample_data):
-        p = visualize(
-            sample_data, x=["price", "quantity"], geom="density", combine="x"
-        )
+        p = visualize(sample_data, x=["price", "quantity"], geom="density", combine="x")
         assert p.mapping.get("fill") == "variable"
         assert "color" not in p.mapping
 

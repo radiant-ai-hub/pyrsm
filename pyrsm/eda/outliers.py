@@ -16,9 +16,7 @@ def _numeric_cols(df: pl.DataFrame, cols: str | Iterable[str] | None) -> list[st
     return numeric
 
 
-def _bounds(
-    series: pl.Series, method: str, threshold: float
-) -> tuple[float | None, float | None]:
+def _bounds(series: pl.Series, method: str, threshold: float) -> tuple[float | None, float | None]:
     """Compute lower and upper outlier bounds for a numeric series."""
     values = series.drop_nulls().cast(pl.Float64)
     if len(values) == 0:

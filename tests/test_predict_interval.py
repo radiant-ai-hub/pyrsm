@@ -61,7 +61,9 @@ def test_prediction_interval_matches_r(diamonds):
 def test_prediction_interval_is_wider_and_works_with_data_and_command(diamonds):
     reg = rsm.model.regress({"diamonds": diamonds}, rvar="price", evar=["carat", "clarity"])
     ci = _bounds(reg.predict(diamonds.head(5), data_cmd={"carat": 1.0}, ci=True))
-    pi = _bounds(reg.predict(diamonds.head(5), data_cmd={"carat": 1.0}, ci=True, interval="prediction"))
+    pi = _bounds(
+        reg.predict(diamonds.head(5), data_cmd={"carat": 1.0}, ci=True, interval="prediction")
+    )
     np.testing.assert_allclose(ci[:, 0], pi[:, 0])
     assert (pi[:, 1] < ci[:, 1]).all() and (pi[:, 2] > ci[:, 2]).all()
 
@@ -108,7 +110,10 @@ def test_logistic_has_no_prediction_interval(titanic):
 @pytest.mark.parametrize("sd, age", [(1, -0.4954640453), (2, -0.9909280906)])
 def test_logistic_standardizes_by_one_or_two_sd_as_r(titanic, sd, age):
     clf = rsm.model.logistic(
-        {"titanic": titanic}, rvar="survived", lev="Yes", evar=["pclass", "sex", "age"],
+        {"titanic": titanic},
+        rvar="survived",
+        lev="Yes",
+        evar=["pclass", "sex", "age"],
         standardize=sd,
     )
     coef = dict(zip(clf.coef["index"], clf.coef["coefficient"]))

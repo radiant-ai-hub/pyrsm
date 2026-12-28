@@ -91,7 +91,13 @@ SCHEMA = json.loads((REF / "predict_data_schema.json").read_text())
 def polars_type(tp):
     if isinstance(tp, dict):
         return pl.Enum(as_list(tp["enum"]))
-    return {"int": pl.Int32, "float": pl.Float64, "bool": pl.Boolean, "str": pl.String, "date": pl.Date}[tp]
+    return {
+        "int": pl.Int32,
+        "float": pl.Float64,
+        "bool": pl.Boolean,
+        "str": pl.String,
+        "date": pl.Date,
+    }[tp]
 
 
 def typed(name: str, values: list, tp) -> pl.Series:
@@ -100,9 +106,9 @@ def typed(name: str, values: list, tp) -> pl.Series:
     if tp == "bool":
         return pl.Series(name, values, dtype=pl.Boolean)
     if tp in ("int", "float"):
-        return pl.Series(name, [None if v is None else float(v) for v in values], dtype=pl.Float64).cast(
-            polars_type(tp)
-        )
+        return pl.Series(
+            name, [None if v is None else float(v) for v in values], dtype=pl.Float64
+        ).cast(polars_type(tp))
     return pl.Series(name, values, dtype=pl.String).cast(polars_type(tp))
 
 
@@ -154,21 +160,36 @@ def fit_kwargs(model: str, a: dict) -> dict:
     kw = dict(rvar=a["rvar"], evar=as_list(a["evar"]), **scope(a))
     check = as_list(a.get("check"))
     if model == "regress":
-        kw.update(ivar=as_list(a.get("int")) or None, standardize="standardize" in check, center="center" in check)
+        kw.update(
+            ivar=as_list(a.get("int")) or None,
+            standardize="standardize" in check,
+            center="center" in check,
+        )
     elif model == "logistic":
         kw.update(
-            lev=a.get("lev"), ivar=as_list(a.get("int")) or None, weights=a.get("wts"),
-            standardize="standardize" in check, center="center" in check,
+            lev=a.get("lev"),
+            ivar=as_list(a.get("int")) or None,
+            weights=a.get("wts"),
+            standardize="standardize" in check,
+            center="center" in check,
         )
     elif model == "mnl":
         kw.update(
-            lev=a.get("lev"), ivar=as_list(a.get("int")) or None, weights=a.get("wts"),
-            standardize="standardize" in check, center="center" in check,
+            lev=a.get("lev"),
+            ivar=as_list(a.get("int")) or None,
+            weights=a.get("wts"),
+            standardize="standardize" in check,
+            center="center" in check,
         )
     elif model == "nb":
         kw.update(laplace=a.get("laplace", 0))
     elif model == "crtree":
-        kw.update(lev=a.get("lev"), mod_type=a.get("type") or None, wts=a.get("wts"), cp=a.get("cp", 0.001))
+        kw.update(
+            lev=a.get("lev"),
+            mod_type=a.get("type") or None,
+            wts=a.get("wts"),
+            cp=a.get("cp", 0.001),
+        )
         for k in ("pcp", "nodes", "prior", "adjprob", "cost", "margin"):
             if k in a:
                 kw[k] = a[k]
@@ -176,15 +197,30 @@ def fit_kwargs(model: str, a: dict) -> dict:
             kw["check"] = check
     elif model == "nn":  # nnet(size, decay) ~ MLP(hidden_layer_sizes, alpha)
         kw.update(
-            lev=a.get("lev"), mod_type=a.get("type", "classification"),
-            hidden_layer_sizes=(a.get("size", 1),), alpha=a.get("decay", 0.5), random_state=1234,
+            lev=a.get("lev"),
+            mod_type=a.get("type", "classification"),
+            hidden_layer_sizes=(a.get("size", 1),),
+            alpha=a.get("decay", 0.5),
+            random_state=1234,
         )
     elif model == "rforest":
-        kw.update(lev=a.get("lev"), mod_type=a.get("type", "classification"), n_estimators=100, random_state=1234)
+        kw.update(
+            lev=a.get("lev"),
+            mod_type=a.get("type", "classification"),
+            n_estimators=100,
+            random_state=1234,
+        )
     elif model == "gbt":  # radiant.model's defaults, single-threaded
         kw.update(
-            lev=a.get("lev"), mod_type=a.get("type", "classification"), n_estimators=100, max_depth=6,
-            learning_rate=0.3, min_child_weight=1, subsample=1.0, random_state=1234, n_jobs=1,
+            lev=a.get("lev"),
+            mod_type=a.get("type", "classification"),
+            n_estimators=100,
+            max_depth=6,
+            learning_rate=0.3,
+            min_child_weight=1,
+            subsample=1.0,
+            random_state=1234,
+            n_jobs=1,
         )
     return kw
 
@@ -286,7 +322,9 @@ def grid_order(fx: dict, got: pl.DataFrame) -> list[int]:
     t = r_table(fx)
     keys = list(p["cmd"])
     if not t["truncated"] and all(k in got.columns for k in keys):
-        r_rows = [tuple(_key(v) for v in vals) for vals in zip(*(as_list(t["values"][k]) for k in keys))]
+        r_rows = [
+            tuple(_key(v) for v in vals) for vals in zip(*(as_list(t["values"][k]) for k in keys))
+        ]
         g_rows = [tuple(_key(v) for v in vals) for vals in zip(*(_values(got[k]) for k in keys))]
         if len(set(g_rows)) == n and set(g_rows) == set(r_rows):
             pos = {k: i for i, k in enumerate(g_rows)}
@@ -320,7 +358,9 @@ def aligned(fx: dict, got: pl.DataFrame) -> pl.DataFrame:
     return got[grid_order(fx, got)]
 
 
-def compare_column(name: str, got: pl.Series, fx: dict, want_name: str, rtol: float, atol: float | None = None):
+def compare_column(
+    name: str, got: pl.Series, fx: dict, want_name: str, rtol: float, atol: float | None = None
+):
     """pyrsm's column vs R's at the rows R kept (all rows, or the first and
     last 10 plus summary statistics of a long table)."""
     t = r_table(fx)
@@ -331,12 +371,21 @@ def compare_column(name: str, got: pl.Series, fx: dict, want_name: str, rtol: fl
     if tp in ("int", "float"):
         w = np.array([np.nan if v is None else v for v in want], dtype=float)
         gv = g.cast(pl.Float64).fill_null(np.nan).to_numpy()
-        tol = atol if atol is not None else 1e-9 * max(1.0, float(np.nanmax(np.abs(w))) if w.size else 1.0)
+        tol = (
+            atol
+            if atol is not None
+            else 1e-9 * max(1.0, float(np.nanmax(np.abs(w))) if w.size else 1.0)
+        )
         np.testing.assert_allclose(gv, w, rtol=rtol, atol=tol, equal_nan=True, err_msg=name)
         st = t["stats"].get(want_name)
         if t["truncated"] and st:
             full = got.cast(pl.Float64).drop_nulls().to_numpy()
-            for k, v in (("mean", full.mean()), ("sd", full.std(ddof=1)), ("min", full.min()), ("max", full.max())):
+            for k, v in (
+                ("mean", full.mean()),
+                ("sd", full.std(ddof=1)),
+                ("min", full.min()),
+                ("max", full.max()),
+            ):
                 np.testing.assert_allclose(v, st[k], rtol=rtol, atol=tol, err_msg=f"{name} {k}")
     elif tp == "bool":
         assert g.to_list() == want, name
@@ -404,7 +453,9 @@ def test_reference_data_is_pyrsm_data():
             elif tp == "int":
                 assert d[c].dtype.is_integer(), (name, c)
         for c, s in want["sums"].items():
-            np.testing.assert_allclose(float(d[c].cast(pl.Float64).sum()), s, rtol=1e-12, err_msg=f"{name}.{c}")
+            np.testing.assert_allclose(
+                float(d[c].cast(pl.Float64).sum()), s, rtol=1e-12, err_msg=f"{name}.{c}"
+            )
 
 
 NA_DATA_CASES = [c for c in CASES if c.endswith("_syn_na_data")]
@@ -422,12 +473,17 @@ def test_drop_missing_false_keeps_every_row(case):
     dropped = fit(fx).predict(**kw)
     assert got.height == data.height
     evar = as_list(fx["r_evar"])
-    complete = data.select(evar).with_columns(
-        [pl.col(c).fill_nan(None) for c in evar if data[c].dtype.is_float()]
-    ).select(pl.all_horizontal(pl.all().is_not_null())).to_series()
+    complete = (
+        data.select(evar)
+        .with_columns([pl.col(c).fill_nan(None) for c in evar if data[c].dtype.is_float()])
+        .select(pl.all_horizontal(pl.all().is_not_null()))
+        .to_series()
+    )
     for pcol in [v for v in pred_columns(fx).values() if v]:
         assert got[pcol].is_null().to_list() == (~complete).to_list()
-        np.testing.assert_array_equal(got.filter(complete)[pcol].to_numpy(), dropped[pcol].to_numpy())
+        np.testing.assert_array_equal(
+            got.filter(complete)[pcol].to_numpy(), dropped[pcol].to_numpy()
+        )
     for c in evar:
         assert got[c].cast(pl.String).to_list() == data[c].cast(pl.String).to_list()
 
@@ -468,7 +524,9 @@ def test_grid(case):
         compare_column(c, got[c], fx, c, rtol=1e-9)
 
 
-@pytest.mark.parametrize("case", params("predictions", [c for c in CASES if "error" not in fixture(c)]))
+@pytest.mark.parametrize(
+    "case", params("predictions", [c for c in CASES if "error" not in fixture(c)])
+)
 def test_predictions(case):
     fx = fixture(case)
     got = aligned(fx, predict(fx))
@@ -511,13 +569,18 @@ def test_layout(case):
     for c in list(fx["pred"].get("cmd", {})):  # the grid's rows in R's order
         if fx["pred"]["mode"] == "cmd" and c in got.columns:
             rows = [r - 1 for r in as_list(t["rows"])]
-            assert [_key(v) for v in _values(got[c][rows])] == [_key(v) for v in as_list(t["values"][c])], f"row order of {c}"
+            assert [_key(v) for v in _values(got[c][rows])] == [
+                _key(v) for v in as_list(t["values"][c])
+            ], f"row order of {c}"
 
 
 RF_OOB_CASES = [
-    c for c in CASES
-    if fixture(c)["model"] == "rforest" and fixture(c)["pred"]["mode"] == "data"
-    and "dataset" in fixture(c)["pred"]["data"] and not fixture(c)["args"].get("data_filter")
+    c
+    for c in CASES
+    if fixture(c)["model"] == "rforest"
+    and fixture(c)["pred"]["mode"] == "data"
+    and "dataset" in fixture(c)["pred"]["data"]
+    and not fixture(c)["args"].get("data_filter")
 ]
 
 
@@ -527,7 +590,9 @@ def test_rforest_estimation_data_is_out_of_bag(case):
     predictions (the values differ by engine, so pyrsm is compared to itself)."""
     fx = fixture(case)
     m = fit(fx)
-    np.testing.assert_allclose(predict(fx)["prediction"].to_numpy(), m.predict()["prediction"].to_numpy())
+    np.testing.assert_allclose(
+        predict(fx)["prediction"].to_numpy(), m.predict()["prediction"].to_numpy()
+    )
 
 
 def _titanic():
@@ -542,19 +607,53 @@ OOB_RULE = [
     ("first 500 rows", {}, lambda d: d.head(500), None, False),
     ("sex as text", {}, lambda d: d.with_columns(pl.col("sex").cast(pl.String)), None, False),
     ("age + 1e-10", {}, lambda d: d.with_columns(pl.col("age") + 1e-10), None, True),
-    ("pclass levels reordered", {}, lambda d: d.with_columns(pl.col("pclass").cast(pl.String).cast(pl.Enum(["3rd", "2nd", "1st"]))), None, False),
-    ("columns reordered plus extra", {}, lambda d: d.select("age", "sex", "pclass", "fare"), None, True),
+    (
+        "pclass levels reordered",
+        {},
+        lambda d: d.with_columns(
+            pl.col("pclass").cast(pl.String).cast(pl.Enum(["3rd", "2nd", "1st"]))
+        ),
+        None,
+        False,
+    ),
+    (
+        "columns reordered plus extra",
+        {},
+        lambda d: d.select("age", "sex", "pclass", "fare"),
+        None,
+        True,
+    ),
     ("data_cmd that changes sex", {}, lambda d: d, {"sex": "male"}, False),
     ("filtered model, full data", {"data_filter": "age > 10"}, lambda d: d, None, False),
-    ("filtered model, filtered data", {"data_filter": "age > 10"}, lambda d: d.filter(pl.col("age") > 10), None, True),
+    (
+        "filtered model, filtered data",
+        {"data_filter": "age > 10"},
+        lambda d: d.filter(pl.col("age") > 10),
+        None,
+        True,
+    ),
     ("sorted model, data as is", {"sort": "-fare"}, lambda d: d, None, False),
-    ("sorted model, sorted data", {"sort": "-fare"}, lambda d: d.sort("fare", descending=True, maintain_order=True), None, True),
+    (
+        "sorted model, sorted data",
+        {"sort": "-fare"},
+        lambda d: d.sort("fare", descending=True, maintain_order=True),
+        None,
+        True,
+    ),
     ("sliced model, full data", {"slice": "1:500"}, lambda d: d, None, False),
-    ("sliced model, first 500 rows (3 pclass levels, 2 used)", {"slice": "1:500"}, lambda d: d.head(500), None, False),
+    (
+        "sliced model, first 500 rows (3 pclass levels, 2 used)",
+        {"slice": "1:500"},
+        lambda d: d.head(500),
+        None,
+        False,
+    ),
 ]
 
 
-@pytest.mark.parametrize("label, scope, make, data_cmd, want", OOB_RULE, ids=[r[0] for r in OOB_RULE])
+@pytest.mark.parametrize(
+    "label, scope, make, data_cmd, want", OOB_RULE, ids=[r[0] for r in OOB_RULE]
+)
 def test_rforest_out_of_bag_rule_is_r(label, scope, make, data_cmd, want):
     m = rsm.model.rforest(
         {"titanic": _titanic()}, rvar="survived", lev="Yes", evar=["pclass", "sex", "age"], **scope
@@ -574,7 +673,6 @@ def test_rforest_int_column_as_float_is_estimation_data():
     m = rsm.model.rforest({"titanic": d}, rvar="survived", lev="Yes", evar=["pclass", "sibsp"])
     assert m.is_estimation_data(d.with_columns(pl.col("sibsp").cast(pl.Float64)))
     assert not m.is_estimation_data(d.with_columns(pl.col("sibsp") + 1))
-
 
 
 # -- intended differences from R --------------------------------------------
@@ -628,12 +726,17 @@ def test_regress_standardized_interval_is_the_unscaled_one():
     fx = fixture("regress_dia_std_ci_cmd")
     assert fx["table"]["columns"] == ["clarity", "carat", "Prediction"]
     got = predict(fx)
-    np.testing.assert_allclose(got["prediction"].to_numpy(), fx["table"]["values"]["Prediction"], rtol=RTOL)
+    np.testing.assert_allclose(
+        got["prediction"].to_numpy(), fx["table"]["values"]["Prediction"], rtol=RTOL
+    )
     a = fx["args"]
-    plain = rsm.model.regress({a["dataset"]: load_dataset(a["dataset"])}, rvar=a["rvar"], evar=as_list(a["evar"]))
+    plain = rsm.model.regress(
+        {a["dataset"]: load_dataset(a["dataset"])}, rvar=a["rvar"], evar=as_list(a["evar"])
+    )
     want = plain.predict(**predict_kwargs(fx))
     for c in ("prediction", "2.50%", "97.50%"):
         np.testing.assert_allclose(got[c].to_numpy(), want[c].to_numpy(), rtol=1e-9)
+
 
 # -- numeric gap of the engines that differ ---------------------------------
 
@@ -655,7 +758,11 @@ def gap_report() -> list[dict]:
         t = r_table(fx)
         rows = [r - 1 for r in as_list(t["rows"])]
         variants = [("predict", aligned(fx, predict(fx)))]
-        if fx["model"] == "rforest" and fx["pred"]["mode"] == "data" and "dataset" in fx["pred"]["data"]:
+        if (
+            fx["model"] == "rforest"
+            and fx["pred"]["mode"] == "data"
+            and "dataset" in fx["pred"]["data"]
+        ):
             variants.append(("oob", fit(fx).predict()))
         for rcol, pcol in pred_columns(fx).items():
             if pcol is None:
@@ -664,12 +771,23 @@ def gap_report() -> list[dict]:
             for label, got in variants:
                 g = got[pcol].to_numpy()
                 gr = g[rows]
-                corr = float(np.corrcoef(gr, want)[0, 1]) if len(want) > 2 and want.std() > 0 and gr.std() > 0 else float("nan")
-                out.append(dict(
-                    case=case, call=label, column=rcol, n=t["nrow"],
-                    max_abs_diff=float(np.max(np.abs(gr - want))),
-                    corr=corr, r_mean=t["stats"][rcol]["mean"], pyrsm_mean=float(np.mean(g)),
-                ))
+                corr = (
+                    float(np.corrcoef(gr, want)[0, 1])
+                    if len(want) > 2 and want.std() > 0 and gr.std() > 0
+                    else float("nan")
+                )
+                out.append(
+                    dict(
+                        case=case,
+                        call=label,
+                        column=rcol,
+                        n=t["nrow"],
+                        max_abs_diff=float(np.max(np.abs(gr - want))),
+                        corr=corr,
+                        r_mean=t["stats"][rcol]["mean"],
+                        pyrsm_mean=float(np.mean(g)),
+                    )
+                )
     return out
 
 
@@ -677,7 +795,9 @@ if __name__ == "__main__":
     import warnings
 
     warnings.filterwarnings("ignore")
-    print(f"{'case':30s} {'call':8s} {'col':6s} {'n':>6s} {'max|diff|':>10s} {'corr':>7s} {'R mean':>10s} {'py mean':>10s}")
+    print(
+        f"{'case':30s} {'call':8s} {'col':6s} {'n':>6s} {'max|diff|':>10s} {'corr':>7s} {'R mean':>10s} {'py mean':>10s}"
+    )
     for r in gap_report():
         print(
             f"{r['case']:30s} {r['call']:8s} {r['column']:6s} {r['n']:6d} {r['max_abs_diff']:10.4g} "

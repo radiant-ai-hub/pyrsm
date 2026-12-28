@@ -180,7 +180,9 @@ def test_variables_test_matches_r(case):
     if not ref["test_var"]:
         pytest.skip("no variables test in this fixture")
     res = m.lr_test(ref["test_var"])
-    chi, df = re.search(r"Model 1.*?Chi-squared: ([0-9.]+) df\((\d+)\)", ref["summary"], re.S).groups()
+    chi, df = re.search(
+        r"Model 1.*?Chi-squared: ([0-9.]+) df\((\d+)\)", ref["summary"], re.S
+    ).groups()
     assert res["chisq"] == pytest.approx(float(chi), abs=0.02)
     assert res["df"] == int(df)
 
@@ -274,7 +276,10 @@ def test_predict_data_cmd_and_scaled_inputs_in_original_units():
 
 def test_summary_prints_header_scope_and_tables():
     m = rsm.model.mnl(
-        {"ketchup": load("ketchup")}, rvar="choice", lev="heinz28", evar=PRICES,
+        {"ketchup": load("ketchup")},
+        rvar="choice",
+        lev="heinz28",
+        evar=PRICES,
         data_filter="price.heinz28 > 4",
     )
     out = printed(lambda: m.summary(ci=True, rrr=True, confusion=True, test=["price.heinz28"]))
@@ -297,7 +302,9 @@ def test_plots_render(plots):
 
     matplotlib.use("Agg")
     m = rsm.model.mnl(
-        {"ketchup": load("ketchup")}, rvar="choice", lev="heinz28",
+        {"ketchup": load("ketchup")},
+        rvar="choice",
+        lev="heinz28",
         evar=["price.heinz28", "price.heinz32", "disp.heinz28"],
     )
     assert m.plot(plots) is not None
@@ -322,7 +329,9 @@ def test_predict_dec_rounds_every_numeric_column():
 
 def _ketchup_mnl():
     return rsm.model.mnl(
-        {"ketchup": load("ketchup")}, rvar="choice", lev="heinz28",
+        {"ketchup": load("ketchup")},
+        rvar="choice",
+        lev="heinz28",
         evar=["price.heinz28", "price.heinz32", "disp.heinz28"],
     )
 
@@ -369,8 +378,14 @@ def test_ice_lines_average_to_the_partial_dependence():
     ice = m._ice_frame({"price.heinz28": grid}, n_sample=0, ice_nobs=-1)
     pdp = m._effect_frame("pdp", {"price.heinz28": grid}, n_sample=0)
     assert ice.height == len(grid) * m.data.height
-    means = ice.group_by("price.heinz28").agg([pl.col(lv).mean() for lv in m.levels]).sort("price.heinz28")
-    np.testing.assert_allclose(means.select(m.levels).to_numpy(), pdp.select(m.levels).to_numpy(), atol=1e-12)
+    means = (
+        ice.group_by("price.heinz28")
+        .agg([pl.col(lv).mean() for lv in m.levels])
+        .sort("price.heinz28")
+    )
+    np.testing.assert_allclose(
+        means.select(m.levels).to_numpy(), pdp.select(m.levels).to_numpy(), atol=1e-12
+    )
     # ice_nobs rows of the sample, the same rows at every grid value
     few = m._ice_frame({"price.heinz28": grid}, n_sample=0, ice_nobs=25)
     assert few.height == 3 * 25 and few["__obs"].n_unique() == 25
@@ -382,23 +397,39 @@ def test_pdp_plot_draws_ice_lines_behind_the_averages():
     matplotlib.use("Agg")
     m = _ketchup_mnl()
     plain = m.plot("pdp", incl=["price.heinz28", "disp.heinz28"])
-    with_ice = m.plot("pdp", incl=["price.heinz28", "disp.heinz28"], ice=True, ice_nobs=20, incl_int=["price.heinz28:disp.heinz28"])
+    with_ice = m.plot(
+        "pdp",
+        incl=["price.heinz28", "disp.heinz28"],
+        ice=True,
+        ice_nobs=20,
+        incl_int=["price.heinz28:disp.heinz28"],
+    )
     assert len(with_ice.layers) == len(plain.layers) + 1
     ice_layer = with_ice.layers[0]
-    assert ice_layer.geom.data["ice_group"].nunique() == 20 * len(m.levels) and ice_layer.geom.aes_params.get("alpha") == 0.15
+    assert (
+        ice_layer.geom.data["ice_group"].nunique() == 20 * len(m.levels)
+        and ice_layer.geom.aes_params.get("alpha") == 0.15
+    )
     with_ice.draw()  # renders, interaction panels without ICE
     # pred plots never get ICE lines
-    assert len(m.plot("pred", incl=["price.heinz28"], ice=True).layers) == len(m.plot("pred", incl=["price.heinz28"]).layers)
+    assert len(m.plot("pred", incl=["price.heinz28"], ice=True).layers) == len(
+        m.plot("pred", incl=["price.heinz28"]).layers
+    )
 
 
 def test_ice_lines_in_interaction_panels():
     """ICE in an interaction plot: lines in every slice panel, one per row and level."""
     m = rsm.model.mnl({"ketchup": load("ketchup")}, rvar="choice", lev="heinz28", evar=PRICES)
-    p = m.plot("pdp", incl=[], incl_int=["price.heinz28:price.hunts32"], ice=True, ice_nobs=6, nnv=5)
+    p = m.plot(
+        "pdp", incl=[], incl_int=["price.heinz28:price.hunts32"], ice=True, ice_nobs=6, nnv=5
+    )
     ice = [layer for layer in p.layers if "ice_group" in str(layer.mapping)]
     assert len(ice) == 1
     data = ice[0]._data
     # every slice panel of the interaction has ICE lines
     assert set(data["facet"]) == set(p.data["facet"])
     # within each panel, one line per sampled row and level
-    assert len(data.groupby(["facet", "ice_group"], observed=True)) == 6 * len(m.levels) * data["facet"].nunique()
+    assert (
+        len(data.groupby(["facet", "ice_group"], observed=True))
+        == 6 * len(m.levels) * data["facet"].nunique()
+    )

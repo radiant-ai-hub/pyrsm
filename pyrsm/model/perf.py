@@ -14,10 +14,11 @@ from plotnine import (
 )
 from sklearn import metrics
 
+from pyrsm.plot_style import FILL, LINE, REF, theme_pyrsm
+
 # from pyrsm import xtile, bincode
 from ..bins import bincode, xtile
 from ..utils import check_dataframe, ifelse, quantile_bins
-from pyrsm.plot_style import FILL, LINE, REF, theme_pyrsm
 
 
 def calc_qnt_pd(df, rvar, lev, pred, qnt=10):
@@ -45,9 +46,7 @@ def calc_qnt_pd(df, rvar, lev, pred, qnt=10):
     df["bins"] = xtile(df[pred], qnt)
     df["rvar_int"] = ifelse(df[rvar] == lev, 1, ifelse(df[rvar].isna(), np.nan, 0))
     perf_df = (
-        df.groupby("bins", observed=False)
-        .rvar_int.agg(nr_obs="count", nr_resp="sum")
-        .reset_index()
+        df.groupby("bins", observed=False).rvar_int.agg(nr_obs="count", nr_resp="sum").reset_index()
     )
 
     # flip if needed
@@ -83,13 +82,7 @@ def calc_qnt(df, rvar, lev, pred, qnt=10):
     """
     df = check_dataframe(df).select([rvar, pred])
     bins = xtile(df[pred].to_numpy(), qnt)
-    rvar_int = (
-        pl.when(df[rvar] == lev)
-        .then(1)
-        .when(df[rvar].is_null())
-        .then(None)
-        .otherwise(0)
-    )
+    rvar_int = pl.when(df[rvar] == lev).then(1).when(df[rvar].is_null()).then(None).otherwise(0)
 
     df = df.with_columns([pl.Series("bins", bins), rvar_int.alias("rvar_int")])
 
@@ -165,9 +158,7 @@ def lift_tab(df, rvar, lev, pred, qnt=10):
         Lift measures per quantile. Input for lift chart
     """
     df = calc_qnt(df, rvar, lev, pred, qnt=qnt)
-    df = df.with_columns(
-        (pl.col("cum_resp") / pl.col("cum_obs")).alias("cum_resp_rate")
-    )
+    df = df.with_columns((pl.col("cum_resp") / pl.col("cum_obs")).alias("cum_resp_rate"))
     final_rate = df["cum_resp_rate"][-1]
     df = df.with_columns((pl.col("cum_resp_rate") / final_rate).alias("cum_lift"))
     return df.select(["cum_prop", "cum_lift"])
@@ -253,9 +244,7 @@ def uplift_tab(df, rvar, lev, pred, tvar, tlev, scale=1, qnt=10):
         breaks = np.concatenate(
             (
                 np.array([-np.inf]),
-                np.quantile(x[treatment], np.arange(0, n + 1) / n, method="linear")[
-                    1:-1
-                ],
+                np.quantile(x[treatment], np.arange(0, n + 1) / n, method="linear")[1:-1],
                 np.array([np.inf]),
             )
         )
@@ -307,9 +296,7 @@ def uplift_tab(df, rvar, lev, pred, tvar, tlev, scale=1, qnt=10):
 
     # Calculate uplift per bin (before cumsum)
     tab = tab.with_columns(
-        (pl.col("T_resp") / pl.col("T_n") - pl.col("C_resp") / pl.col("C_n")).alias(
-            "uplift"
-        )
+        (pl.col("T_resp") / pl.col("T_n") - pl.col("C_resp") / pl.col("C_n")).alias("uplift")
     )
 
     # Calculate cumulative values and proportions
@@ -427,9 +414,7 @@ def inc_uplift_plot(df, rvar, lev, pred, tvar, tlev, scale=1, qnt=10):
             inherit_aes=False,
         )
         + scale_x_continuous(labels=lambda x: [f"{v:.0%}" for v in x])
-        + scale_y_continuous(
-            labels=lambda y: [f"{v:.0%}" for v in [yi / 100 for yi in y]]
-        )
+        + scale_y_continuous(labels=lambda y: [f"{v:.0%}" for v in [yi / 100 for yi in y]])
         + labs(x="Percentage of population targeted", y="Incremental Uplift", color="")
         + theme_pyrsm()
     )
@@ -568,9 +553,9 @@ def inc_profit_plot(
     has_groups = len(pred) > 1 or len(dct.keys()) > 1
 
     plot_df = [
-        inc_profit_tab(
-            dct[k], rvar, lev, p, tvar, tlev, cost, margin, scale, qnt
-        ).with_columns(pl.lit(p + ifelse(k == "", k, f" ({k})")).alias("predictor"))
+        inc_profit_tab(dct[k], rvar, lev, p, tvar, tlev, cost, margin, scale, qnt).with_columns(
+            pl.lit(p + ifelse(k == "", k, f" ({k})")).alias("predictor")
+        )
         for k in dct.keys()
         for p in pred
     ]
@@ -659,18 +644,14 @@ def uplift_plot(df, rvar, lev, pred, tvar, tlev, qnt=10):
 
     rd = pl.concat(rd)
     # Convert cum_prop to string for categorical x-axis
-    rd = rd.with_columns(
-        pl.col("cum_prop").round(2).cast(pl.Utf8).alias("cum_prop_str")
-    )
+    rd = rd.with_columns(pl.col("cum_prop").round(2).cast(pl.Utf8).alias("cum_prop_str"))
 
     if has_groups:
         p = ggplot(rd, aes(x="cum_prop_str", y="uplift", fill="predictor")) + geom_bar(
             stat="identity", position="dodge"
         )
     else:
-        p = ggplot(rd, aes(x="cum_prop_str", y="uplift")) + geom_bar(
-            stat="identity", fill=FILL
-        )
+        p = ggplot(rd, aes(x="cum_prop_str", y="uplift")) + geom_bar(stat="identity", fill=FILL)
 
     p = (
         p
@@ -882,9 +863,7 @@ def ROME_tab(df, rvar, lev, pred, qnt=10, cost=1, margin=2):
         (cost * pl.col("cum_obs")).alias("cum_cost"),
     )
     df = df.with_columns(
-        ((margin * pl.col("cum_resp") - pl.col("cum_cost")) / pl.col("cum_cost")).alias(
-            "ROME"
-        )
+        ((margin * pl.col("cum_resp") - pl.col("cum_cost")) / pl.col("cum_cost")).alias("ROME")
     )
     return df.select(["cum_prop", "ROME"])
 
@@ -996,9 +975,7 @@ def profit_plot(
     return p
 
 
-def expected_profit_plot(
-    df, rvar, lev, pred, cost=1, margin=2, scale=1, contact=True, prn=True
-):
+def expected_profit_plot(df, rvar, lev, pred, cost=1, margin=2, scale=1, contact=True, prn=True):
     """
     Plot an expected profit curve
 
@@ -1397,9 +1374,7 @@ def evalbin(df, rvar, lev, pred, cost=1, margin=2, scale=1, dec=3):
         (pl.col("profit") / pl.col("profit").max().over("Type")).alias("index")
     )
     # Round numeric columns and convert to pandas for backward compatibility
-    numeric_cols = [
-        c for c in result.columns if result[c].dtype in [pl.Float64, pl.Int64]
-    ]
+    numeric_cols = [c for c in result.columns if result[c].dtype in [pl.Float64, pl.Int64]]
     result = result.with_columns([pl.col(c).round(dec) for c in numeric_cols])
     return result
 

@@ -18,7 +18,9 @@ def fresh_kernel(monkeypatch):
 
 
 def _spec(html: str) -> dict:
-    found = re.search(r'<script type="application/json" class="rsm-dtab-spec">(.*?)</script>', html, re.S)
+    found = re.search(
+        r'<script type="application/json" class="rsm-dtab-spec">(.*?)</script>', html, re.S
+    )
     return json.loads(found.group(1).replace("<\\/", "</"))
 
 
@@ -41,7 +43,9 @@ def test_cells_read_as_in_radiant(value, kind, dec, shown):
 
 
 def test_a_pivot_table_keeps_totals_below_and_spans_the_levels():
-    pv = pl.DataFrame({"cut": ["Fair", "Good", "Total"], "D": [1, 2, 3], "E": [3, 4, 7], "Total": [4, 6, 10]})
+    pv = pl.DataFrame(
+        {"cut": ["Fair", "Good", "Total"], "D": [1, 2, 3], "E": [3, 4, 7], "Total": [4, 6, 10]}
+    )
     spec = rsm.dtab(pv, label_columns=["cut"], span="color", totals=True, format="heat").spec
     assert [r["cut"] for r in spec["rows"]] == ["Fair", "Good"]
     assert spec["totals"]["Total"] == 10 and spec["totalRows"] == 2

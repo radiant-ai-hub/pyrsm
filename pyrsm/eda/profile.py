@@ -25,9 +25,7 @@ def _value_counts(df: pl.DataFrame, col: str) -> pl.DataFrame:
     return df.select(pl.col(col).value_counts(sort=True)).unnest(col)
 
 
-def _top_values(
-    df: pl.DataFrame, col: str, top_n: int
-) -> tuple[str | None, int | None, str]:
+def _top_values(df: pl.DataFrame, col: str, top_n: int) -> tuple[str | None, int | None, str]:
     """Return mode, mode count, and a compact top-values string."""
     counts = _value_counts(df, col)
     if counts.height == 0:

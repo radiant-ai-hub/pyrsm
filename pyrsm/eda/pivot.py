@@ -2,8 +2,7 @@
 
 import polars as pl
 
-from pyrsm.eda.agg_functions import AGG_FUNCTIONS, resolve_agg
-
+from pyrsm.eda.agg_functions import resolve_agg
 
 NORMALIZE_OPTIONS = {"row", "column", "total", "none", None}
 
@@ -212,9 +211,7 @@ def pivot(
         # columns are plain integer counts before ``totals`` casts every
         # numeric column to Float64.
         perc_cols = [
-            col
-            for col in pivoted.columns
-            if col not in rows_list and pivoted[col].dtype.is_float()
+            col for col in pivoted.columns if col not in rows_list and pivoted[col].dtype.is_float()
         ]
 
         # Normalization for frequency table. The share is a proportion, as
@@ -272,8 +269,11 @@ def pivot(
         aggregate_function=None,  # Already aggregated
     )
     col_levels = [str(v) for v in df_grouped[cols].unique().sort(nulls_last=True).to_list()]
-    pivoted = pivoted.select(rows_list + [c for c in col_levels if c in pivoted.columns]
-                             + [c for c in pivoted.columns if c not in rows_list and c not in col_levels])
+    pivoted = pivoted.select(
+        rows_list
+        + [c for c in col_levels if c in pivoted.columns]
+        + [c for c in pivoted.columns if c not in rows_list and c not in col_levels]
+    )
 
     # Get the column names (excluding index columns)
     data_cols = [c for c in pivoted.columns if c not in rows_list]
@@ -298,7 +298,9 @@ def pivot(
     # group, not the sum of the cell means. Computed before any totals row or
     # column is attached, so normalizing never counts an observation twice.
     row_marg = (
-        lf.group_by(rows_list).agg(agg_expr).collect(engine="in-memory")
+        lf.group_by(rows_list)
+        .agg(agg_expr)
+        .collect(engine="in-memory")
         .with_columns(pl.col(c).cast(pivoted[c].dtype) for c in rows_list)
     )
     raw_row_totals = (
@@ -324,9 +326,7 @@ def pivot(
         if normalize == "row":
             # Each row sums to 1
             for col in data_cols:
-                pivoted = pivoted.with_columns(
-                    (pl.col(col) / raw_row_totals).alias(col)
-                )
+                pivoted = pivoted.with_columns((pl.col(col) / raw_row_totals).alias(col))
 
         elif normalize == "column":
             # Each column sums to 1
@@ -339,9 +339,7 @@ def pivot(
             # All cells sum to 1
             if grand_total > 0:
                 for col in data_cols:
-                    pivoted = pivoted.with_columns(
-                        (pl.col(col) / grand_total).alias(col)
-                    )
+                    pivoted = pivoted.with_columns((pl.col(col) / grand_total).alias(col))
 
     # Add totals if requested. The totals summarize whatever the cells now
     # hold, so they are expressed on the same scale as the normalized cells:
@@ -371,9 +369,7 @@ def pivot(
             elif normalize == "column":
                 col_totals[col] = 1.0
             elif normalize in ("row", "total"):
-                col_totals[col] = (
-                    raw_col_totals[col] / grand_total if grand_total > 0 else 0.0
-                )
+                col_totals[col] = raw_col_totals[col] / grand_total if grand_total > 0 else 0.0
             else:
                 col_totals[col] = raw_col_totals[col]
 

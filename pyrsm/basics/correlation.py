@@ -4,8 +4,8 @@ import numpy as np
 import polars as pl
 
 import pyrsm.basics.display_utils as du
-from pyrsm.utils import check_dataframe, sig_stars
 from pyrsm.data_scope import apply_scope, dropped_lines, scope_lines
+from pyrsm.utils import check_dataframe, sig_stars
 
 
 @lru_cache(maxsize=1)
@@ -108,9 +108,7 @@ class correlation:
         self.data = apply_scope(self.data, data_filter, sort, slice)
         self.vars = vars
         if len(self.vars) == 0:
-            self.vars = [
-                col for col, dtype in self.data.schema.items() if dtype.is_numeric()
-            ]
+            self.vars = [col for col, dtype in self.data.schema.items() if dtype.is_numeric()]
 
         # Listwise deletion, as radiant.basics (get_data(na.rm = TRUE) runs
         # na.omit() before psych::corr.test): a row missing any selected
@@ -160,9 +158,7 @@ class correlation:
             codes, is_cat = [], []
             for col_name in self.vars:
                 col = self.data[col_name]
-                cat = col.dtype == pl.String or isinstance(
-                    col.dtype, (pl.Categorical, pl.Enum)
-                )
+                cat = col.dtype == pl.String or isinstance(col.dtype, (pl.Categorical, pl.Enum))
                 if isinstance(col.dtype, pl.Enum):
                     # the level order (I1 < SI2 < ... < IF), as R's factor codes
                     numeric = col.to_physical().cast(pl.Float64)
@@ -211,11 +207,7 @@ class correlation:
                             r = polyserial_corr(num, cat)
                     else:
                         keep = ~(np.isnan(xi) | np.isnan(xj))
-                        r = (
-                            np.corrcoef(xi[keep], xj[keep])[0, 1]
-                            if keep.sum() > 1
-                            else np.nan
-                        )
+                        r = np.corrcoef(xi[keep], xj[keep])[0, 1] if keep.sum() > 1 else np.nan
                         if self.hcor_se and keep.sum() > 3:
                             se = pearson_se(r, int(keep.sum()))
                     cr[i, j] = cr[j, i] = r
@@ -233,7 +225,6 @@ class correlation:
             # p-values from the t-test approximation, matching radiant's
             # psych::corr.test + cov() instead of a Python pairwise loop (orders
             # of magnitude faster for wide/large data).
-            import pandas as pd
 
             stats = _get_scipy_stats()
             pdf = self.data.to_pandas()
@@ -252,9 +243,7 @@ class correlation:
         self.cp = cp
         self.cv = cv
 
-    def summary(
-        self, cov=False, cutoff: float = 0, dec: int = 2, plain: bool = True
-    ) -> None:
+    def summary(self, cov=False, cutoff: float = 0, dec: int = 2, plain: bool = True) -> None:
         """
         Print correlations between numeric variables in a Polars dataframe
 
@@ -282,7 +271,13 @@ class correlation:
             # Radiant's formatted report (pyrsm.report), as its Summary tab shows it
             from pyrsm.basics.report import correlation_report
 
-            return du.show_report(self, correlation_report(self, cov=cov, cutoff=cutoff, dec=dec), cov=cov, cutoff=cutoff, dec=dec)
+            return du.show_report(
+                self,
+                correlation_report(self, cov=cov, cutoff=cutoff, dec=dec),
+                cov=cov,
+                cutoff=cutoff,
+                dec=dec,
+            )
         self._summary_header()
         if len(self.vars) < 2:
             print("\n**Select two or more variables to calculate correlations**")
@@ -372,9 +367,7 @@ class correlation:
 
         return crs_display, cps_display, cvs_display
 
-    def _summary_plain(
-        self, cov: bool = False, cutoff: float = 0, dec: int = 2
-    ) -> None:
+    def _summary_plain(self, cov: bool = False, cutoff: float = 0, dec: int = 2) -> None:
         """Print plain text tables."""
         crs_display, cps_display, cvs_display = self._build_matrix_displays(cutoff, dec)
 
@@ -422,10 +415,23 @@ class correlation:
         for j in range(len(names) - 1):
             for i in range(j + 1, len(names)):
                 r = float(self.cr[i, j])
-                rows.append({labels[0]: names[j], labels[1]: names[i],
-                             "correlation": r, "distance": 0.5 * (1 - r)})
-        return pl.DataFrame(rows, schema={labels[0]: pl.Utf8, labels[1]: pl.Utf8,
-                                          "correlation": pl.Float64, "distance": pl.Float64})
+                rows.append(
+                    {
+                        labels[0]: names[j],
+                        labels[1]: names[i],
+                        "correlation": r,
+                        "distance": 0.5 * (1 - r),
+                    }
+                )
+        return pl.DataFrame(
+            rows,
+            schema={
+                labels[0]: pl.Utf8,
+                labels[1]: pl.Utf8,
+                "correlation": pl.Float64,
+                "distance": pl.Float64,
+            },
+        )
 
     def plot(self, nobs: int = 1000, dec: int = 2, figsize: tuple[float, float] = None):
         """
@@ -521,7 +527,10 @@ class correlation:
                 else:
                     levs = [
                         str(x)
-                        for x in col.drop_nulls().cast(pl.Utf8).unique(maintain_order=True).to_list()
+                        for x in col.drop_nulls()
+                        .cast(pl.Utf8)
+                        .unique(maintain_order=True)
+                        .to_list()
                     ]
                 code = {lev: i + 1 for i, lev in enumerate(levs)}
                 raw = col.cast(pl.Utf8).to_list()
@@ -626,8 +635,18 @@ class correlation:
                                     (lo_w, lev, q1, lev),
                                 ]
                                 pts = pd.DataFrame({"x": out, "y": lev})
-                            rects.append(panel(pd.DataFrame({**{k: [v] for k, v in r.items()}, "alpha": [ALPHA]}), rv, cv))
-                            segs.append(panel(pd.DataFrame(sg, columns=["x", "y", "xend", "yend"]), rv, cv))
+                            rects.append(
+                                panel(
+                                    pd.DataFrame(
+                                        {**{k: [v] for k, v in r.items()}, "alpha": [ALPHA]}
+                                    ),
+                                    rv,
+                                    cv,
+                                )
+                            )
+                            segs.append(
+                                panel(pd.DataFrame(sg, columns=["x", "y", "xend", "yend"]), rv, cv)
+                            )
                             if len(pts):
                                 points.append(panel(pts, rv, cv))
                     else:

@@ -76,9 +76,7 @@ def _grouped_result(
     # rather than alphabetical.
     if header == "variable":
         long = long.sort([*by_cols, "_fun_ord", "_var_ord"])
-        return long.pivot(
-            on="variable", index=[*by_cols, "statistic"], values="_value"
-        )
+        return long.pivot(on="variable", index=[*by_cols, "statistic"], values="_value")
     long = long.sort([*by_cols, "_var_ord", "_fun_ord"])
     return long.pivot(on="statistic", index=[*by_cols, "variable"], values="_value")
 
@@ -252,10 +250,7 @@ def explore(
             name
             for name in candidates
             if name in schema
-            and (
-                isinstance(schema[name], CATEGORICAL_DTYPES)
-                or schema[name] in CATEGORICAL_DTYPES
-            )
+            and (isinstance(schema[name], CATEGORICAL_DTYPES) or schema[name] in CATEGORICAL_DTYPES)
             and name not in by_cols
         ]
         if cat_cols:

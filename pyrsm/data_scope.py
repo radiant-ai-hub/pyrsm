@@ -146,11 +146,7 @@ _ARITHMETIC = {
 
 def _known_functions() -> str:
     names = sorted(
-        set(_METHODS)
-        | set(_STR_ARG_METHODS)
-        | set(_PARSE_METHODS)
-        | set(_DT_METHODS)
-        | {"round"}
+        set(_METHODS) | set(_STR_ARG_METHODS) | set(_PARSE_METHODS) | set(_DT_METHODS) | {"round"}
     )
     return ", ".join(names)
 
@@ -201,7 +197,11 @@ def _escape_keywords(expression: str) -> tuple[str, dict[str, str]]:
         starts.append(starts[-1] + len(line))
     spans = []
     for tok in tokens:
-        if tok.type == tokenize.NAME and keyword.iskeyword(tok.string) and tok.string not in _FILTER_KEYWORDS:
+        if (
+            tok.type == tokenize.NAME
+            and keyword.iskeyword(tok.string)
+            and tok.string not in _FILTER_KEYWORDS
+        ):
             (r0, c0), (r1, c1) = tok.start, tok.end
             spans.append((starts[r0 - 1] + c0, starts[r1 - 1] + c1, tok.string))
     names = {}
@@ -339,8 +339,7 @@ def _to_expr(node: ast.expr, schema: dict[str, Any] | None = None) -> pl.Expr:
             # `1 < price < 10` reads as two comparisons; write them with `and`
             # so there is one way to say it.
             raise ScopeError(
-                "Write a range as two comparisons joined by `and`, "
-                "e.g. price > 1 and price < 10"
+                "Write a range as two comparisons joined by `and`, " "e.g. price > 1 and price < 10"
             )
         op, right = node.ops[0], node.comparators[0]
         left = _to_expr(node.left, schema)
@@ -550,9 +549,7 @@ def sort_code(sort: str, frame: str = "data") -> str:
     columns, descending = sort_spec(sort)
     if not columns:
         return ""
-    return (
-        f"{frame} = {frame}.sort({columns!r}, descending={descending!r}, maintain_order=True)"
-    )
+    return f"{frame} = {frame}.sort({columns!r}, descending={descending!r}, maintain_order=True)"
 
 
 # ---------------------------------------------------------------------------

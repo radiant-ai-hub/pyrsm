@@ -5,6 +5,8 @@ import pandas as pd
 import polars as pl
 import xgboost as xgb
 
+from pyrsm.basics import display_utils as du
+from pyrsm.data_scope import apply_scope, print_scope
 from pyrsm.model.model import (
     check_binary,
     convert_to_list,
@@ -16,8 +18,6 @@ from pyrsm.model.model import (
     sim_prediction,
 )
 from pyrsm.utils import cat_levels, check_dataframe, ifelse
-from pyrsm.data_scope import apply_scope, print_scope
-from pyrsm.basics import display_utils as du
 
 
 @lru_cache(maxsize=1)
@@ -246,7 +246,9 @@ class xgboost:
             # Radiant's formatted report (pyrsm.report), as its Summary tab shows it
             from pyrsm.model.report import fit_metrics, fit_report
 
-            return du.show_text_report(self, lambda text: fit_report("xgboost", text, fit_metrics(self), dec=dec), dec=dec)
+            return du.show_text_report(
+                self, lambda text: fit_report("xgboost", text, fit_metrics(self), dec=dec), dec=dec
+            )
 
         print("XGBoost")
         print(f"Data                 : {self.name}")
@@ -284,7 +286,9 @@ class xgboost:
 
         return ml_residuals(self)
 
-    def predict(self, data=None, cmd=None, data_cmd=None, dec=None, drop_missing=True) -> pl.DataFrame:
+    def predict(
+        self, data=None, cmd=None, data_cmd=None, dec=None, drop_missing=True
+    ) -> pl.DataFrame:
         """
         Predict probabilities or values for an XGBoost model
 
@@ -320,9 +324,7 @@ class xgboost:
             pred_data = check_dataframe(data).select(self.evar)
 
         if data_cmd is not None and data_cmd != "":
-            pred_data = pred_data.with_columns(
-                [pl.lit(v).alias(k) for k, v in data_cmd.items()]
-            )
+            pred_data = pred_data.with_columns([pl.lit(v).alias(k) for k, v in data_cmd.items()])
         elif cmd is not None and cmd != "":
             cmd = {k: ifelse(isinstance(v, str), [v], v) for k, v in cmd.items()}
             pred_data = sim_prediction(data=pred_data, vary=cmd)
@@ -408,9 +410,7 @@ class xgboost:
         ret : bool, optional
             Whether to return the variable (permutation) importance scores for a "pip" plot.
         """
-        plots = convert_to_list(
-            plots
-        )  # control for the case where a single string is passed
+        plots = convert_to_list(plots)  # control for the case where a single string is passed
         excl = convert_to_list(excl)
         incl = ifelse(incl is None, None, convert_to_list(incl))
         incl_int = convert_to_list(incl_int)
@@ -484,9 +484,7 @@ class xgboost:
             _, _, _, pip_plot_sklearn = _get_visualize_plots()
             p, return_pip = pip_plot_sklearn(
                 self.fitted,
-                self.data_onehot.cast(
-                    {pl.UInt8: pl.Float64, pl.Int64: pl.Float64}
-                ).to_pandas(),
+                self.data_onehot.cast({pl.UInt8: pl.Float64, pl.Int64: pl.Float64}).to_pandas(),
                 self.data.get_column(self.rvar).to_pandas(),
                 rep=5,
                 ret=ret,

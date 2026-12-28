@@ -38,10 +38,12 @@ def test_grouped_summary_is_identical_run_to_run():
     # A lazy collect() runs on the streaming engine in polars 2, where group
     # means can differ in the last digits between runs.
     rng = np.random.default_rng(42)
-    df = pl.DataFrame({
-        "price": rng.uniform(100, 1000, 1000),
-        "category": rng.choice(["A", "B", "C"], 1000),
-    })
+    df = pl.DataFrame(
+        {
+            "price": rng.uniform(100, 1000, 1000),
+            "category": rng.choice(["A", "B", "C"], 1000),
+        }
+    )
     first = explore(df, cols=["price"], agg=["mean", "sd"], by="category")
     for _ in range(20):
         assert explore(df, cols=["price"], agg=["mean", "sd"], by="category").equals(first)

@@ -125,7 +125,13 @@ SCHEMA = json.loads((REF / "est_data_schema.json").read_text())
 def polars_type(tp):
     if isinstance(tp, dict):
         return pl.Enum(as_list(tp["enum"]))
-    return {"int": pl.Int32, "float": pl.Float64, "bool": pl.Boolean, "str": pl.String, "date": pl.Date}[tp]
+    return {
+        "int": pl.Int32,
+        "float": pl.Float64,
+        "bool": pl.Boolean,
+        "str": pl.String,
+        "date": pl.Date,
+    }[tp]
 
 
 @cache
@@ -140,7 +146,9 @@ def load_dataset(name: str) -> pl.DataFrame:
     for c, tp in SCHEMA[name].items():
         s = raw[c]
         if tp == "bool":
-            s = pl.Series(c, [None if v is None else v == "TRUE" for v in s.to_list()], dtype=pl.Boolean)
+            s = pl.Series(
+                c, [None if v is None else v == "TRUE" for v in s.to_list()], dtype=pl.Boolean
+            )
         elif tp in ("int", "float"):
             s = s.cast(pl.Float64).cast(polars_type(tp))
         else:
@@ -252,7 +260,9 @@ def close(got, want, rtol, atol=0.0, msg=""):
     """|got - want| <= atol + rtol |want| elementwise (atol may be an array)."""
     got, want = np.asarray(got, dtype=float), np.asarray(want, dtype=float)
     assert got.shape == want.shape, f"{msg}: shape {got.shape} vs R {want.shape}"
-    ok = np.isclose(got, want, rtol=rtol, atol=0) | (np.abs(got - want) <= np.asarray(atol) + rtol * np.abs(want))
+    ok = np.isclose(got, want, rtol=rtol, atol=0) | (
+        np.abs(got - want) <= np.asarray(atol) + rtol * np.abs(want)
+    )
     ok |= np.isnan(got) & np.isnan(want)
     if not ok.all():
         bad = np.flatnonzero(~ok.ravel())
@@ -277,31 +287,55 @@ def r_coef(fx: dict, block: str = "coef") -> dict:
     """R's coefficient rows by key."""
     c = fx[block] if block == "coef" else fx["tight"]
     names = ("estimate", "std_error", "statistic", "p_value")
-    return {r_key(t): dict(zip(names, vals)) for t, *vals in zip(c["term"], *(as_list(c[n]) for n in names))}
+    return {
+        r_key(t): dict(zip(names, vals))
+        for t, *vals in zip(c["term"], *(as_list(c[n]) for n in names))
+    }
 
 
 def py_coef(m) -> dict:
     stat = "t.value" if "t.value" in m.coef.columns else "z.value"
     return {
         py_key(r["index"]): {
-            "estimate": r["coefficient"], "std_error": r["std.error"], "statistic": r[stat],
-            "p_value": r["p.value"], "OR": r.get("OR"), "OR_pct": r.get("OR%"),
+            "estimate": r["coefficient"],
+            "std_error": r["std.error"],
+            "statistic": r[stat],
+            "p_value": r["p.value"],
+            "OR": r.get("OR"),
+            "OR_pct": r.get("OR%"),
         }
         for r in m.coef.iter_rows(named=True)
     }
 
 
 def compare_coef(case: str, want: dict, got: dict, rtol: float, se_rtol: float):
-    assert set(got) == set(want), f"terms: pyrsm {sorted(map(sorted, got))} vs R {sorted(map(sorted, want))}"
+    assert set(got) == set(
+        want
+    ), f"terms: pyrsm {sorted(map(sorted, got))} vs R {sorted(map(sorted, want))}"
     keys = [k for k in want if k not in DIVERGING.get(case, ())]
     # an estimate that is 0 in exact arithmetic (a standardized model's
     # intercept) is rounding noise in both: estimates are also close when
     # within rtol of their standard error, t / z within rtol in t units
     se = np.array([want[t]["std_error"] for t in keys])
-    for k, rt, at in (("estimate", rtol, rtol * se), ("std_error", se_rtol, 0.0), ("statistic", se_rtol, se_rtol)):
-        close([got[t][k] for t in keys], [want[t][k] for t in keys], rtol=rt, atol=at, msg=f"{case} {k}")
-    close_p([got[t]["p_value"] for t in keys], [want[t]["p_value"] for t in keys],
-            [want[t]["statistic"] for t in keys], se_rtol, msg=case)
+    for k, rt, at in (
+        ("estimate", rtol, rtol * se),
+        ("std_error", se_rtol, 0.0),
+        ("statistic", se_rtol, se_rtol),
+    ):
+        close(
+            [got[t][k] for t in keys],
+            [want[t][k] for t in keys],
+            rtol=rt,
+            atol=at,
+            msg=f"{case} {k}",
+        )
+    close_p(
+        [got[t]["p_value"] for t in keys],
+        [want[t]["p_value"] for t in keys],
+        [want[t]["statistic"] for t in keys],
+        se_rtol,
+        msg=case,
+    )
 
 
 def pyrsm_ci(m, conf: float):
@@ -314,14 +348,25 @@ def pyrsm_ci(m, conf: float):
 
 
 def r_ci(spec: dict) -> dict:
-    return {r_key(t): (lo, hi) for t, lo, hi in zip(spec["term"], as_list(spec["low"]), as_list(spec["high"]))}
+    return {
+        r_key(t): (lo, hi)
+        for t, lo, hi in zip(spec["term"], as_list(spec["low"]), as_list(spec["high"]))
+    }
 
 
 def compare_ci(case: str, want: dict, got: dict, rtol: float, atol: float = 0.0):
-    assert set(got) == set(want), f"terms: pyrsm {sorted(map(sorted, got))} vs R {sorted(map(sorted, want))}"
+    assert set(got) == set(
+        want
+    ), f"terms: pyrsm {sorted(map(sorted, got))} vs R {sorted(map(sorted, want))}"
     keys = [k for k in want if want[k][0] is not None and want[k][1] is not None]
     for i, side in enumerate(("low", "high")):
-        close([got[k][i] for k in keys], [want[k][i] for k in keys], rtol=rtol, atol=atol, msg=f"{case} {side}")
+        close(
+            [got[k][i] for k in keys],
+            [want[k][i] for k in keys],
+            rtol=rtol,
+            atol=atol,
+            msg=f"{case} {side}",
+        )
 
 
 def pyrsm_vif(m) -> dict | None:
@@ -359,7 +404,10 @@ def parse_test(out: str) -> dict:
     m = re.search(r"R-squared, Model 1 vs 2: (-?[0-9.]+) vs (-?[0-9.]+)", out)
     if m:
         res["r2"] = (float(m.group(1)), float(m.group(2)))
-    m = re.search(r"(F-statistic|Chi-squared): (\S+) df \(([0-9]+)(?:, ([0-9]+))?\), p.value (< \.001|\S+)", out)
+    m = re.search(
+        r"(F-statistic|Chi-squared): (\S+) df \(([0-9]+)(?:, ([0-9]+))?\), p.value (< \.001|\S+)",
+        out,
+    )
     if m:
         res["stat"] = float(m.group(2))
         res["df1"] = int(m.group(3))
@@ -440,7 +488,9 @@ def test_reference_data_is_pyrsm_data():
             elif tp == "date":
                 assert d[c].dtype == pl.Date, (name, c)
         for c, s in want["sums"].items():
-            np.testing.assert_allclose(float(d[c].cast(pl.Float64).sum()), s, rtol=1e-12, err_msg=f"{name}.{c}")
+            np.testing.assert_allclose(
+                float(d[c].cast(pl.Float64).sum()), s, rtol=1e-12, err_msg=f"{name}.{c}"
+            )
 
 
 @pytest.mark.parametrize("case", params("error", [c for c in CASES if "error" in fixture(c)]))
@@ -457,16 +507,22 @@ def test_coefficients(case):
     fx = fixture(case)
     m = fit(case)
     got = py_coef(m)
-    assert {py_key(a) for a in m.aliased} == {r_key(a) for a in as_list(fx["aliased"])}, "aliased terms"
+    assert {py_key(a) for a in m.aliased} == {
+        r_key(a) for a in as_list(fx["aliased"])
+    }, "aliased terms"
     if is_logistic(fx):
         want = r_coef(fx, "tight")
         compare_coef(case, want, got, GLM_RTOL, GLM_SE_RTOL)
         # odds ratios (none for the intercept): radiant's OR = exp(b) and
         # OR% = OR - 1 (shown as a percentage), at the converged estimates
-        keys = [k for k in want if k != frozenset(["(Intercept)"]) and k not in DIVERGING.get(case, ())]
+        keys = [
+            k for k in want if k != frozenset(["(Intercept)"]) and k not in DIVERGING.get(case, ())
+        ]
         odds = np.exp([want[k]["estimate"] for k in keys])
         close([got[k]["OR"] for k in keys], odds, rtol=GLM_RTOL, msg="OR")
-        close([got[k]["OR_pct"] for k in keys], 100 * (odds - 1), rtol=GLM_RTOL, atol=1e-9, msg="OR%")
+        close(
+            [got[k]["OR_pct"] for k in keys], 100 * (odds - 1), rtol=GLM_RTOL, atol=1e-9, msg="OR%"
+        )
     else:
         compare_coef(case, r_coef(fx), got, REG_RTOL, REG_RTOL)
 
@@ -495,10 +551,17 @@ def test_fit(case):
         # ulp in the other, which moves AUC by half a pair, 1 / (2 n1 n0)
         y = np.asarray(m.fitted.model.endog)
         auc_tol = 1.0 / (2 * y.sum() * (len(y) - y.sum())) + 1e-12
-        pairs = [("pseudo_rsq_mcf", "r2", GLM_RTOL, 0), ("pseudo_rsq_mcf_adj", "r2_adj", GLM_RTOL, 0),
-                 ("AUC", "auc", 0, auc_tol), ("log_likelihood", "loglik", GLM_RTOL, 0),
-                 ("AIC", "aic", GLM_RTOL, 0), ("BIC", "bic", GLM_RTOL, 0), ("chisq", "chi2", GLM_RTOL, 0),
-                 ("chisq_df", "df", 0, 0), ("nobs", "nobs", 0, 0)]
+        pairs = [
+            ("pseudo_rsq_mcf", "r2", GLM_RTOL, 0),
+            ("pseudo_rsq_mcf_adj", "r2_adj", GLM_RTOL, 0),
+            ("AUC", "auc", 0, auc_tol),
+            ("log_likelihood", "loglik", GLM_RTOL, 0),
+            ("AIC", "aic", GLM_RTOL, 0),
+            ("BIC", "bic", GLM_RTOL, 0),
+            ("chisq", "chi2", GLM_RTOL, 0),
+            ("chisq_df", "df", 0, 0),
+            ("nobs", "nobs", 0, 0),
+        ]
         if fx["args"].get("wts"):
             # INTENDED: radiant's AUC ignores the weights; pyrsm's is weighted
             # (test_weighted_auc_is_the_auc_of_the_weighted_rows)
@@ -511,20 +574,45 @@ def test_fit(case):
             if not np.isclose(float(mf[p]), float(want[r]), rtol=rt, atol=at)
         ]
         assert not bad, "; ".join(bad)
-        close_p([mf["chisq_pval"]], [want["p_value"]], [np.sqrt(want["chi2"])], GLM_RTOL, msg=f"{case} chi2 p")
+        close_p(
+            [mf["chisq_pval"]],
+            [want["p_value"]],
+            [np.sqrt(want["chi2"])],
+            GLM_RTOL,
+            msg=f"{case} chi2 p",
+        )
     else:
-        pairs = [("rsq", "r2"), ("rsq_adj", "adj_r2"), ("fvalue", "fstat"), ("ftest_df_model", "df_model"),
-                 ("ftest_df_resid", "df_resid"), ("nobs", "nobs")]
+        pairs = [
+            ("rsq", "r2"),
+            ("rsq_adj", "adj_r2"),
+            ("fvalue", "fstat"),
+            ("ftest_df_model", "df_model"),
+            ("ftest_df_resid", "df_resid"),
+            ("nobs", "nobs"),
+        ]
         for p, r in pairs:
             close(mf[p], want[r], rtol=REG_RTOL, msg=f"{case} {r}")
-        close_p([mf["ftest_pval"]], [want["p_value"]], [np.sqrt(want["fstat"])], REG_RTOL, msg=f"{case} F p")
+        close_p(
+            [mf["ftest_pval"]],
+            [want["p_value"]],
+            [np.sqrt(want["fstat"])],
+            REG_RTOL,
+            msg=f"{case} F p",
+        )
         rmse, rsd = m.rmse()
         close(rmse, want["rmse"], rtol=REG_RTOL, msg="RMSE")
         close(rsd, want["sigma"], rtol=REG_RTOL, msg="RSD")
         f = m.fitted
-        close([f.ess, f.ssr, f.centered_tss], [want["ss_reg"], want["ss_err"], want["ss_reg"] + want["ss_err"]],
-              rtol=REG_RTOL, msg="sums of squares")
-        assert [f.df_model, f.df_resid] == [want["ss_df_reg"], want["ss_df_err"]], "sum of squares df"
+        close(
+            [f.ess, f.ssr, f.centered_tss],
+            [want["ss_reg"], want["ss_err"], want["ss_reg"] + want["ss_err"]],
+            rtol=REG_RTOL,
+            msg="sums of squares",
+        )
+        assert [f.df_model, f.df_resid] == [
+            want["ss_df_reg"],
+            want["ss_df_err"],
+        ], "sum of squares df"
 
 
 @pytest.mark.parametrize("case", params("ci", ok_cases(lambda fx: "ci" in fx)))
@@ -546,8 +634,12 @@ def test_ci(case):
     compare_ci(case, want, got, rtol=GLM_RTOL if profile else GLM_SE_RTOL)
     # odds-ratio intervals (summary(odds=True)): exp of the same bounds
     keys = [k for k in want if k != frozenset(["(Intercept)"])]
-    close(np.exp([got[k] for k in keys]), np.exp([want[k] for k in keys]), rtol=GLM_RTOL if profile else GLM_SE_RTOL,
-          msg="odds-ratio CI")
+    close(
+        np.exp([got[k] for k in keys]),
+        np.exp([want[k] for k in keys]),
+        rtol=GLM_RTOL if profile else GLM_SE_RTOL,
+        msg="odds-ratio CI",
+    )
 
 
 @pytest.mark.parametrize("case", params("vif", ok_cases(lambda fx: "vif" in fx)))
@@ -557,16 +649,26 @@ def test_vif(case):
     assert got is not None, "pyrsm does not calculate the VIF; radiant does"
     src = fx["tight"]["vif"] if is_logistic(fx) else fx["vif"]
     want = {term_key(t): v for t, v in zip(as_list(src["term"]), as_list(src["vif"]))}
-    assert set(got) == set(want), f"terms: pyrsm {sorted(map(sorted, got))} vs R {sorted(map(sorted, want))}"
+    assert set(got) == set(
+        want
+    ), f"terms: pyrsm {sorted(map(sorted, got))} vs R {sorted(map(sorted, want))}"
     keys = list(want)
-    close([got[k] for k in keys], [want[k] for k in keys], rtol=GLM_SE_RTOL if is_logistic(fx) else REG_RTOL, msg="VIF")
+    close(
+        [got[k] for k in keys],
+        [want[k] for k in keys],
+        rtol=GLM_SE_RTOL if is_logistic(fx) else REG_RTOL,
+        msg="VIF",
+    )
     # the printed table's rows (summary, report): radiant's order
     m = fit(case)
     shown = gvif(m.fitted, dec=3, round_first=not is_logistic(fx))
     assert [term_key(i) for i in shown.index] == radiant_vif_order(fx)
 
 
-@pytest.mark.parametrize("case", params("variables_test", ok_cases(lambda fx: "test" in fx and "skipped" not in fx["test"])))
+@pytest.mark.parametrize(
+    "case",
+    params("variables_test", ok_cases(lambda fx: "test" in fx and "skipped" not in fx["test"])),
+)
 def test_variables_test(case):
     fx = fixture(case)
     m = fit(case)
@@ -584,7 +686,9 @@ def test_variables_test(case):
     assert "stat" in got, "pyrsm printed no test"
     heading = want["heading"].split("\n")[0].removeprefix("Model 1: ")
     if "~ ." not in heading:
-        assert model1_terms(got["model1"]) == model1_terms(heading), f"Model 1: pyrsm {got['model1']} vs R {heading}"
+        assert model1_terms(got["model1"]) == model1_terms(
+            heading
+        ), f"Model 1: pyrsm {got['model1']} vs R {heading}"
     rtol = REG_RTOL
     if is_logistic(fx):  # a robust test is a Wald test on the covariance
         rtol = GLM_SE_RTOL if fx["robust"] else GLM_RTOL
@@ -600,8 +704,12 @@ def test_variables_test(case):
         close_p([float(got["p"])], [want["p_value"]], [stat], rtol, msg="p-value")
     if want.get("r2") is not None:  # printed with 3 decimals
         r2 = as_list(want["r2"])
-        assert abs(got["r2"][0] - r2[0]) <= 5e-4 + 1e-12, f"R-squared Model 1: pyrsm {got['r2'][0]} vs R {r2[0]}"
-        assert abs(got["r2"][1] - r2[1]) <= 5e-4 + 1e-12, f"R-squared Model 2: pyrsm {got['r2'][1]} vs R {r2[1]}"
+        assert (
+            abs(got["r2"][0] - r2[0]) <= 5e-4 + 1e-12
+        ), f"R-squared Model 1: pyrsm {got['r2'][0]} vs R {r2[0]}"
+        assert (
+            abs(got["r2"][1] - r2[1]) <= 5e-4 + 1e-12
+        ), f"R-squared Model 2: pyrsm {got['r2'][1]} vs R {r2[1]}"
 
 
 @pytest.mark.parametrize("case", params("residuals", ok_cases()))
@@ -611,21 +719,35 @@ def test_residuals(case):
     src = fx["tight"] if is_logistic(fx) else fx
     rtol = GLM_RTOL if is_logistic(fx) else REG_RTOL
     resid_model = m.fitted.resid_working if is_logistic(fx) else m.fitted.resid
-    for name, got_all in (("resid", np.asarray(resid_model)), ("fitted_values", np.asarray(m.fitted.fittedvalues))):
+    for name, got_all in (
+        ("resid", np.asarray(resid_model)),
+        ("fitted_values", np.asarray(m.fitted.fittedvalues)),
+    ):
         want = src[name]
         assert len(got_all) == want["n"], f"{name}: {len(got_all)} rows vs R {want['n']}"
         atol = rtol * max(1.0, want["stats"]["sd"])
         idx = [i - 1 for i in as_list(want["idx"])]
         close(got_all[idx], as_list(want["values"]), rtol=rtol, atol=atol, msg=name)
         st = want["stats"]
-        close([got_all.mean(), got_all.std(ddof=1), got_all.min(), got_all.max(), (got_all**2).sum()],
-              [st["mean"], st["sd"], st["min"], st["max"], st["sum_sq"]], rtol=rtol, atol=atol, msg=f"{name} stats")
+        close(
+            [got_all.mean(), got_all.std(ddof=1), got_all.min(), got_all.max(), (got_all**2).sum()],
+            [st["mean"], st["sd"], st["min"], st["max"], st["sum_sq"]],
+            rtol=rtol,
+            atol=atol,
+            msg=f"{name} stats",
+        )
     # the residuals property: one value per row of the (scoped) data, as Radiant stores them
     want = src["resid"]
     if want.get("data_rows"):
         rows = [r - 1 for r in as_list(want["data_rows"])]
         got = m.residuals.to_numpy()[rows]
-        close(got, as_list(want["values"]), rtol=rtol, atol=rtol * max(1.0, want["stats"]["sd"]), msg="residuals property")
+        close(
+            got,
+            as_list(want["values"]),
+            rtol=rtol,
+            atol=rtol * max(1.0, want["stats"]["sd"]),
+            msg="residuals property",
+        )
 
 
 @pytest.mark.parametrize("case", params("stepwise", ok_cases(lambda fx: "step" in fx)))
@@ -635,16 +757,22 @@ def test_stepwise(case):
     an = fx["step"]["anova"]
     rtol = GLM_RTOL if is_logistic(fx) else REG_RTOL
     steps = m.step_steps
-    assert len(steps) == len(as_list(an["AIC"])), f"{len(steps)} steps vs R {len(as_list(an['AIC']))}"
+    assert len(steps) == len(
+        as_list(an["AIC"])
+    ), f"{len(steps)} steps vs R {len(as_list(an['AIC']))}"
     close([s["aic"] for s in steps], as_list(an["AIC"]), rtol=rtol, msg="AIC path")
     changes = [s["rows"][0]["term"] for s in steps[:-1]]
-    assert [c.replace(" ", "") for c in changes] == [c.replace(" ", "") for c in as_list(an["Step"])[1:]]
+    assert [c.replace(" ", "") for c in changes] == [
+        c.replace(" ", "") for c in as_list(an["Step"])[1:]
+    ]
     design = m.fitted.model.data.design_info
     got = {term_key(t.name()) for t in design.terms if len(t.factors) > 0}
     assert got == {term_key(t) for t in as_list(fx["step"]["terms"])}
 
 
-@pytest.mark.parametrize("case", ["regress_dia4", "regress_dia_int_num_cat", "logistic_tit_int", "logistic_tit_all"])
+@pytest.mark.parametrize(
+    "case", ["regress_dia4", "regress_dia_int_num_cat", "logistic_tit_int", "logistic_tit_all"]
+)
 def test_coefficient_plot_order(case):
     """The coefficient (regress) and odds-ratio (logistic) plots list the
     terms top to bottom in R's order, without the intercept."""
@@ -673,8 +801,16 @@ def test_vif_for_a_variable_and_its_square(case):
     }
 
 
-@pytest.mark.parametrize("case", ["regress_dia_robust", "regress_catalog_conf90", "logistic_tit", "logistic_dvd",
-                                  "logistic_tit_robust"])
+@pytest.mark.parametrize(
+    "case",
+    [
+        "regress_dia_robust",
+        "regress_catalog_conf90",
+        "logistic_tit",
+        "logistic_dvd",
+        "logistic_tit_robust",
+    ],
+)
 def test_summary_data_intervals_are_summarys(case):
     """summary_data(ci=True) has the intervals summary() prints (95%):
     robust for a robust regression, profile likelihood / Wald / robust for
@@ -693,15 +829,20 @@ def test_summary_data_intervals_are_summarys(case):
         vals = [v for name, v in rows[k].items() if name.endswith("%") and name != "OR%"]
         np.testing.assert_allclose([float(vals[0]), float(vals[1])], [lo, hi], atol=1e-6)
     if fx["conf_lev"] == 0.95:
-        want = r_ci(fx["tight"]["ci_profile"] if is_logistic(fx) and fx["ci"]["type"] == "profile"
-                    else (fx["tight"]["ci_wald"] if is_logistic(fx) else fx["ci"]))
+        want = r_ci(
+            fx["tight"]["ci_profile"]
+            if is_logistic(fx) and fx["ci"]["type"] == "profile"
+            else (fx["tight"]["ci_wald"] if is_logistic(fx) else fx["ci"])
+        )
         for k, (lo, hi) in want.items():
             if is_logistic(fx):
                 if k == frozenset(["(Intercept)"]):
                     continue
                 lo, hi = np.exp(lo), np.exp(hi)
             vals = [v for name, v in rows[k].items() if name.endswith("%") and name != "OR%"]
-            np.testing.assert_allclose([float(vals[0]), float(vals[1])], [lo, hi], rtol=1e-5, atol=1e-6)
+            np.testing.assert_allclose(
+                [float(vals[0]), float(vals[1])], [lo, hi], rtol=1e-5, atol=1e-6
+            )
 
 
 # -- logistic: radiant's printed numbers (default glm convergence) ----------
@@ -718,15 +859,32 @@ def test_logistic_radiant_output(case):
     m = fit(case)
     want = r_coef(fx)
     got = py_coef(m)
-    assert set(got) == set(want), f"terms: pyrsm {sorted(map(sorted, got))} vs R {sorted(map(sorted, want))}"
+    assert set(got) == set(
+        want
+    ), f"terms: pyrsm {sorted(map(sorted, got))} vs R {sorted(map(sorted, want))}"
     keys = [k for k in want if k not in DIVERGING.get(case, ())]
     se = np.array([want[k]["std_error"] for k in keys])
-    close([got[k]["estimate"] for k in keys], [want[k]["estimate"] for k in keys], rtol=0, atol=RADIANT_EST_SE * se,
-          msg="estimate")
+    close(
+        [got[k]["estimate"] for k in keys],
+        [want[k]["estimate"] for k in keys],
+        rtol=0,
+        atol=RADIANT_EST_SE * se,
+        msg="estimate",
+    )
     close([got[k]["std_error"] for k in keys], se, rtol=RADIANT_SE_RTOL, msg="std.error")
-    close([got[k]["statistic"] for k in keys], [want[k]["statistic"] for k in keys], rtol=RADIANT_SE_RTOL, msg="z")
-    close_p([got[k]["p_value"] for k in keys], [want[k]["p_value"] for k in keys],
-            [want[k]["statistic"] for k in keys], RADIANT_SE_RTOL, msg="p")
+    close(
+        [got[k]["statistic"] for k in keys],
+        [want[k]["statistic"] for k in keys],
+        rtol=RADIANT_SE_RTOL,
+        msg="z",
+    )
+    close_p(
+        [got[k]["p_value"] for k in keys],
+        [want[k]["p_value"] for k in keys],
+        [want[k]["statistic"] for k in keys],
+        RADIANT_SE_RTOL,
+        msg="p",
+    )
     if "ci" in fx:
         wci, gci = r_ci(fx["ci"]), pyrsm_ci(m, fx["conf_lev"])
         for k in DIVERGING.get(case, ()):
@@ -739,15 +897,29 @@ def test_logistic_radiant_output(case):
     if "vif" in fx:
         got_v = pyrsm_vif(m)
         if got_v is not None:
-            want_v = {term_key(t): v for t, v in zip(as_list(fx["vif"]["term"]), as_list(fx["vif"]["vif"]))}
+            want_v = {
+                term_key(t): v
+                for t, v in zip(as_list(fx["vif"]["term"]), as_list(fx["vif"]["vif"]))
+            }
             if set(got_v) == set(want_v):
-                close([got_v[k] for k in want_v], list(want_v.values()), rtol=RADIANT_SE_RTOL, msg="VIF")
+                close(
+                    [got_v[k] for k in want_v],
+                    list(want_v.values()),
+                    rtol=RADIANT_SE_RTOL,
+                    msg="VIF",
+                )
 
 
 # -- intended differences from radiant ---------------------------------------
 
-WEIGHTED = ["logistic_tit_wts_agg", "logistic_tit_wts_int", "logistic_tit_wts_std", "logistic_syn_wts_na",
-            "logistic_syn_wts_frac", "logistic_syn_wts_sampling"]
+WEIGHTED = [
+    "logistic_tit_wts_agg",
+    "logistic_tit_wts_int",
+    "logistic_tit_wts_std",
+    "logistic_syn_wts_na",
+    "logistic_syn_wts_frac",
+    "logistic_syn_wts_sampling",
+]
 
 
 def _plain_auc(y, p) -> float:
@@ -809,8 +981,12 @@ def test_weighted_nobs_and_bic_penalty(case):
         mf = model_fit(m.fitted, prn=False).iloc[0]
     want = fx["fit"]
     assert float(mf["nobs"]) == pytest.approx(want["nobs"], rel=1e-12)
-    assert float(mf["BIC"] + 2 * mf["log_likelihood"]) == pytest.approx(want["bic"] + 2 * want["loglik"], rel=1e-9)
-    assert float(mf["AIC"] + 2 * mf["log_likelihood"]) == pytest.approx(want["aic"] + 2 * want["loglik"], rel=1e-9)
+    assert float(mf["BIC"] + 2 * mf["log_likelihood"]) == pytest.approx(
+        want["bic"] + 2 * want["loglik"], rel=1e-9
+    )
+    assert float(mf["AIC"] + 2 * mf["log_likelihood"]) == pytest.approx(
+        want["aic"] + 2 * want["loglik"], rel=1e-9
+    )
 
 
 @pytest.mark.parametrize("case", sorted(NON_INTEGER_WEIGHTS))
@@ -851,7 +1027,12 @@ def test_robust_test_with_an_interaction(case):
     want = (fx["tight"]["test"] if is_logistic(fx) else radiant)["robust_all"]
     f = m.chisq_test if is_logistic(fx) else m.f_test
     got = parse_test(captured(f, test=as_list(fx["test_var"]), dec=12))
-    close(got["stat"], want["stat"], rtol=GLM_SE_RTOL if is_logistic(fx) else REG_RTOL, msg="statistic")
+    close(
+        got["stat"],
+        want["stat"],
+        rtol=GLM_SE_RTOL if is_logistic(fx) else REG_RTOL,
+        msg="statistic",
+    )
     if is_logistic(fx):
         assert got["df1"] == want["df"]
     else:
@@ -863,8 +1044,12 @@ def test_robust_test_with_an_interaction(case):
 
 
 NO_LEV_CASES = [
-    "logistic_tit_lev_default", "logistic_syn_resp_factor_default", "logistic_syn_resp_factor_rev_default",
-    "logistic_syn_resp_text_default", "logistic_syn_resp_text2_default", "logistic_syn_resp_01_default",
+    "logistic_tit_lev_default",
+    "logistic_syn_resp_factor_default",
+    "logistic_syn_resp_factor_rev_default",
+    "logistic_syn_resp_text_default",
+    "logistic_syn_resp_text2_default",
+    "logistic_syn_resp_01_default",
 ]
 
 
@@ -877,7 +1062,8 @@ def test_no_lev_models_radiants_first_level_and_says_so(case):
     m = fit(case)
     assert str(m.lev) == fx["lev"]
     assert any(
-        w.startswith("UserWarning: lev not given") and f"{fx['args']['rvar']} == " in w for w in m._parity_warnings
+        w.startswith("UserWarning: lev not given") and f"{fx['args']['rvar']} == " in w
+        for w in m._parity_warnings
     ), m._parity_warnings
     out = captured(m.summary)
     assert f"Level                : {fx['lev']} in {fx['args']['rvar']}" in out
@@ -885,7 +1071,11 @@ def test_no_lev_models_radiants_first_level_and_says_so(case):
 
 @pytest.mark.parametrize(
     "case, lev",
-    [("logistic_syn_resp_01", "1"), ("logistic_syn_resp_bool", "TRUE"), ("logistic_syn_resp_bool", "true")],
+    [
+        ("logistic_syn_resp_01", "1"),
+        ("logistic_syn_resp_bool", "TRUE"),
+        ("logistic_syn_resp_bool", "true"),
+    ],
 )
 def test_lev_as_text_for_a_number_or_logical_response(case, lev):
     """radiant.model's lev is text ("1", "TRUE"; the app's level list shows
@@ -922,7 +1112,9 @@ def test_quasi_separation_interval():
     ci = fit("logistic_syn_quasi_sep").conf_int()
     assert np.isnan(ci.loc["qsep[T.pure]"].iloc[1])
     exact = fx["tight"]["ci_profile"]
-    assert ci.loc["qsep[T.pure]"].iloc[0] == pytest.approx(exact["low"][exact["term"].index("qseppure")], rel=GLM_RTOL)
+    assert ci.loc["qsep[T.pure]"].iloc[0] == pytest.approx(
+        exact["low"][exact["term"].index("qseppure")], rel=GLM_RTOL
+    )
     out = captured(fit("logistic_syn_quasi_sep").summary, ci=True, odds=True)
     assert "Confidence intervals:" in out and "Odds ratios:" in out
 
@@ -935,7 +1127,9 @@ def test_quasi_separation_estimates():
     m = fit("logistic_syn_quasi_sep")
     r = dict(zip(fx["coef"]["term"], fx["coef"]["estimate"]))
     p = dict(zip(m.coef["index"], m.coef["coefficient"]))
-    assert r["qseppure"] > 10 and fx["tight"]["estimate"][fx["tight"]["term"].index("qseppure")] > 10
+    assert (
+        r["qseppure"] > 10 and fx["tight"]["estimate"][fx["tight"]["term"].index("qseppure")] > 10
+    )
     assert p["qsep[pure]"] > 10
 
 

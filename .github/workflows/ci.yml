@@ -31,7 +31,7 @@ jobs:
           python-version: "3.13"
 
       - name: Install dev dependencies
-        run: uv pip install ruff black
+        run: uv pip install ruff==0.17.8 black==26.12.0  # pinned: a new release can change the style rules
 
       - name: Run ruff check
         run: ruff check pyrsm tests
@@ -143,7 +143,9 @@ jobs:
 
       - name: Install all dependencies
         run: |
-          uv pip install -e ".[full]"
+          # pip compiles packages on install, uv does not unless asked. Without it the
+          # first import is timed while Python compiles scipy, plotnine, etc.
+          uv pip install --compile-bytecode -e ".[full]"
 
       - name: Run import performance tests
         run: |

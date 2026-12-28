@@ -23,16 +23,8 @@ def prob_lnorm(meanlog, sdlog, lb=None, ub=None, plb=None, pub=None):
             plb = 1
         if plb < 0:
             plb = 0
-    v_ub = (
-        stats.lognorm.ppf(pub, sdlog, scale=np.exp(meanlog))
-        if pub is not None
-        else None
-    )
-    v_lb = (
-        stats.lognorm.ppf(plb, sdlog, scale=np.exp(meanlog))
-        if plb is not None
-        else None
-    )
+    v_ub = stats.lognorm.ppf(pub, sdlog, scale=np.exp(meanlog)) if pub is not None else None
+    v_lb = stats.lognorm.ppf(plb, sdlog, scale=np.exp(meanlog)) if plb is not None else None
     check(lb, ub, plb, pub)
     return {
         "meanlog": meanlog,

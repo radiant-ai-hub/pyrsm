@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import ast
 import warnings
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -84,9 +84,7 @@ def test_only_plot_style_picks_a_theme():
             for name in names:
                 if name in OTHER_THEMES:
                     offenders.append(f"{_rel(path)}:{node.lineno} {name}")
-    assert not offenders, (
-        "use pyrsm.plot_style.theme_pyrsm() instead of:\n" + "\n".join(offenders)
-    )
+    assert not offenders, "use pyrsm.plot_style.theme_pyrsm() instead of:\n" + "\n".join(offenders)
 
 
 # Modules that use matplotlib only to measure and close a plotnine figure (no
@@ -144,9 +142,10 @@ def test_colour_literals_come_from_plot_style():
                     and is_color_like(value.value)
                 ):
                     offenders.append(f"{_rel(path)}:{value.lineno} {key}={value.value!r}")
-    assert not offenders, (
-        "use a pyrsm.plot_style constant (FILL, LINE, REF, COMP, MUTED, ...):\n"
-        + "\n".join(offenders)
+    assert (
+        not offenders
+    ), "use a pyrsm.plot_style constant (FILL, LINE, REF, COMP, MUTED, ...):\n" + "\n".join(
+        offenders
     )
 
 
@@ -178,7 +177,7 @@ def _load(group, name):
     return pl.read_parquet(DATA / group / f"{name}.parquet")
 
 
-@lru_cache(maxsize=None)
+@cache
 def _data(group, name):
     return _load(group, name)
 
@@ -191,7 +190,7 @@ def _salary():
     return _data("basics", "salary")
 
 
-@lru_cache(maxsize=None)
+@cache
 def _model(kind, mod_type="classification"):
     # import each class from its own module: once a test imports e.g.
     # ``pyrsm.model.rforest`` the package attribute can be the submodule
@@ -312,7 +311,9 @@ def _corr_cat():
     from pyrsm.basics.correlation import correlation
 
     d = _data("data", "diamonds").select(["price", "carat", "clarity", "cut"]).head(300)
-    return correlation({"d": d}, vars=["price", "carat", "clarity", "cut"], method="polychoric").plot()
+    return correlation(
+        {"d": d}, vars=["price", "carat", "clarity", "cut"], method="polychoric"
+    ).plot()
 
 
 for _p in ("observed", "expected", "chisq", "dev_std", "perc_col", "perc_row", "perc"):
@@ -321,9 +322,9 @@ for _p in ("observed", "expected", "chisq", "dev_std", "perc_col", "perc_row", "
     def _ct(p=_p):
         from pyrsm.basics.cross_tabs import cross_tabs
 
-        return cross_tabs(
-            {"newspaper": _data("basics", "newspaper")}, "Income", "Newspaper"
-        ).plot(plots=p)
+        return cross_tabs({"newspaper": _data("basics", "newspaper")}, "Income", "Newspaper").plot(
+            plots=p
+        )
 
 
 for _p in ("observed", "expected", "chisq", "dev_std"):
@@ -560,9 +561,9 @@ for _p in ("pw", "iw"):
     def _cj(p=_p):
         from pyrsm.multivariate.conjoint import conjoint
 
-        return conjoint({"mp3": _data("multivariate", "mp3")}, rvar="Rating", evar="Memory:Shape").plot(
-            plots=p
-        )
+        return conjoint(
+            {"mp3": _data("multivariate", "mp3")}, rvar="Rating", evar="Memory:Shape"
+        ).plot(plots=p)
 
     @case(f"multivariate.cbc-{_p}")
     def _cbc(p=_p):
@@ -645,8 +646,9 @@ def _opt_rr():
 
 
 def _eval_data(name):
-    import polars as pl
     from pathlib import Path
+
+    import polars as pl
 
     return pl.read_csv(Path(__file__).parent / "data" / "evaluate" / name)
 
@@ -657,8 +659,9 @@ for _p in ("lift", "gains", "profit", "expected_profit", "rome"):
     def _eb(p=_p):
         from pyrsm.model.evaluate import evalbin
 
-        return evalbin(_eval_data("dvd_preds.csv"), ["pred_logit", "pred_rnd"], "buy",
-                       lev="yes", margin=6).plot(plots=p)
+        return evalbin(
+            _eval_data("dvd_preds.csv"), ["pred_logit", "pred_rnd"], "buy", lev="yes", margin=6
+        ).plot(plots=p)
 
 
 for _p in ("inc_uplift", "uplift", "inc_profit"):
@@ -667,8 +670,9 @@ for _p in ("inc_uplift", "uplift", "inc_profit"):
     def _up(p=_p):
         from pyrsm.model.evaluate import uplift
 
-        return uplift(_eval_data("dvd_preds.csv"), "pred_logit", "buy", tvar="treat",
-                      lev="yes", tlev="yes").plot(plots=p)
+        return uplift(
+            _eval_data("dvd_preds.csv"), "pred_logit", "buy", tvar="treat", lev="yes", tlev="yes"
+        ).plot(plots=p)
 
 
 @case("model.evaluate.confusion")

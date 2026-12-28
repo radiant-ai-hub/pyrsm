@@ -17,11 +17,7 @@ def _visible_label_boxes(g):
     ax = fig.axes[0]
     renderer = fig.canvas.get_renderer()
     ax_box = ax.get_window_extent(renderer)
-    boxes = {
-        t.get_text(): t.get_window_extent(renderer)
-        for t in ax.texts
-        if t.get_visible()
-    }
+    boxes = {t.get_text(): t.get_window_extent(renderer) for t in ax.texts if t.get_visible()}
     contained = {
         label: (
             box.x0 >= ax_box.x0
@@ -36,13 +32,9 @@ def _visible_label_boxes(g):
     for i, (label_a, box_a) in enumerate(items):
         # Shrink by a pixel so adjacent labels that just touch are not treated
         # as an overlap by backend-specific antialiasing differences.
-        shrunk_a = Bbox.from_extents(
-            box_a.x0 + 1, box_a.y0 + 1, box_a.x1 - 1, box_a.y1 - 1
-        )
-        for label_b, box_b in items[i + 1:]:
-            shrunk_b = Bbox.from_extents(
-                box_b.x0 + 1, box_b.y0 + 1, box_b.x1 - 1, box_b.y1 - 1
-            )
+        shrunk_a = Bbox.from_extents(box_a.x0 + 1, box_a.y0 + 1, box_a.x1 - 1, box_a.y1 - 1)
+        for label_b, box_b in items[i + 1 :]:
+            shrunk_b = Bbox.from_extents(box_b.x0 + 1, box_b.y0 + 1, box_b.x1 - 1, box_b.y1 - 1)
             if shrunk_a.overlaps(shrunk_b):
                 overlaps.append((label_a, label_b))
     plt.close(fig)

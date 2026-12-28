@@ -19,13 +19,10 @@ REF = ROOT / "tests" / "reference" / "radiant_model"
 DATA = ROOT / "examples" / "data" / "model"
 TOL = 1e-10
 
-CASES = sorted(
-    p.stem.removeprefix("nb_") for p in REF.glob("nb_*.json")
-)
+CASES = sorted(p.stem.removeprefix("nb_") for p in REF.glob("nb_*.json"))
 
 WIDE_LEVELS = [
-    f"fare_bracket_{s}"
-    for s in ("lowest", "low", "middle_low", "middle_high", "high", "highest")
+    f"fare_bracket_{s}" for s in ("lowest", "low", "middle_low", "middle_high", "high", "highest")
 ]
 
 
@@ -130,9 +127,9 @@ def test_tables_match_r(case):
     for t in ref["tables"]:
         v = t["var"]
         assert m.isnumeric[v] == t["numeric"]
-        want = np.array(
-            [np.nan if x is None else x for x in t["values"]], dtype=float
-        ).reshape(t["nrow"], t["ncol"])
+        want = np.array([np.nan if x is None else x for x in t["values"]], dtype=float).reshape(
+            t["nrow"], t["ncol"]
+        )
         got = m.tables[v]
         assert got[m.rvar].to_list() == as_list(t["rownames"])
         if not t["numeric"]:
@@ -155,9 +152,7 @@ def test_predictions_match_r(case):
     np.testing.assert_allclose(rowsum, 1.0, atol=1e-12)
 
 
-@pytest.mark.parametrize(
-    "case", [c for c in CASES if "pred_cmd" in ref_case(c)]
-)
+@pytest.mark.parametrize("case", [c for c in CASES if "pred_cmd" in ref_case(c)])
 def test_pred_cmd_matches_r(case):
     m, ref = fit_case(case)
     pred = m.predict(cmd=r_cmd_to_dict(ref["pred_cmd"], m))
@@ -172,7 +167,9 @@ def test_pred_cmd_matches_r(case):
         want = want.sort(keys)
     for v in m.evar:
         if m.isnumeric[v]:
-            np.testing.assert_allclose(gotd[v].cast(pl.Float64).to_numpy(), want[v].to_numpy(), rtol=TOL)
+            np.testing.assert_allclose(
+                gotd[v].cast(pl.Float64).to_numpy(), want[v].to_numpy(), rtol=TOL
+            )
         else:
             assert gotd[v].to_list() == want[v].to_list()
     for lv in m.levels:
@@ -255,8 +252,13 @@ def test_dnorm_matches_r_reference_values():
     # values from R: dnorm(c(0, 1, 6.3, 38, 40), 0, 1); dnorm(1, 2, 0.5)
     np.testing.assert_allclose(
         _dnorm(np.array([0, 1, 6.3, 38, 40]), 0.0, 1.0),
-        [3.9894228040143270e-01, 2.4197072451914337e-01, 9.6014333703123363e-10,
-         1.0972210519949712e-314, 0.0],
+        [
+            3.9894228040143270e-01,
+            2.4197072451914337e-01,
+            9.6014333703123363e-10,
+            1.0972210519949712e-314,
+            0.0,
+        ],
         rtol=1e-13,
         atol=0,
     )
@@ -279,8 +281,10 @@ def test_missing_and_unseen_values_are_ignored():
     assert full["Yes"][0] != unseen["Yes"][0]
     # rows with missing values are dropped from the predictions (na.omit)
     withna = pl.concat(
-        [base, pl.DataFrame({"pclass": ["2nd"], "sex": ["female"], "age": [None]},
-                            schema=base.schema)]
+        [
+            base,
+            pl.DataFrame({"pclass": ["2nd"], "sex": ["female"], "age": [None]}, schema=base.schema),
+        ]
     )
     assert m.predict(withna).height == 1
 
@@ -308,8 +312,11 @@ def test_type_conversions():
     assert m.levels == ["Yes", "No"]
     assert m.xlevels["first"] == ["FALSE", "TRUE"]
     assert m.isnumeric == {"sex": False, "first": False, "sibsp": True}
-    ref = nb(titanic.with_columns((pl.col("pclass") == "1st").alias("first")),
-             rvar="survived", evar=["sex", "first", "sibsp"])
+    ref = nb(
+        titanic.with_columns((pl.col("pclass") == "1st").alias("first")),
+        rvar="survived",
+        evar=["sex", "first", "sibsp"],
+    )
     np.testing.assert_allclose(
         m.predict()["Yes"].to_numpy(), ref.predict()["Yes"].to_numpy(), rtol=1e-12
     )

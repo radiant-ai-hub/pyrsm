@@ -6,10 +6,10 @@ import polars as pl
 
 import pyrsm.basics.display_utils as du
 import pyrsm.basics.utils as bu
-from pyrsm.utils import check_dataframe, sig_stars
 from pyrsm.data_scope import apply_scope, print_scope
-from pyrsm.plot_utils import plot_each
 from pyrsm.plot_style import COMP, FILL, REF, theme_pyrsm
+from pyrsm.plot_utils import plot_each
+from pyrsm.utils import check_dataframe, sig_stars
 
 
 @lru_cache(maxsize=1)
@@ -333,9 +333,7 @@ class single_mean:
         tuple[np.ndarray, np.ndarray]
             The simulated means and the cutoff value(s) under the null.
         """
-        values = (
-            self.data.select(self.var).drop_nulls().to_series().to_numpy().astype(float)
-        )
+        values = self.data.select(self.var).drop_nulls().to_series().to_numpy().astype(float)
         nr = len(values)
         rng = np.random.default_rng()
         idx = rng.integers(0, nr, size=(nsim, nr))
@@ -435,9 +433,7 @@ class single_mean:
             bw = spread / 20 if spread > 0 else None
 
             hist = (
-                geom_histogram(binwidth=bw, fill=FILL)
-                if bw
-                else geom_histogram(bins=20, fill=FILL)
+                geom_histogram(binwidth=bw, fill=FILL) if bw else geom_histogram(bins=20, fill=FILL)
             )
             p = (
                 ggplot(data, aes(x=self.var))

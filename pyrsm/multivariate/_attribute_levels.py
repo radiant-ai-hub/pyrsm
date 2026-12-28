@@ -30,9 +30,7 @@ def level_text(df: pl.DataFrame, name: str) -> pl.Expr:
     x = (pl.col(name) if dtype.is_numeric() else text).cast(pl.Float64, strict=False)
     whole = x.is_finite() & (x == x.round(0)) & (x.abs() < 2.0**53)
     number = (
-        pl.when(whole)
-        .then(x.cast(pl.Int64, strict=False).cast(pl.Utf8))
-        .otherwise(x.cast(pl.Utf8))
+        pl.when(whole).then(x.cast(pl.Int64, strict=False).cast(pl.Utf8)).otherwise(x.cast(pl.Utf8))
     )
     return pl.coalesce(number, text).alias(name)
 

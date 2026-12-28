@@ -12,13 +12,12 @@ import numpy as np
 import polars as pl
 
 from pyrsm.basics import display_utils as du
+from pyrsm.data_scope import apply_scope, print_dropped, print_scope
 from pyrsm.utils import format_nr
 
 from ._correlation import heterogeneous_corr
 from ._plotting import as_plot_result
-from ._utils import apply_filter, does_vary, get_data, get_vars, is_categorical
-from pyrsm.data_scope import apply_scope, print_dropped, print_scope
-from pyrsm.basics import display_utils as du
+from ._utils import does_vary, get_data, get_vars, is_categorical
 
 __all__ = ["pre_factor", "kmo"]
 
@@ -86,7 +85,9 @@ class pre_factor:
         and the sort.
     """
 
-    def __init__(self, data, vars, hcor: bool = False, data_filter: str = "", sort: str = "", slice: str = "") -> None:
+    def __init__(
+        self, data, vars, hcor: bool = False, data_filter: str = "", sort: str = "", slice: str = ""
+    ) -> None:
         self.name, self.data = get_data(data)
 
         # The data scope, applied before anything is measured: filter, then
@@ -193,9 +194,7 @@ class pre_factor:
                 " ": [f"PC{i + 1}" for i in range(len(ev))],
                 "Eigenvalues": [round(float(x), dec) for x in ev],
                 "Variance %": [round(100 * float(x) / tot, dec) for x in ev],
-                "Cumulative %": [
-                    round(100 * float(x), dec) for x in np.cumsum(ev / tot)
-                ],
+                "Cumulative %": [round(100 * float(x), dec) for x in np.cumsum(ev / tot)],
             }
         )
         print(fit)
@@ -236,9 +235,7 @@ class pre_factor:
         valid = ("scree", "change")
         unknown = [p for p in plots if p not in valid]
         if unknown:
-            raise ValueError(
-                f"Unknown plot type(s) {unknown}. Choose from {list(valid)}."
-            )
+            raise ValueError(f"Unknown plot type(s) {unknown}. Choose from {list(valid)}.")
 
         ev = np.asarray(self.pre_eigen[self.pre_eigen > cutoff], dtype=float)
         out = []

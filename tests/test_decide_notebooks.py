@@ -36,9 +36,7 @@ def test_decide_qmd_code_cells_parse(name):
     blocks = _CODE_BLOCK.findall(text)
     assert blocks, f"{name}: no python code cells found"
     for block in blocks:
-        lines = [
-            ln for ln in block.splitlines() if not ln.lstrip().startswith(("%", "!"))
-        ]
+        lines = [ln for ln in block.splitlines() if not ln.lstrip().startswith(("%", "!"))]
         src = "\n".join(lines)
         ast.parse(src)
 

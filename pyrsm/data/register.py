@@ -39,7 +39,7 @@ def _as_polars(data: Any):
 def _check_name(name: Any) -> str:
     if not isinstance(name, str) or not name.strip():
         raise TypeError(
-            'rsm.register needs the dataset name as its second argument, e.g. '
+            "rsm.register needs the dataset name as its second argument, e.g. "
             'rsm.register(sales_clean, "sales_clean").'
         )
     name = name.strip()

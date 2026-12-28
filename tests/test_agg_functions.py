@@ -22,12 +22,40 @@ from pyrsm.eda.pivot import pivot
 # The exact set R's radiant.data offers, from
 # ``options(radiant.functions = ...)`` in inst/app/global.R.
 RADIANT_DATA_FUNCTIONS = [
-    "n_obs", "n_missing", "n_distinct",
-    "mean", "median", "modal", "min", "max",
-    "sum", "var", "sd", "se", "me", "cv",
-    "prop", "varprop", "sdprop", "seprop", "meprop", "varpop", "sdpop",
-    "p01", "p025", "p05", "p10", "p25", "p75", "p90", "p95", "p975", "p99",
-    "skew", "kurtosi", "IQR",
+    "n_obs",
+    "n_missing",
+    "n_distinct",
+    "mean",
+    "median",
+    "modal",
+    "min",
+    "max",
+    "sum",
+    "var",
+    "sd",
+    "se",
+    "me",
+    "cv",
+    "prop",
+    "varprop",
+    "sdprop",
+    "seprop",
+    "meprop",
+    "varpop",
+    "sdpop",
+    "p01",
+    "p025",
+    "p05",
+    "p10",
+    "p25",
+    "p75",
+    "p90",
+    "p95",
+    "p975",
+    "p99",
+    "skew",
+    "kurtosi",
+    "IQR",
 ]
 
 
@@ -124,16 +152,12 @@ def test_prop_is_share_of_the_maximum_value():
 def test_prop_family_matches_radiant_formulas():
     df = pl.DataFrame({"x": [1.0, 1.0, 1.0, 0.0]})
     p, n = 0.75, 4
-    got = explore(
-        df, cols=["x"], agg=["prop", "varprop", "sdprop", "seprop", "meprop"]
-    )
+    got = explore(df, cols=["x"], agg=["prop", "varprop", "sdprop", "seprop", "meprop"])
     assert got["varprop"][0] == pytest.approx(p * (1 - p))
     assert got["sdprop"][0] == pytest.approx(math.sqrt(p * (1 - p)))
     assert got["seprop"][0] == pytest.approx(math.sqrt(p * (1 - p) / n))
     # meprop = seprop * qnorm(0.975)
-    assert got["meprop"][0] == pytest.approx(
-        math.sqrt(p * (1 - p) / n) * 1.959963984540054
-    )
+    assert got["meprop"][0] == pytest.approx(math.sqrt(p * (1 - p) / n) * 1.959963984540054)
 
 
 def test_varpop_is_the_population_variance():

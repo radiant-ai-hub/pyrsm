@@ -92,7 +92,10 @@ def test_frequency_weights_match_r(titanic):
 
 
 def test_sampling_weights_turn_on_robust(titanic):
-    m = _fit(titanic.with_columns((pl.col("w") * 0 + 0.5 + (pl.col("w") > 1) * 0.5).alias("sw")), weights="sw")
+    m = _fit(
+        titanic.with_columns((pl.col("w") * 0 + 0.5 + (pl.col("w") > 1) * 0.5).alias("sw")),
+        weights="sw",
+    )
     assert m.robust
 
 
@@ -114,7 +117,9 @@ def test_standardized_predictions_use_original_inputs(titanic):
     np.testing.assert_allclose(a["prediction"].to_numpy(), b["prediction"].to_numpy(), rtol=1e-8)
 
 
-@pytest.mark.parametrize("plots", ["fit", "scatter", "influence", "or", "corr", "dist", "pdp", "pip"])
+@pytest.mark.parametrize(
+    "plots", ["fit", "scatter", "influence", "or", "corr", "dist", "pdp", "pip"]
+)
 def test_plots_render(titanic, plots, tmp_path):
     m = _fit(titanic, robust=True)
     p = m.plot(plots, nobs=500)
@@ -122,6 +127,12 @@ def test_plots_render(titanic, plots, tmp_path):
 
 
 def test_step_steps_are_the_trace_as_data(titanic):
-    clf = logistic({"titanic": titanic}, rvar="survived", lev="Yes", evar=["pclass", "sex", "age", "fare"], stepwise="backward")
+    clf = logistic(
+        {"titanic": titanic},
+        rvar="survived",
+        lev="Yes",
+        evar=["pclass", "sex", "age", "fare"],
+        stepwise="backward",
+    )
     assert len(clf.step_steps) == clf.step_trace.count("AIC=")
     assert clf.step_steps[0]["columns"] == ["Df", "Deviance", "AIC"]

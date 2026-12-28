@@ -59,8 +59,14 @@ def run(case: str, **kw) -> mds:
     i1, i2, dis = COLS[name]
     df = pl.read_parquet(DATA / f"{name}.parquet")
     return mds(
-        {name: df}, i1, i2, dis, method=r["method"], nr_dim=r["nr_dim"],
-        data_filter=r["data_filter"], **kw,
+        {name: df},
+        i1,
+        i2,
+        dis,
+        method=r["method"],
+        nr_dim=r["nr_dim"],
+        data_filter=r["data_filter"],
+        **kw,
     )
 
 
@@ -127,7 +133,11 @@ def test_coordinates_match_radiant_up_to_the_sign_of_each_dimension(fitted, case
 def _block(lines: list[str], title: str) -> list[str]:
     start = next(i for i, line in enumerate(lines) if line.startswith(title)) + 1
     end = next(
-        (i for i in range(start, len(lines)) if lines[i].endswith("data:") or lines[i].startswith("Coordinates")),
+        (
+            i
+            for i in range(start, len(lines))
+            if lines[i].endswith("data:") or lines[i].startswith("Coordinates")
+        ),
         len(lines),
     )
     return lines[start:end]
@@ -141,7 +151,7 @@ def _r_rows(lines: list[str], labels: list[str]) -> dict[str, list[float]]:
         if not line or line[0] == " ":
             continue  # a header line of column names
         label = next(lab for lab in by_length if line.startswith(lab))
-        rows.setdefault(label, []).extend(float(x) for x in line[len(label):].split())
+        rows.setdefault(label, []).extend(float(x) for x in line[len(label) :].split())
     return rows
 
 
@@ -172,9 +182,13 @@ def test_printed_summary_matches_radiant(fitted, case, capsys):
             np.testing.assert_allclose(
                 got[label], want[label], rtol=1e-4, atol=0.0101, err_msg=f"{title} {label}"
             )
-    stress = lambda lines: next(l for l in lines if l.startswith("Stress:")).split()[1]  # noqa: E731
+    stress = lambda lines: next(s for s in lines if s.startswith("Stress:")).split()[
+        1
+    ]  # noqa: E731
     assert float(stress(py)) == pytest.approx(float(stress(R)), abs=1e-3)
-    obs = lambda lines: re.search(r"Observations: *([\d,]+)", "\n".join(lines)).group(1)  # noqa: E731
+    obs = lambda lines: re.search(r"Observations: *([\d,]+)", "\n".join(lines)).group(
+        1
+    )  # noqa: E731
     assert obs(py).replace(",", "") == obs(R)
 
 
@@ -237,7 +251,9 @@ def test_nonmetric_does_not_use_sklearn_smacof(monkeypatch):
 def test_nonmetric_refuses_a_zero_distance_between_two_objects():
     df = pl.read_parquet(DATA / "city.parquet").with_columns(
         pl.when((pl.col("from") == "Boston") & (pl.col("to") == "NY"))
-        .then(0).otherwise(pl.col("distance")).alias("distance")
+        .then(0)
+        .otherwise(pl.col("distance"))
+        .alias("distance")
     )
     with pytest.raises(ValueError, match="zero or negative distance"):
         mds({"city": df}, "from", "to", "distance", method="non-metric")
@@ -260,7 +276,9 @@ def _fixture(name: str) -> dict:
 def test_vmmin_reproduces_r_bfgs_on_rosenbrock():
     """R's optim(method = "BFGS") is vmmin: same path, counts and result."""
     fr = lambda x: 100 * (x[1] - x[0] ** 2) ** 2 + (1 - x[0]) ** 2  # noqa: E731
-    grr = lambda x: np.array([-400 * x[0] * (x[1] - x[0] ** 2) - 2 * (1 - x[0]), 200 * (x[1] - x[0] ** 2)])  # noqa: E731
+    grr = lambda x: np.array(
+        [-400 * x[0] * (x[1] - x[0] ** 2) - 2 * (1 - x[0]), 200 * (x[1] - x[0] ** 2)]
+    )  # noqa: E731
     r = _fixture("vmmin_rosenbrock")
     for run_ in r["runs"]:
         abstol = run_["abstol"] if run_.get("abstol") is not None else -np.inf
@@ -276,9 +294,14 @@ ISOMDS = sorted(f.stem for f in REF.glob("isomds_*.json"))
 
 
 def test_isomds_fixtures_cover_radiants_setting_and_the_stopping_rules():
-    assert {"isomds_city_radiant", "isomds_city2_radiant", "isomds_city_3d_radiant",
-            "isomds_city2_3d_radiant", "isomds_tpbrands_radiant",
-            "isomds_city2_fromfilter_radiant"} <= set(ISOMDS)
+    assert {
+        "isomds_city_radiant",
+        "isomds_city2_radiant",
+        "isomds_city_3d_radiant",
+        "isomds_city2_3d_radiant",
+        "isomds_tpbrands_radiant",
+        "isomds_city2_fromfilter_radiant",
+    } <= set(ISOMDS)
     caps = {_fixture(name)["maxit"] for name in ISOMDS}
     assert {1, 5, 50, 200} <= caps
 
@@ -330,7 +353,7 @@ def test_stress_gradient_matches_finite_differences(case):
     x = x + np.random.default_rng(1).normal(scale=0.01 * np.abs(x).max(), size=x.size)
     g = obj.gradient(x)
     h = 1e-6 * np.abs(x).max()
-    num = np.array([
-        (obj.stress(x + h * e) - obj.stress(x - h * e)) / (2 * h) for e in np.eye(x.size)
-    ])
+    num = np.array(
+        [(obj.stress(x + h * e) - obj.stress(x - h * e)) / (2 * h) for e in np.eye(x.size)]
+    )
     np.testing.assert_allclose(g, num, rtol=1e-4, atol=1e-6 * np.abs(num).max())

@@ -139,6 +139,7 @@ def tree_to_mermaid(
             v = np.asarray(t.value[node][0], dtype=float)
             share = v[pos] / v.sum() if v.sum() > 0 else float("nan")
             return _format_nr(share, dec, perc=True)
+
     else:
         pre = "<b>b:</b> "
 
@@ -197,7 +198,9 @@ def tree_to_mermaid(
             child_var = None
             if not is_leaf and not cut_off:
                 child_var = split_of(child, al)[0]
-            lines.append(f"{nid(node)}[{var}] --- |{_short(lab)}|{node_lab(child, level + 1, child_var)}")
+            lines.append(
+                f"{nid(node)}[{var}] --- |{_short(lab)}|{node_lab(child, level + 1, child_var)}"
+            )
             if is_leaf:
                 leafs.append(nid(child))
             elif cut_off:

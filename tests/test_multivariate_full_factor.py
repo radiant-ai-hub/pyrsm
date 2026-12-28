@@ -49,7 +49,9 @@ def test_full_factor_rotations_parity(mv_data, mv_ref, rot):
     assert err < 1e-4
 
 
-@pytest.mark.parametrize("case,dataset", [("shopping_ml2", "shopping"), ("toothpaste_ml2", "toothpaste")])
+@pytest.mark.parametrize(
+    "case,dataset", [("shopping_ml2", "shopping"), ("toothpaste_ml2", "toothpaste")]
+)
 def test_full_factor_ml_parity(mv_data, mv_ref, case, dataset):
     ref = mv_ref(f"full_factor_{case}")
     ff = full_factor({dataset: mv_data(dataset)}, "v1:v6", nr_fact=2, method="ML")
@@ -161,7 +163,10 @@ def test_full_factor_invalid_method_and_rotation(mv_data):
     with pytest.raises(ValueError, match="rotation"):
         full_factor({"shopping": df}, "v1:v6", nr_fact=2, rotation="typo")
     # aliases are accepted
-    assert full_factor({"shopping": df}, "v1:v6", nr_fact=2, method="maximum likelihood").method == "ML"
+    assert (
+        full_factor({"shopping": df}, "v1:v6", nr_fact=2, method="maximum likelihood").method
+        == "ML"
+    )
 
 
 def test_full_factor_resp_attr_limits_cover_loadings(mv_data):
@@ -227,7 +232,13 @@ def test_full_factor_new_rotations_summary_and_plot(mv_data, capsys, rot):
 
 
 def test_respondent_scale():
-    tp = pl.read_parquet(Path(__file__).resolve().parents[1] / "examples" / "data" / "multivariate" / "toothpaste.parquet")
+    tp = pl.read_parquet(
+        Path(__file__).resolve().parents[1]
+        / "examples"
+        / "data"
+        / "multivariate"
+        / "toothpaste.parquet"
+    )
     ff = full_factor({"tp": tp}, vars=["v1", "v2", "v3", "v4", "v5", "v6"], nr_fact=2)
     p = ff.plot(plots=["resp", "attr"])
     # default: the scores are shrunk to the range of the loadings

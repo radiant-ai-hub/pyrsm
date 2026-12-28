@@ -39,9 +39,7 @@ class TestSampleSize:
 
     def test_population_correction(self):
         ss_no_corr = sample_size("mean", err_mean=2, sd_mean=10, pop_correction=False)
-        ss_corr = sample_size(
-            "mean", err_mean=2, sd_mean=10, pop_correction=True, pop_size=500
-        )
+        ss_corr = sample_size("mean", err_mean=2, sd_mean=10, pop_correction=True, pop_size=500)
         # With population correction, n should be smaller
         assert ss_corr.n < ss_no_corr.n
 
@@ -71,9 +69,7 @@ class TestSampleSize:
         assert "Standard deviation   : 60.95\n" in text
 
     def test_summary_pop_correction_runs(self):
-        ss = sample_size(
-            "mean", err_mean=2, sd_mean=10, pop_correction=True, pop_size=1000
-        )
+        ss = sample_size("mean", err_mean=2, sd_mean=10, pop_correction=True, pop_size=1000)
         ss.summary()
 
 
@@ -191,9 +187,7 @@ class TestSampleSizeComp:
         assert ssc.error is not None
 
     def test_mean_solve_n(self):
-        ssc = sample_size_comp(
-            "mean", delta=5, sd=10, conf=0.95, power=0.8, alt_hyp="two-sided"
-        )
+        ssc = sample_size_comp("mean", delta=5, sd=10, conf=0.95, power=0.8, alt_hyp="two-sided")
         assert ssc.n1 is not None
         assert math.ceil(ssc.n1) > 0
 
@@ -218,16 +212,12 @@ class TestSampleSizeComp:
         assert ssc.sd > 0
 
     def test_mean_solve_power(self):
-        ssc = sample_size_comp(
-            "mean", n1=64, n2=64, delta=5, sd=10, conf=0.95, alt_hyp="two-sided"
-        )
+        ssc = sample_size_comp("mean", n1=64, n2=64, delta=5, sd=10, conf=0.95, alt_hyp="two-sided")
         assert ssc.power is not None
         assert 0 < ssc.power < 1
 
     def test_mean_solve_conf(self):
-        ssc = sample_size_comp(
-            "mean", n1=64, n2=64, delta=5, sd=10, power=0.8, alt_hyp="two-sided"
-        )
+        ssc = sample_size_comp("mean", n1=64, n2=64, delta=5, sd=10, power=0.8, alt_hyp="two-sided")
         assert ssc.conf is not None
         assert 0 < ssc.conf < 1
 
@@ -266,9 +256,7 @@ class TestSampleSizeComp:
     def test_mean_one_sided_less_is_the_same_test(self):
         """Delta is the size of the difference, so 'less' sizes like 'greater'
         (R returns an error for 'less')."""
-        less = sample_size_comp(
-            "mean", delta=2, sd=10, conf=0.95, power=0.8, alt_hyp="less"
-        )
+        less = sample_size_comp("mean", delta=2, sd=10, conf=0.95, power=0.8, alt_hyp="less")
         assert math.ceil(less.n1) == 310
 
     def test_mean_large_n_has_no_nan(self):
@@ -303,9 +291,7 @@ class TestSampleSizeComp:
 
     def test_proportion_solve_p_two_sided_gives_both(self):
         """R: p1 = 0.2184 or 0.0925 for p2 = 0.15 and n1 = n2 = 500."""
-        ssc = sample_size_comp(
-            "proportion", n1=500, n2=500, p2=0.15, conf=0.95, power=0.8
-        )
+        ssc = sample_size_comp("proportion", n1=500, n2=500, p2=0.15, conf=0.95, power=0.8)
         assert ssc.p1 == pytest.approx([0.2184, 0.0925], abs=2e-4)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -330,9 +316,7 @@ class TestSampleSizeComp:
     def test_ratio_is_n1_over_n2(self, type_):
         """ratio=3: group 1 is three times group 2 and power is as requested
         (checked with R's pwr.t2n.test / pwr.2p2n.test)."""
-        kwargs = (
-            dict(delta=2, sd=10) if type_ == "mean" else dict(p1=0.1, p2=0.15)
-        )
+        kwargs = dict(delta=2, sd=10) if type_ == "mean" else dict(p1=0.1, p2=0.15)
         ssc = sample_size_comp(type_, conf=0.95, power=0.8, ratio=3, **kwargs)
         assert ssc.n1 == pytest.approx(3 * ssc.n2)
         assert (math.ceil(ssc.n1), math.ceil(ssc.n2)) == (
@@ -440,9 +424,7 @@ class TestRandomizer:
             block_data = r.data.filter(pl.col("Gender") == gender)
             counts = block_data[".conditions"].value_counts()
             test_count = counts.filter(pl.col(".conditions") == "test")["count"][0]
-            control_count = counts.filter(pl.col(".conditions") == "control")["count"][
-                0
-            ]
+            control_count = counts.filter(pl.col(".conditions") == "control")["count"][0]
             assert test_count == 25
             assert control_count == 25
 
@@ -567,8 +549,10 @@ class TestDoe:
         "food": ["popcorn", "gourmet", "none"],
     }
     _four = {
-        "a": ["a1", "a2"], "b": ["b1", "b2", "b3"],
-        "c": ["c1", "c2"], "e": ["e1", "e2", "e3"],
+        "a": ["a1", "a2"],
+        "b": ["b1", "b2", "b3"],
+        "c": ["c1", "c2"],
+        "e": ["e1", "e2", "e3"],
     }
 
     @staticmethod
@@ -580,16 +564,30 @@ class TestDoe:
     def test_estimable_matches_r_lm(self):
         d = self._with_part(self._theater, [2, 6, 9, 10, 13, 15, 17])
         assert d.estimable() == [
-            "price|13", "price|16", "sight|not_staggered", "food|gourmet",
-            "food|none", "price|13:sight|not_staggered",
+            "price|13",
+            "price|16",
+            "sight|not_staggered",
+            "food|gourmet",
+            "food|none",
+            "price|13:sight|not_staggered",
         ]
 
     def test_estimable_matches_r_lm_four_factors(self):
         rows = [2, 3, 4, 7, 11, 15, 17, 20, 24, 27, 28, 31, 36]
         d = self._with_part(self._four, rows)
         assert d.estimable() == [
-            "a|a2", "b|b2", "b|b3", "c|c2", "e|e2", "e|e3", "a|a2:b|b2",
-            "a|a2:b|b3", "a|a2:c|c2", "b|b2:c|c2", "b|b3:c|c2", "a|a2:e|e2",
+            "a|a2",
+            "b|b2",
+            "b|b3",
+            "c|c2",
+            "e|e2",
+            "e|e3",
+            "a|a2:b|b2",
+            "a|a2:b|b3",
+            "a|a2:c|c2",
+            "b|b2:c|c2",
+            "b|b3:c|c2",
+            "a|a2:e|e2",
         ]
 
     def test_estimable_full_design_is_saturated(self):
@@ -603,7 +601,12 @@ class TestDoe:
         tbl = d.estimable_table()
         assert tbl.columns == ["Term", "Type", "Coefficients", "Estimable", "Status"]
         assert tbl["Term"].to_list() == [
-            "price", "sight", "food", "price:sight", "price:food", "sight:food",
+            "price",
+            "sight",
+            "food",
+            "price:sight",
+            "price:food",
+            "sight:food",
             "price:sight:food",
         ]
         assert tbl["Coefficients"].to_list() == [2, 1, 2, 2, 4, 2, 4]
@@ -620,10 +623,7 @@ class TestDoe:
     def test_no_seed_explores_alternative_designs(self):
         # 12 of 18 trials: many equally good designs; without a seed repeated
         # runs should not all pick the same trials (a fixed fallback seed did).
-        picks = {
-            tuple(doe(self._theater, trials=12).part["trial"].to_list())
-            for _ in range(8)
-        }
+        picks = {tuple(doe(self._theater, trials=12).part["trial"].to_list()) for _ in range(8)}
         assert len(picks) > 1
         same = {
             tuple(doe(self._theater, trials=12, seed=1234).part["trial"].to_list())

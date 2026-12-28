@@ -4,10 +4,10 @@ import numpy as np
 import polars as pl
 
 import pyrsm.basics.display_utils as du
-from pyrsm.plot_utils import compose_plots
-from pyrsm.utils import check_dataframe, ifelse
 from pyrsm.data_scope import apply_scope, scope_lines
 from pyrsm.plot_style import theme_pyrsm
+from pyrsm.plot_utils import compose_plots
+from pyrsm.utils import check_dataframe, ifelse
 
 
 @lru_cache(maxsize=1)
@@ -117,10 +117,6 @@ class cross_tabs:
         self.var1 = var1
         self.var2 = var2
 
-        # Get unique levels for each variable
-        var1_col = self.data[var1]
-        var2_col = self.data[var2]
-
         # levels in Enum order (text: order of appearance), without levels
         # that do not occur in the rows used (R drops unused levels)
         from pyrsm.basics.compare_means import _group_levels
@@ -177,10 +173,7 @@ class cross_tabs:
         # Extract numeric part for chi-square test (without margins)
         obs_matrix = np.array(
             [
-                [
-                    pivot_df.filter(pl.col(var1) == str(r)).select(str(c)).item()
-                    for c in var2_levels
-                ]
+                [pivot_df.filter(pl.col(var1) == str(r)).select(str(c)).item() for c in var2_levels]
                 for r in var1_levels
             ]
         )
@@ -304,7 +297,9 @@ class cross_tabs:
             # Radiant's formatted report (pyrsm.report), as its Summary tab shows it
             from pyrsm.basics.report import cross_tabs_report
 
-            return du.show_report(self, cross_tabs_report(self, output=output, dec=dec), output=output, dec=dec)
+            return du.show_report(
+                self, cross_tabs_report(self, output=output, dec=dec), output=output, dec=dec
+            )
         output = ifelse(isinstance(output, str), [output], output)
         self._summary_header()
 
@@ -482,9 +477,7 @@ Chi-squared: {round(self.chisq_test[0], dec + 1)} df({int(self.chisq_test[2])}),
             """Create stacked bar chart (normalized to percentages)."""
             long_df = _reshape_to_long(df, value_name)
             # Normalize within each var2 group
-            totals = long_df.group_by(self.var2).agg(
-                pl.col(value_name).sum().alias("total")
-            )
+            totals = long_df.group_by(self.var2).agg(pl.col(value_name).sum().alias("total"))
             long_df = long_df.join(totals, on=self.var2)
             long_df = long_df.with_columns(
                 (pl.col(value_name) / pl.col("total") * 100).alias("pct")
@@ -511,20 +504,14 @@ Chi-squared: {round(self.chisq_test[0], dec + 1)} df({int(self.chisq_test[2])}),
             return p
 
         if "observed" in plots:
-            plot_list.append(
-                _stacked_bar(self.observed, "Observed frequencies", "count")
-            )
+            plot_list.append(_stacked_bar(self.observed, "Observed frequencies", "count"))
 
         if "expected" in plots:
-            plot_list.append(
-                _stacked_bar(self.expected, "Expected frequencies", "expected")
-            )
+            plot_list.append(_stacked_bar(self.expected, "Expected frequencies", "expected"))
 
         if "chisq" in plots:
             plot_list.append(
-                _grouped_bar(
-                    self.chisq, "Contribution to chi-squared statistic", "chisq"
-                )
+                _grouped_bar(self.chisq, "Contribution to chi-squared statistic", "chisq")
             )
 
         if "dev_std" in plots:
@@ -573,4 +560,6 @@ Chi-squared: {round(self.chisq_test[0], dec + 1)} df({int(self.chisq_test[2])}),
                 + theme_pyrsm()
             )
 
-        return compose_plots(plot_list, ncol=1, width_per_col=7, height_per_row=4.5)  # stacked, as radiant.basics
+        return compose_plots(
+            plot_list, ncol=1, width_per_col=7, height_per_row=4.5
+        )  # stacked, as radiant.basics

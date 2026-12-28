@@ -32,9 +32,6 @@ from plotnine import (
     theme,
 )
 from scipy import stats
-
-from pyrsm.plot_smooth import smooth_method
-from pyrsm.plot_style import ALPHA, FILL, LINE, REF, theme_pyrsm
 from scipy.special import expit
 from sklearn import metrics
 from sklearn.model_selection import (
@@ -46,17 +43,17 @@ from sklearn.model_selection import (
 )
 from statsmodels.stats.outliers_influence import variance_inflation_factor
 
-from pyrsm.notebook import load_state, save_state
-from pyrsm.stats import weighted_mean, weighted_sd
 from pyrsm.basics.display_utils import format_pval, format_pvals
+from pyrsm.notebook import load_state, save_state
+from pyrsm.plot_smooth import smooth_method
+from pyrsm.plot_style import ALPHA, FILL, LINE, REF, theme_pyrsm
+from pyrsm.stats import weighted_mean, weighted_sd
 from pyrsm.utils import cat_levels, check_dataframe, complete_rows, expand_grid, ifelse
 
 from .perf import auc
 
 
-def to_pandas_with_categories(
-    pred_data: pl.DataFrame, original_data: pl.DataFrame
-) -> pd.DataFrame:
+def to_pandas_with_categories(pred_data: pl.DataFrame, original_data: pl.DataFrame) -> pd.DataFrame:
     """
     Convert polars DataFrame to pandas, preserving categorical levels from original data.
 
@@ -83,9 +80,7 @@ def to_pandas_with_categories(
 
     for col in pred_pd.columns:
         if col in orig_pd.columns and hasattr(orig_pd[col], "cat"):
-            pred_pd[col] = pd.Categorical(
-                pred_pd[col], categories=orig_pd[col].cat.categories
-            )
+            pred_pd[col] = pd.Categorical(pred_pd[col], categories=orig_pd[col].cat.categories)
 
     return pred_pd
 
@@ -125,9 +120,7 @@ def convert_categoricals_to_enum(
     ['Ideal', 'Fair', 'Good']
     """
     if columns is None:
-        columns = [
-            c for c in df.columns if df[c].dtype in (pl.Utf8, pl.String, pl.Categorical)
-        ]
+        columns = [c for c in df.columns if df[c].dtype in (pl.Utf8, pl.String, pl.Categorical)]
 
     enum_types = {}
     converted = df
@@ -143,19 +136,12 @@ def convert_categoricals_to_enum(
                 levels = list(col_data.dtype.categories)
             else:
                 # Use occurrence order (maintain_order=True preserves first-seen order)
-                levels = (
-                    col_data.cast(pl.Utf8)
-                    .unique(maintain_order=True)
-                    .drop_nulls()
-                    .to_list()
-                )
+                levels = col_data.cast(pl.Utf8).unique(maintain_order=True).drop_nulls().to_list()
                 if text_order == "r" and col_data.dtype == pl.String:
                     levels = r_text_order(levels)
             enum_type = pl.Enum(levels)
             enum_types[col] = enum_type
-            converted = converted.with_columns(
-                pl.col(col).cast(pl.Utf8).cast(enum_type).alias(col)
-            )
+            converted = converted.with_columns(pl.col(col).cast(pl.Utf8).cast(enum_type).alias(col))
 
     return converted, enum_types
 
@@ -358,9 +344,7 @@ def apply_enum_types(df: pl.DataFrame, enum_types: dict) -> pl.DataFrame:
                     f"Valid levels are: {sorted(valid_levels)}"
                 )
 
-            result = result.with_columns(
-                pl.col(col).cast(pl.Utf8).cast(enum_type).alias(col)
-            )
+            result = result.with_columns(pl.col(col).cast(pl.Utf8).cast(enum_type).alias(col))
 
     return result
 
@@ -390,9 +374,9 @@ def make_train(
             n_splits=1, test_size=test_size, random_state=random_state
         ).split(training_var, strat_values)
     else:
-        splits = ShuffleSplit(
-            n_splits=1, test_size=test_size, random_state=random_state
-        ).split(training_var)
+        splits = ShuffleSplit(n_splits=1, test_size=test_size, random_state=random_state).split(
+            training_var
+        )
     for train_index, test_index in splits:
         training_var[train_index] = 1
 
@@ -502,7 +486,9 @@ def build_formula(rvar, evar, ivar, columns) -> str:
     lhs = formula_name(rvar, columns)
     rhs = [formula_term(t, columns) for t in (evar or [])]
     terms = [formula_term(t, columns) for t in (ivar or [])]
-    return f"{lhs} ~ {' + '.join(rhs) if rhs else '1'}" + (f" + {' + '.join(terms)}" if terms else "")
+    return f"{lhs} ~ {' + '.join(rhs) if rhs else '1'}" + (
+        f" + {' + '.join(terms)}" if terms else ""
+    )
 
 
 def check_formula(formula, columns) -> str:
@@ -608,11 +594,7 @@ def data_cmd_value(value, dtype) -> pl.Expr:
     for an integer column (``purch = 2.5``) stays a number, as R's
     ``mutate`` keeps it, instead of being truncated to 2.
     """
-    if (
-        dtype.is_integer()
-        and isinstance(value, float)
-        and not float(value).is_integer()
-    ):
+    if dtype.is_integer() and isinstance(value, float) and not float(value).is_integer():
         return pl.lit(value, dtype=pl.Float64)
     return pl.lit(value).cast(dtype)
 
@@ -654,13 +636,7 @@ def convert_binary(data, rvar, lev):
     column = pl.col(rvar)
     if isinstance(lev, str) and (data[rvar].dtype.is_numeric() or data[rvar].dtype == pl.Boolean):
         column = column.cast(pl.String)  # text that is not a value: matches nothing
-    cb = (
-        pl.when(column == lev)
-        .then(1)
-        .when(pl.col(rvar).is_null())
-        .then(None)
-        .otherwise(0)
-    )
+    cb = pl.when(column == lev).then(1).when(pl.col(rvar).is_null()).then(None).otherwise(0)
     return data.with_columns(cb.alias(rvar))
 
 
@@ -723,9 +699,7 @@ def get_dummies(
     if isinstance(df, pd.DataFrame):
         df = pl.from_pandas(df)
 
-    cat_cols = [
-        c for c in df.columns if df[c].dtype in (pl.Utf8, pl.Categorical, pl.Enum)
-    ]
+    cat_cols = [c for c in df.columns if df[c].dtype in (pl.Utf8, pl.Categorical, pl.Enum)]
 
     if not cat_cols:
         return df
@@ -743,9 +717,7 @@ def get_dummies(
                 # Create dummy columns for each category in stored list
                 for cat in categories[col]:
                     col_name = f"{col}_{cat}"
-                    dummy_col = (
-                        (df[col].cast(pl.Utf8) == cat).cast(pl.UInt8).alias(col_name)
-                    )
+                    dummy_col = (df[col].cast(pl.Utf8) == cat).cast(pl.UInt8).alias(col_name)
                     result = result.with_columns(dummy_col)
             else:
                 # Column not in categories - use Enum or occurrence order
@@ -753,19 +725,11 @@ def get_dummies(
                 if isinstance(col_dtype, pl.Enum):
                     cats = list(col_dtype.categories)
                 else:
-                    cats = (
-                        df[col]
-                        .cast(pl.Utf8)
-                        .unique(maintain_order=True)
-                        .drop_nulls()
-                        .to_list()
-                    )
+                    cats = df[col].cast(pl.Utf8).unique(maintain_order=True).drop_nulls().to_list()
                 cats_to_use = cats[1:] if drop_first else cats
                 for cat in cats_to_use:
                     col_name = f"{col}_{cat}"
-                    dummy_col = (
-                        (df[col].cast(pl.Utf8) == cat).cast(pl.UInt8).alias(col_name)
-                    )
+                    dummy_col = (df[col].cast(pl.Utf8) == cat).cast(pl.UInt8).alias(col_name)
                     result = result.with_columns(dummy_col)
         return result
 
@@ -775,9 +739,7 @@ def get_dummies(
         if isinstance(col_dtype, pl.Enum):
             cats = list(col_dtype.categories)
         else:
-            cats = (
-                df[col].cast(pl.Utf8).unique(maintain_order=True).drop_nulls().to_list()
-            )
+            cats = df[col].cast(pl.Utf8).unique(maintain_order=True).drop_nulls().to_list()
         cats_to_use = cats[1:] if drop_first else cats
         for cat in cats_to_use:
             col_name = f"{col}_{cat}"
@@ -812,9 +774,7 @@ def conditional_get_dummies(
     if isinstance(df, pd.DataFrame):
         df = pl.from_pandas(df)
 
-    cat_cols = [
-        c for c in df.columns if df[c].dtype in (pl.Utf8, pl.Categorical, pl.Enum)
-    ]
+    cat_cols = [c for c in df.columns if df[c].dtype in (pl.Utf8, pl.Categorical, pl.Enum)]
 
     if not cat_cols:
         return df
@@ -841,9 +801,7 @@ def conditional_get_dummies(
             df.select(binary_cols),
             drop_first=True,
             drop_nonvarying=drop_nonvarying,
-            categories={
-                k: v for k, v in (categories or {}).items() if k in binary_cols
-            },
+            categories={k: v for k, v in (categories or {}).items() if k in binary_cols},
         )
         result = (
             pl.concat([result, binary_result], how="horizontal")
@@ -857,9 +815,7 @@ def conditional_get_dummies(
             df.select(nonbinary_cols),
             drop_first=False,
             drop_nonvarying=drop_nonvarying,
-            categories={
-                k: v for k, v in (categories or {}).items() if k in nonbinary_cols
-            },
+            categories={k: v for k, v in (categories or {}).items() if k in nonbinary_cols},
         )
         result = (
             pl.concat([result, nonbinary_result], how="horizontal")
@@ -1002,9 +958,7 @@ def or_ci(fitted, alpha=0.05, intercept=False, importance=False, data=None, dec=
 
     if importance:
         df["dummy"] = df["index"].str.contains("[T", regex=False)
-        df["importance"] = (
-            pd.DataFrame().assign(OR=df["OR"], ORinv=1 / df["OR"]).max(axis=1)
-        )
+        df["importance"] = pd.DataFrame().assign(OR=df["OR"], ORinv=1 / df["OR"]).max(axis=1)
 
     if isinstance(data, pd.DataFrame):
         # using a fake response variable variable
@@ -1084,9 +1038,7 @@ def or_plot(fitted, alpha=0.05, intercept=False, incl=None, excl=None, figsize=N
     df["index"] = df["index"].str.replace("[T.", "[")
 
     # Create ordered categorical for y-axis (maintain row order)
-    df["index"] = pd.Categorical(
-        df["index"], categories=df["index"].tolist(), ordered=True
-    )
+    df["index"] = pd.Categorical(df["index"], categories=df["index"].tolist(), ordered=True)
 
     return (
         ggplot(df, aes(x="OR", y="index"))
@@ -1132,9 +1084,7 @@ def vif(fitted, dec=3):
     exog_names = [model.exog_names[i] for i in keep]
     exog_all = model.exog[:, keep]
 
-    is_categorical = {
-        item.split("[T.")[0]: ("[T." in item) for item in exog_names
-    }
+    is_categorical = {item.split("[T.")[0]: ("[T." in item) for item in exog_names}
     if sum(is_categorical.values()) > 0:
         evar = list(is_categorical.keys())[1:]
         exog = exog_all[:, 1:]
@@ -1156,9 +1106,7 @@ def vif(fitted, dec=3):
             vif.append(Vcorr * Ocorr / Xcorr)
         df = pd.DataFrame(evar, columns=["index"])
     else:
-        vif = [
-            variance_inflation_factor(exog_all, i) for i in range(exog_all.shape[1])
-        ]
+        vif = [variance_inflation_factor(exog_all, i) for i in range(exog_all.shape[1])]
         df = pd.DataFrame(exog_names, columns=["index"])
 
     df["vif"] = vif
@@ -1334,9 +1282,7 @@ def ols_interval(fitted, df, conf=0.95, interval="confidence"):
     Pandas DataFrame with the prediction and the lower and upper bounds
     """
     if conf < 0 or conf > 1:
-        raise ValueError(
-            "Confidence level (conf) must be a numeric value between 0 and 1"
-        )
+        raise ValueError("Confidence level (conf) must be a numeric value between 0 and 1")
     low, high = (1.0 - conf) / 2.0, 1.0 - (1.0 - conf) / 2.0
     frame = fitted.get_prediction(df).summary_frame(alpha=1 - conf)
     side = "obs" if interval == "prediction" else "mean"
@@ -1396,9 +1342,7 @@ def predict_ci(fitted, df, conf=0.95, alpha=None):
     """
 
     if conf < 0 or conf > 1:
-        raise ValueError(
-            "Confidence level (conf) must be a numeric value between 0 and 1"
-        )
+        raise ValueError("Confidence level (conf) must be a numeric value between 0 and 1")
 
     if alpha is not None:
         raise ValueError(
@@ -1471,9 +1415,7 @@ def model_fit(fitted, dec: int = 3, prn: bool = True) -> str | pd.DataFrame:
     """
     glm = isinstance(fitted, sm.genmod.generalized_linear_model.GLMResultsWrapper)
     if hasattr(fitted, "df_resid") and not glm:  # a GLM's nobs is glm_nobs
-        weighted_nobs = (
-            fitted.df_resid + fitted.df_model + int(hasattr(fitted.params, "Intercept"))
-        )
+        weighted_nobs = fitted.df_resid + fitted.df_model + int(hasattr(fitted.params, "Intercept"))
         if weighted_nobs > fitted.nobs:
             fitted.nobs = weighted_nobs
     mfit_dct, model_type = get_mfit(fitted)
@@ -1565,9 +1507,7 @@ def coef_plot(
     df["index"] = df["index"].str.replace("[T.", "[")
 
     # Create ordered categorical for y-axis (maintain row order)
-    df["index"] = pd.Categorical(
-        df["index"], categories=df["index"].tolist(), ordered=True
-    )
+    df["index"] = pd.Categorical(df["index"], categories=df["index"].tolist(), ordered=True)
 
     return (
         ggplot(df, aes(x="coefficient", y="index"))
@@ -1660,9 +1600,7 @@ def evalreg(df, rvar: str, pred: str, dec: int = 3):
             }
         )
 
-    result = pl.concat(
-        [calculate_metrics(key, val, p) for key, val in dct.items() for p in pred]
-    )
+    result = pl.concat([calculate_metrics(key, val, p) for key, val in dct.items() for p in pred])
     # Round numeric columns
     numeric_cols = [c for c in result.columns if result[c].dtype == pl.Float64]
     return result.with_columns([pl.col(c).round(dec) for c in numeric_cols])
@@ -1701,7 +1639,9 @@ def drop_missing_rows(pred_data: pl.DataFrame, evar: list[str]):
     return pred_data.filter(pl.Series(keep)), keep
 
 
-def on_prediction_rows(pred: pl.DataFrame, full: pl.DataFrame, keep: np.ndarray | None) -> pl.DataFrame:
+def on_prediction_rows(
+    pred: pl.DataFrame, full: pl.DataFrame, keep: np.ndarray | None
+) -> pl.DataFrame:
     """Predictions for the complete rows (``pred``) on every row of ``full``:
     its columns as they were and the prediction columns empty on the rows that
     were left out (``predict(..., drop_missing=False)``)."""
@@ -2173,9 +2113,7 @@ def sim_prediction(
     schema = {}
     for c in data.columns:
         dtype = data[c].dtype
-        if dtype.is_integer() and not all(
-            v is None or float(v).is_integer() for v in dct[c]
-        ):
+        if dtype.is_integer() and not all(v is None or float(v).is_integer() for v in dct[c]):
             dtype = pl.Float64
         schema[c] = dtype
 
@@ -2413,9 +2351,7 @@ def cross_validation(
         raise ValueError("mlobj must be a pyrsm object with data_onehot")
 
     if mlobj.mod_type == "classification":
-        kfolds = StratifiedKFold(
-            n_splits=n_splits, shuffle=True, random_state=random_state
-        )
+        kfolds = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=random_state)
         if scoring is None:
             scoring = {"AUC": "roc_auc", "accuracy": "accuracy"}
     elif mlobj.mod_type == "regression":
@@ -2442,7 +2378,11 @@ def cross_validation(
         else:
             X = mlobj.data_onehot
             X = X.to_pandas() if hasattr(X, "to_pandas") else X
-            y = mlobj.data.get_column(rvar).to_pandas() if hasattr(mlobj.data, "get_column") else mlobj.data[rvar]
+            y = (
+                mlobj.data.get_column(rvar).to_pandas()
+                if hasattr(mlobj.data, "get_column")
+                else mlobj.data[rvar]
+            )
             estimator = mlobj.fitted
         cv = GridSearchCV(
             estimator,
@@ -2534,7 +2474,9 @@ def _r_formula_lines(formula: str, width: int = 60) -> str:
     return "\n".join(lines)
 
 
-def _step_block(label: str, aic: float, formula: str, columns: list[str], table: list | None) -> str:
+def _step_block(
+    label: str, aic: float, formula: str, columns: list[str], table: list | None
+) -> str:
     """One step of R's ``step()`` trace: header, formula and the AIC table.
 
     ``table`` rows are ``(label, *values, aic)`` with values for ``columns``;
@@ -2558,8 +2500,7 @@ def _step_block(label: str, aic: float, formula: str, columns: list[str], table:
     out = [" " * lw + "".join(" " + h.rjust(w) for (h, _), w in zip(cols, widths))]
     for i, lab in enumerate(labels):
         out.append(
-            lab.ljust(lw)
-            + "".join(" " + vals[i].rjust(w) for (_, vals), w in zip(cols, widths))
+            lab.ljust(lw) + "".join(" " + vals[i].rjust(w) for (_, vals), w in zip(cols, widths))
         )
     return f"{header}\n{_r_formula_lines(formula)}\n\n" + "\n".join(out)
 
@@ -2577,7 +2518,10 @@ def _step_record(label: str, aic: float, formula: str, columns: list[str], table
         "formula": formula,
         "columns": names,
         "rows": [
-            {"term": row[0], **{n: (None if v is None else float(v)) for n, v in zip(names, row[1:])}}
+            {
+                "term": row[0],
+                **{n: (None if v is None else float(v)) for n, v in zip(names, row[1:])},
+            }
             for row in table
         ],
     }
@@ -2680,7 +2624,9 @@ def step_select(
             # model order, without printing a table.
             zero = [r for r in table[1:] if r[1] is not None and round(r[1]) == 0]
             if zero:
-                trace.append(_step_block(label, fit_aic, r_label(formula_for(current)), columns, None))
+                trace.append(
+                    _step_block(label, fit_aic, r_label(formula_for(current)), columns, None)
+                )
                 label = "Step"
                 removed.append(zero[-1][0][2:])
                 current = zero[-1][-1]

@@ -80,9 +80,7 @@ def test_input_checks(kwargs, message):
 
 
 def test_summary_reports_simulated_and_clt_values(capsys):
-    clt("Uniform", n=12, m=50, unif_min=0, unif_max=1, seed=5).summary(
-        stat="mean"
-    )
+    clt("Uniform", n=12, m=50, unif_min=0, unif_max=1, seed=5).summary(stat="mean")
     out = capsys.readouterr().out
     assert "Distribution: Uniform" in out
     assert "Sample means:" in out

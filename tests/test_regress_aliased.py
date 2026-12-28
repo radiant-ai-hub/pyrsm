@@ -73,7 +73,9 @@ def test_regress_drops_in_r_column_order(dia):
 
 def test_regress_aliased_interactions(dia):
     r = rsm.model.regress(
-        {"d": dia}, rvar="price", evar=["carat", "carat2", "clarity"],
+        {"d": dia},
+        rvar="price",
+        evar=["carat", "carat2", "clarity"],
         ivar=["carat:clarity", "carat2:clarity"],
     )
     assert r.aliased[0] == "carat2" and len(r.aliased) == 8
@@ -85,9 +87,15 @@ def test_regress_aliased_interactions(dia):
 def test_regress_prediction_interval_uses_t_like_predict_lm(dia):
     r = rsm.model.regress({"d": dia}, rvar="price", evar=EVAR)
     p = r.predict(dia.head(3), ci=True)
-    assert p["prediction"].to_list() == pytest.approx([411.02326455, -367.83320005, -63.68131664], rel=1e-8)
-    assert p["2.50%"].to_list() == pytest.approx([288.0475521, -480.2784902, -176.8319194], rel=1e-8)
-    assert p["97.50%"].to_list() == pytest.approx([533.99897700, -255.38790991, 49.46928612], rel=1e-8)
+    assert p["prediction"].to_list() == pytest.approx(
+        [411.02326455, -367.83320005, -63.68131664], rel=1e-8
+    )
+    assert p["2.50%"].to_list() == pytest.approx(
+        [288.0475521, -480.2784902, -176.8319194], rel=1e-8
+    )
+    assert p["97.50%"].to_list() == pytest.approx(
+        [533.99897700, -255.38790991, 49.46928612], rel=1e-8
+    )
 
 
 def test_regress_stepwise_drops_zero_df_terms_first(dia):
@@ -115,7 +123,9 @@ def test_regress_f_test_compares_fits_like_anova(dia, capsys):
 
 
 def test_logistic_drops_aliased_columns_like_glm(dia):
-    m = rsm.model.logistic({"d": dia}, rvar="high", lev="yes", evar=["carat", "depth", "carat2", "cc", "color"])
+    m = rsm.model.logistic(
+        {"d": dia}, rvar="high", lev="yes", evar=["carat", "depth", "carat2", "cc", "color"]
+    )
     assert m.aliased == ["carat2", "cc"]
     assert _coef(m, "carat") == pytest.approx((18.7829805792, 0.99467593481), rel=1e-6)
     assert _coef(m, "depth") == pytest.approx((-0.1041568929, 0.06436802752), rel=1e-6)
@@ -134,7 +144,9 @@ def test_logistic_robust_hc1_like_sandwich(dia):
 
 
 def test_logistic_summary_notes_like_radiant(dia, capsys):
-    m = rsm.model.logistic({"d": dia}, rvar="high", lev="yes", evar=["carat", "depth", "carat2", "cc", "color"])
+    m = rsm.model.logistic(
+        {"d": dia}, rvar="high", lev="yes", evar=["carat", "depth", "carat2", "cc", "color"]
+    )
     m.summary(vif=True, ci=True, odds=True, plain=True)
     out = capsys.readouterr().out
     assert "dropped from the estimation: carat2, cc" in out

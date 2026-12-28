@@ -31,18 +31,46 @@ CONSTRUCTOR_PARAMS = {
     regress: {"data", "rvar", "evar", "ivar", "formula"},
     logistic: {"data", "rvar", "lev", "evar", "ivar", "formula", "weights"},
     rforest: {
-        "data", "rvar", "lev", "evar", "n_estimators", "max_features",
-        "min_samples_leaf", "max_samples", "oob_score", "random_state", "mod_type",
+        "data",
+        "rvar",
+        "lev",
+        "evar",
+        "n_estimators",
+        "max_features",
+        "min_samples_leaf",
+        "max_samples",
+        "oob_score",
+        "random_state",
+        "mod_type",
     },
     mlp: {
-        "data", "rvar", "lev", "evar", "hidden_layer_sizes", "alpha", "activation",
-        "solver", "batch_size", "learning_rate_init", "max_iter", "random_state",
+        "data",
+        "rvar",
+        "lev",
+        "evar",
+        "hidden_layer_sizes",
+        "alpha",
+        "activation",
+        "solver",
+        "batch_size",
+        "learning_rate_init",
+        "max_iter",
+        "random_state",
         "mod_type",
     },
     xgboost: {
-        "data", "rvar", "lev", "evar", "n_estimators", "max_depth",
-        "min_child_weight", "learning_rate", "subsample", "colsample_bytree",
-        "random_state", "mod_type",
+        "data",
+        "rvar",
+        "lev",
+        "evar",
+        "n_estimators",
+        "max_depth",
+        "min_child_weight",
+        "learning_rate",
+        "subsample",
+        "colsample_bytree",
+        "random_state",
+        "mod_type",
     },
 }
 
@@ -55,32 +83,112 @@ PREDICT_PARAMS = {
 }
 
 PLOT_PARAMS = {
-    regress: {"plots", "data", "incl", "excl", "incl_int", "nobs", "fix", "hline",
-              "ice", "ice_nobs", "nnv", "minq", "maxq", "figsize", "ret"},
-    logistic: {"plots", "data", "incl", "excl", "incl_int", "nobs", "fix", "hline",
-               "ice", "ice_nobs", "nnv", "minq", "maxq", "ret"},
-    rforest: {"plots", "data", "incl", "excl", "incl_int", "nobs", "fix", "hline",
-              "ice", "ice_nobs", "nnv", "minq", "maxq", "figsize", "ret"},
-    mlp: {"plots", "data", "incl", "excl", "incl_int", "nobs", "fix", "hline",
-          "ice", "ice_nobs", "nnv", "minq", "maxq", "figsize", "ret"},
-    xgboost: {"plots", "data", "incl", "excl", "incl_int", "nobs", "fix", "hline",
-              "ice", "ice_nobs", "nnv", "minq", "maxq", "figsize", "ret"},
+    regress: {
+        "plots",
+        "data",
+        "incl",
+        "excl",
+        "incl_int",
+        "nobs",
+        "fix",
+        "hline",
+        "ice",
+        "ice_nobs",
+        "nnv",
+        "minq",
+        "maxq",
+        "figsize",
+        "ret",
+    },
+    logistic: {
+        "plots",
+        "data",
+        "incl",
+        "excl",
+        "incl_int",
+        "nobs",
+        "fix",
+        "hline",
+        "ice",
+        "ice_nobs",
+        "nnv",
+        "minq",
+        "maxq",
+        "ret",
+    },
+    rforest: {
+        "plots",
+        "data",
+        "incl",
+        "excl",
+        "incl_int",
+        "nobs",
+        "fix",
+        "hline",
+        "ice",
+        "ice_nobs",
+        "nnv",
+        "minq",
+        "maxq",
+        "figsize",
+        "ret",
+    },
+    mlp: {
+        "plots",
+        "data",
+        "incl",
+        "excl",
+        "incl_int",
+        "nobs",
+        "fix",
+        "hline",
+        "ice",
+        "ice_nobs",
+        "nnv",
+        "minq",
+        "maxq",
+        "figsize",
+        "ret",
+    },
+    xgboost: {
+        "plots",
+        "data",
+        "incl",
+        "excl",
+        "incl_int",
+        "nobs",
+        "fix",
+        "hline",
+        "ice",
+        "ice_nobs",
+        "nnv",
+        "minq",
+        "maxq",
+        "figsize",
+        "ret",
+    },
 }
 
 
-@pytest.mark.parametrize("cls,expected", CONSTRUCTOR_PARAMS.items(), ids=lambda c: getattr(c, "__name__", c))
+@pytest.mark.parametrize(
+    "cls,expected", CONSTRUCTOR_PARAMS.items(), ids=lambda c: getattr(c, "__name__", c)
+)
 def test_constructor_params(cls, expected):
     missing = expected - params(cls.__init__)
     assert not missing, f"{cls.__name__}.__init__ missing params: {sorted(missing)}"
 
 
-@pytest.mark.parametrize("cls,expected", PREDICT_PARAMS.items(), ids=lambda c: getattr(c, "__name__", c))
+@pytest.mark.parametrize(
+    "cls,expected", PREDICT_PARAMS.items(), ids=lambda c: getattr(c, "__name__", c)
+)
 def test_predict_params(cls, expected):
     missing = expected - params(cls.predict)
     assert not missing, f"{cls.__name__}.predict missing params: {sorted(missing)}"
 
 
-@pytest.mark.parametrize("cls,expected", PLOT_PARAMS.items(), ids=lambda c: getattr(c, "__name__", c))
+@pytest.mark.parametrize(
+    "cls,expected", PLOT_PARAMS.items(), ids=lambda c: getattr(c, "__name__", c)
+)
 def test_plot_params(cls, expected):
     missing = expected - params(cls.plot)
     assert not missing, f"{cls.__name__}.plot missing params: {sorted(missing)}"
@@ -110,6 +218,7 @@ def test_logistic_conf_int_is_computed_once_per_level(monkeypatch):
     odds request reuse them, and a new confidence level computes new ones."""
     import numpy as np
     import polars as pl
+
     import pyrsm as rsm
     import pyrsm.model.model as mm
 
@@ -135,11 +244,16 @@ def test_logistic_distribution_plot_shows_the_response_levels():
 
     matplotlib.use("Agg")
     import polars as pl
+
     import pyrsm as rsm
 
     d = pl.DataFrame(
-        {"y": pl.Series(["yes", "no", "no", "yes", "no", "yes", "no", "no"], dtype=pl.Enum(["yes", "no"])),
-         "x": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]}
+        {
+            "y": pl.Series(
+                ["yes", "no", "no", "yes", "no", "yes", "no", "no"], dtype=pl.Enum(["yes", "no"])
+            ),
+            "x": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0],
+        }
     )
     m = rsm.model.logistic({"d": d}, rvar="y", lev="yes", evar=["x"])
     fig = m.plot("dist")
@@ -151,12 +265,17 @@ def test_logistic_distribution_plot_shows_the_response_levels():
 def test_logistic_dashboard_names_the_other_level(monkeypatch):
     """The dashboard legend reads Yes / No, not Yes / not Yes."""
     import polars as pl
+
     import pyrsm as rsm
     import pyrsm.model.model as mm
 
     d = pl.DataFrame(
-        {"y": pl.Series(["yes", "no", "no", "yes", "no", "yes", "no", "no"], dtype=pl.Enum(["yes", "no"])),
-         "x": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]}
+        {
+            "y": pl.Series(
+                ["yes", "no", "no", "yes", "no", "yes", "no", "no"], dtype=pl.Enum(["yes", "no"])
+            ),
+            "x": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0],
+        }
     )
     m = rsm.model.logistic({"d": d}, rvar="y", lev="yes", evar=["x"])
     seen = {}
@@ -167,8 +286,9 @@ def test_logistic_dashboard_names_the_other_level(monkeypatch):
 
 
 def _titanic_with_missing():
-    import polars as pl
     from pathlib import Path
+
+    import polars as pl
 
     t = pl.read_parquet(Path(__file__).parents[1] / "examples/data/model/titanic.parquet")
     # five missing ages: rows a model drops, so residuals must leave them empty
@@ -183,10 +303,11 @@ def test_model_correlation_plot_is_the_basics_plot_with_every_variable(monkeypat
     import matplotlib
 
     matplotlib.use("Agg")
-    import polars as pl
-    import pyrsm as rsm
     import sys
 
+    import polars as pl
+
+    import pyrsm as rsm
     import pyrsm.basics.correlation  # noqa: F401  (the module, for monkeypatch)
 
     bc = sys.modules["pyrsm.basics.correlation"]
@@ -194,7 +315,9 @@ def test_model_correlation_plot_is_the_basics_plot_with_every_variable(monkeypat
     real = bc.correlation
     monkeypatch.setattr(bc, "correlation", lambda *a, **k: seen.append(k) or real(*a, **k))
     t = _titanic_with_missing().drop_nulls("age")
-    rsm.model.logistic({"t": t}, rvar="survived", lev="Yes", evar=["pclass", "sex", "age"]).plot("corr")
+    rsm.model.logistic({"t": t}, rvar="survived", lev="Yes", evar=["pclass", "sex", "age"]).plot(
+        "corr"
+    )
     assert seen[-1]["method"] == "polychoric"
     assert seen[-1]["vars"] == ["survived", "pclass", "sex", "age"]
     num = pl.DataFrame({"y": [1.0, 2.0, 4.0, 3.0, 5.0], "x": [1.0, 3.0, 2.0, 5.0, 4.0]})
@@ -207,6 +330,7 @@ def test_every_ml_model_has_a_dashboard_and_residuals_on_their_rows():
 
     matplotlib.use("Agg")
     import numpy as np
+
     import pyrsm as rsm
 
     t = _titanic_with_missing()
@@ -231,6 +355,7 @@ def test_regress_and_logistic_residuals_are_on_the_rows_of_the_data():
     """``data = data.with_columns(resid=model.residuals)`` is the code Radiant
     writes when a student stores residuals; it needs one value per row."""
     import numpy as np
+
     import pyrsm as rsm
 
     t = _titanic_with_missing()
@@ -259,9 +384,11 @@ def test_mnl_residuals_are_one_minus_the_probability_of_the_choice():
 def test_categorical_correlations_follow_the_level_order():
     """A categorical variable is coded in its level order (Enum), not in the
     order its values first appear: bigger diamonds have worse clarity."""
-    import polars as pl
-    import pyrsm as rsm
     from pathlib import Path
+
+    import polars as pl
+
+    import pyrsm as rsm
 
     d = pl.read_parquet(Path(__file__).parents[1] / "examples/data/data/diamonds.parquet")
     cr = rsm.basics.correlation({"d": d}, vars=["carat", "clarity"], method="polychoric").cr

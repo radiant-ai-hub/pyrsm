@@ -92,7 +92,9 @@ def test_filtered_level_is_dropped_like_r(diamonds):
     # radiant: regress(diamonds, "price", c("carat", "clarity"),
     #                  data_filter = "clarity != 'I1'") -> base level SI2
     r = regress(
-        {"d": diamonds}, rvar="price", evar=["carat", "clarity"],
+        {"d": diamonds},
+        rvar="price",
+        evar=["carat", "clarity"],
         data_filter="clarity != 'I1'",
     )
     assert r.aliased == []
@@ -107,8 +109,7 @@ def test_filtered_level_is_dropped_like_r(diamonds):
 
 def test_logistic_drops_collinear_terms_like_glm(titanic):
     # R: glm(survived == "Yes" ~ pclass + sex + age + age2, binomial)
-    m = logistic({"t": titanic}, rvar="survived", lev="Yes",
-                 evar=["pclass", "sex", "age", "age2"])
+    m = logistic({"t": titanic}, rvar="survived", lev="Yes", evar=["pclass", "sex", "age", "age2"])
     assert m.aliased == ["age2"]
     np.testing.assert_allclose(
         m.coef["coefficient"].to_numpy(),
@@ -131,8 +132,13 @@ def test_logistic_drops_collinear_terms_like_glm(titanic):
 
 
 def test_logistic_filtered_level_is_dropped(titanic):
-    m = logistic({"t": titanic}, rvar="survived", lev="Yes", evar=["pclass", "sex"],
-                 data_filter="pclass != '3rd'")
+    m = logistic(
+        {"t": titanic},
+        rvar="survived",
+        lev="Yes",
+        evar=["pclass", "sex"],
+        data_filter="pclass != '3rd'",
+    )
     assert m.coef["index"].to_list() == ["Intercept", "pclass[2nd]", "sex[male]"]
 
 

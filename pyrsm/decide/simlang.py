@@ -68,7 +68,9 @@ def _make_builtins(rng: np.random.Generator) -> dict[str, Callable]:
 
     out: dict[str, Callable] = {name: getattr(simfuns, name) for name in simfuns.FUNCTIONS}
     out.update(simfuns.make_random(rng))
-    out.update({"len": len, "range": lambda *a: range(*[int(x) for x in a]), "int": int, "float": float})
+    out.update(
+        {"len": len, "range": lambda *a: range(*[int(x) for x in a]), "int": int, "float": float}
+    )
     return out
 
 
@@ -126,6 +128,7 @@ def _logical(op: str, fn: Callable[[Any, Any], Any]) -> Callable[[Any, Any], Any
 
     return run
 
+
 _BINOPS: dict[type, Callable[[Any, Any], Any]] = {
     ast.Add: lambda a, b: a + b,
     ast.Sub: lambda a, b: a - b,
@@ -147,7 +150,9 @@ _CMPOPS: dict[type, Callable[[Any, Any], Any]] = {
     ast.NotEq: lambda a, b: a != b,
     # membership: price in [6, 8]
     ast.In: lambda a, b: _isin(a, b),
-    ast.NotIn: lambda a, b: np.logical_not(_isin(a, b)) if isinstance(a, np.ndarray) else not _isin(a, b),
+    ast.NotIn: lambda a, b: (
+        np.logical_not(_isin(a, b)) if isinstance(a, np.ndarray) else not _isin(a, b)
+    ),
 }
 
 
@@ -212,7 +217,11 @@ class Interpreter:
             defaults = [self.eval(d, {}) for d in args.defaults]
             params = [a.arg for a in args.args]
             self.functions[node.name] = UserFunction(
-                node.name, params, [None] * (len(params) - len(defaults)) + defaults, node.body, node.lineno
+                node.name,
+                params,
+                [None] * (len(params) - len(defaults)) + defaults,
+                node.body,
+                node.lineno,
             )
 
     def call_user(self, fn: UserFunction, args: list[Any], kwargs: dict[str, Any]) -> Any:
@@ -303,7 +312,9 @@ class Interpreter:
         if isinstance(node, ast.Expr):
             self.eval(node.value, local)
             return
-        raise SimLangError(f"line {node.lineno}: {type(node).__name__} is not supported in functions")
+        raise SimLangError(
+            f"line {node.lineno}: {type(node).__name__} is not supported in functions"
+        )
 
     def _truth(self, value: Any, node: ast.AST) -> bool:
         value = _scalar(value)
@@ -366,7 +377,11 @@ class Interpreter:
         if isinstance(node, ast.BinOp):
             op = _BINOPS.get(type(node.op))
             if op is None:
-                raise SimLangError(_NOT_PYTHON.get(type(node.op), f"operator {type(node.op).__name__} is not supported"))
+                raise SimLangError(
+                    _NOT_PYTHON.get(
+                        type(node.op), f"operator {type(node.op).__name__} is not supported"
+                    )
+                )
             left, right = self.eval(node.left, local), self.eval(node.right, local)
             try:
                 with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
@@ -419,7 +434,10 @@ class Interpreter:
 
     def _index(self, node: ast.AST, local: dict[str, Any]) -> Any:
         if isinstance(node, ast.Slice):
-            parts = [None if p is None else int(_scalar(self.eval(p, local))) for p in (node.lower, node.upper, node.step)]
+            parts = [
+                None if p is None else int(_scalar(self.eval(p, local)))
+                for p in (node.lower, node.upper, node.step)
+            ]
             return slice(*parts)
         index = _scalar(self.eval(node, local))
         if isinstance(index, float) and index.is_integer():
@@ -493,7 +511,9 @@ _STMT_NODES = (
 
 def _check_names(tree: ast.AST) -> None:
     for node in ast.walk(tree):
-        name = getattr(node, "id", None) or getattr(node, "arg", None) or getattr(node, "name", None)
+        name = (
+            getattr(node, "id", None) or getattr(node, "arg", None) or getattr(node, "name", None)
+        )
         if isinstance(name, str) and name.startswith("__"):
             raise SimLangError(f"names starting with '__' are not allowed ('{name}')")
         if isinstance(node, ast.Attribute):
@@ -511,13 +531,21 @@ def _check_expression(tree: ast.AST) -> None:
 
 def _check_function(fn: ast.FunctionDef) -> None:
     _check_names(fn)
-    if fn.decorator_list or fn.args.vararg or fn.args.kwarg or fn.args.kwonlyargs or fn.args.posonlyargs:
+    if (
+        fn.decorator_list
+        or fn.args.vararg
+        or fn.args.kwarg
+        or fn.args.kwonlyargs
+        or fn.args.posonlyargs
+    ):
         raise SimLangError(f"{fn.name}(): use plain inputs, e.g. def {fn.name}(x, y=1):")
     for node in ast.walk(fn):
         if node is fn:
             continue
         if isinstance(node, ast.FunctionDef):
-            raise SimLangError(f"{fn.name}(): define functions one after the other, not inside each other")
+            raise SimLangError(
+                f"{fn.name}(): define functions one after the other, not inside each other"
+            )
         if not isinstance(node, _EXPR_NODES + _STMT_NODES):
             raise SimLangError(
                 f"{fn.name}(), line {getattr(node, 'lineno', fn.lineno)}: "

@@ -136,9 +136,7 @@ AGG_FUNCTIONS = {
 def _register_percentiles() -> None:
     """Add ``p01`` … ``p99`` plus radiant's ``p025`` / ``p975``."""
     for p in range(1, 100):
-        AGG_FUNCTIONS[f"p{p:02d}"] = (
-            lambda col, _p=p / 100.0: _percentile_expr(col, _p)
-        )
+        AGG_FUNCTIONS[f"p{p:02d}"] = lambda col, _p=p / 100.0: _percentile_expr(col, _p)
     for key, value in (("p025", 0.025), ("p975", 0.975)):
         AGG_FUNCTIONS[key] = lambda col, _p=value: _percentile_expr(col, _p)
 

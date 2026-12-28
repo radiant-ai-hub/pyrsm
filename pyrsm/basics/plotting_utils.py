@@ -93,9 +93,7 @@ class ReferenceLine:
             ReferenceLine.vline(ci_upper, color=ps.REF, linetype="dashed"),
         ]
         if comp_value is not None:
-            lines.insert(
-                0, ReferenceLine.vline(comp_value, color=ps.COMP, linetype="solid")
-            )
+            lines.insert(0, ReferenceLine.vline(comp_value, color=ps.COMP, linetype="solid"))
         return lines
 
     @staticmethod
@@ -125,9 +123,7 @@ class ReferenceLine:
             ReferenceLine.hline(ci_upper, color=ps.REF, linetype="dashed"),
         ]
         if comp_value is not None:
-            lines.insert(
-                0, ReferenceLine.hline(comp_value, color=ps.COMP, linetype="solid")
-            )
+            lines.insert(0, ReferenceLine.hline(comp_value, color=ps.COMP, linetype="solid"))
         return lines
 
     @staticmethod
@@ -178,9 +174,7 @@ class PlotExporter:
         plot.save(filename, width=width, height=height, dpi=dpi, verbose=False)
 
 
-def ci_label(
-    alt: str = "two-sided", conf: float = 0.95, dec: int = 3
-) -> tuple[str, str]:
+def ci_label(alt: str = "two-sided", conf: float = 0.95, dec: int = 3) -> tuple[str, str]:
     """
     Generate confidence interval labels for hypothesis tests.
 
