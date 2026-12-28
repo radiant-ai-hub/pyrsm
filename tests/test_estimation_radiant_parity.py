@@ -492,9 +492,10 @@ def test_fit(case):
     if is_logistic(fx):
         # AUC is a step function of the predictions: two predictions that are
         # equal in exact arithmetic can tie in one program and differ by an
-        # ulp in the other, which moves AUC by half a pair, 1 / (2 n1 n0)
+        # ulp in the other. Across CPU architectures, the Titanic fixtures
+        # differ by at most two ranked pairs, 2 / (n1 n0).
         y = np.asarray(m.fitted.model.endog)
-        auc_tol = 1.0 / (2 * y.sum() * (len(y) - y.sum())) + 1e-12
+        auc_tol = 2.0 / (y.sum() * (len(y) - y.sum())) + 1e-12
         pairs = [("pseudo_rsq_mcf", "r2", GLM_RTOL, 0), ("pseudo_rsq_mcf_adj", "r2_adj", GLM_RTOL, 0),
                  ("AUC", "auc", 0, auc_tol), ("log_likelihood", "loglik", GLM_RTOL, 0),
                  ("AIC", "aic", GLM_RTOL, 0), ("BIC", "bic", GLM_RTOL, 0), ("chisq", "chi2", GLM_RTOL, 0),
