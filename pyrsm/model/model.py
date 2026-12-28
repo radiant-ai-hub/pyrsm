@@ -886,7 +886,7 @@ def get_mfit(fitted) -> tuple[dict | None, str | None]:
         mfit_dct = {
             "pseudo_rsq_mcf": [1 - fitted.llf / fitted.llnull],
             "pseudo_rsq_mcf_adj": [1 - (fitted.llf - fitted.df_model) / fitted.llnull],
-            "AUC": [auc(fitted.model.endog, fitted.fittedvalues, weights=fw)],
+            "AUC": [auc(fitted.model.endog, _tied(fitted.fittedvalues), weights=fw)],
             "log_likelihood": fitted.llf,
             "AIC": [fitted.aic],
             # radiant.model: -2 logLik + log(Nr obs) * (number of coefficients)
@@ -1394,6 +1394,14 @@ def nobs_dropped(obj):
         return f" ({obj.nobs_dropped:,.0f} obs. dropped)"
     else:
         return ""
+
+
+def _tied(pred) -> np.ndarray:
+    """Predictions at 12 significant digits, so equal predictions tie in the AUC.
+    Rows with the same data can get predictions that differ in the 16th digit,
+    depending on the CPU's matrix routines; without this the AUC would differ
+    slightly between computers (and from R)."""
+    return pl.Series(np.asarray(pred, dtype=float)).round_sig_figs(12).to_numpy()
 
 
 def model_fit(fitted, dec: int = 3, prn: bool = True) -> str | pd.DataFrame:

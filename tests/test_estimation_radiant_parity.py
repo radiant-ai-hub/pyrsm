@@ -86,7 +86,8 @@ import polars as pl
 import pytest
 
 import pyrsm as rsm
-from pyrsm.model.model import coef_ci, gvif, model_fit, r_label
+from pyrsm.model import perf
+from pyrsm.model.model import _tied, coef_ci, gvif, model_fit, r_label
 
 ROOT = Path(__file__).resolve().parents[1]
 REF = ROOT / "tests" / "reference" / "radiant_model"
@@ -546,11 +547,9 @@ def test_fit(case):
         warnings.simplefilter("ignore")
         mf = model_fit(m.fitted, prn=False).iloc[0]
     if is_logistic(fx):
-        # AUC is a step function of the predictions: two predictions that are
-        # equal in exact arithmetic can tie in one program and differ by an
-        # ulp in the other, which moves AUC by half a pair, 1 / (2 n1 n0)
-        y = np.asarray(m.fitted.model.endog)
-        auc_tol = 1.0 / (2 * y.sum() * (len(y) - y.sum())) + 1e-12
+        # Predictions equal to 12 digits tie in pyrsm, so AUC equals R's on every
+        # CPU type (it used to be off by up to two ranked pairs on some)
+        auc_tol = 1e-9
         pairs = [
             ("pseudo_rsq_mcf", "r2", GLM_RTOL, 0),
             ("pseudo_rsq_mcf_adj", "r2_adj", GLM_RTOL, 0),
@@ -949,7 +948,7 @@ def test_weighted_auc_is_the_auc_of_the_weighted_rows(case):
         warnings.simplefilter("ignore")
         got = float(model_fit(m.fitted, prn=False).iloc[0]["AUC"])
     y = np.asarray(m.fitted.model.endog, dtype=bool)
-    p = np.asarray(m.fitted.fittedvalues, dtype=float)
+    p = _tied(m.fitted.fittedvalues)
     w = np.asarray(m.fitted.model.freq_weights, dtype=float)
     assert 0.5 <= got <= 1
     # radiant's number is the unweighted AUC of the same predictions
@@ -1154,3 +1153,14 @@ def test_perfect_separation():
     ci = m.conf_int()
     assert all(np.isnan(ci.loc[k].iloc[1 if m.fitted.params[k] > 0 else 0]) for k in ci.index)
     assert "Confidence intervals:" in captured(m.summary, ci=True)
+
+
+def test_auc_does_not_depend_on_the_last_digit():
+    """The logistic AUC is the same whichever way the CPU rounds each prediction."""
+    m = fit("logistic_tit_quad")
+    y, p = m.fitted.model.endog, np.asarray(m.fitted.fittedvalues)
+    want = perf.auc(y, _tied(p))
+    rng = np.random.default_rng(1234)
+    for _ in range(5):
+        noisy = np.nextafter(p, rng.choice([-1.0, 2.0], size=len(p)))
+        assert perf.auc(y, _tied(noisy)) == want
