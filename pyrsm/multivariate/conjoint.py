@@ -375,7 +375,9 @@ class conjoint:
         ylim = {}
         for v in self.evar:
             lo, hi = mins[v], maxs[v]
-            if hi > abs(lo):
+            # A tie (e.g., -1.333 and 1.333) extends the lower limit, as in Radiant;
+            # without the tolerance rounding in the last digit decides.
+            if hi > abs(lo) and not np.isclose(hi, abs(lo), rtol=1e-9, atol=0):
                 hi = hi + maxrange - ranges[v]
             else:
                 lo = lo - (maxrange - ranges[v])

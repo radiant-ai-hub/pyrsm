@@ -668,3 +668,19 @@ def test_plot_values_by(mv_data, mv_ref):
         for g, nm in zip(plots, r):
             ycol = "IW" if nm == "iw" else "PW"
             np.testing.assert_allclose(g.data[ycol].to_numpy(), r[nm]["y"], atol=PW_TOL)
+
+
+@pytest.mark.parametrize("nudge", [-1e-15, 0.0, 1e-15])
+def test_plot_ylim_tie_does_not_depend_on_rounding(mv_data, nudge):
+    """comfort's part-worths are -4/3 and 4/3 for the Staggered group. Which one is
+    larger is decided by the last digit (it differs by numpy version and CPU), so a
+    tie must always extend the lower limit, as Radiant does."""
+    from types import SimpleNamespace
+
+    cj = _fit(mv_data, BY_CASES["by_movie_sight_rev"])
+    params = cj.model_list["Staggered"]["model"].params.copy()
+    comfort = [k for k in params.index if k.startswith("comfort")]
+    params[comfort[0]], params[comfort[1]] = -4 / 3, 4 / 3 * (1 + nudge)
+    lo, hi = cj._part_worths(SimpleNamespace(params=params))[2]["comfort"]
+    assert lo == pytest.approx(-5.38666666666667)
+    assert hi == pytest.approx(1.34666666666667)
