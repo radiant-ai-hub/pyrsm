@@ -8,6 +8,7 @@ prediction with intervals, and storing part-worths / importance weights.
 
 from __future__ import annotations
 
+import math
 import re
 
 import numpy as np
@@ -375,7 +376,9 @@ class conjoint:
         ylim = {}
         for v in self.evar:
             lo, hi = mins[v], maxs[v]
-            if hi > abs(lo):
+            # Near-symmetric part-worths can switch sides with tiny changes in
+            # the regression solver. Follow Radiant's lower-side tie break.
+            if hi > abs(lo) and not math.isclose(hi, abs(lo), abs_tol=1e-10):
                 hi = hi + maxrange - ranges[v]
             else:
                 lo = lo - (maxrange - ranges[v])

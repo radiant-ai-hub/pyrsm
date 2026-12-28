@@ -732,7 +732,9 @@ def get_dummies(
 
     # Get non-categorical columns (keep at front, like pandas)
     non_cat_cols = [c for c in df.columns if c not in cat_cols]
-    result = df.select(non_cat_cols) if non_cat_cols else pl.DataFrame()
+    # Keep the input row count when every source column is categorical.
+    # Polars 2 no longer broadcasts a nonempty Series into a 0-row frame.
+    result = df.select(non_cat_cols) if non_cat_cols else df.drop(cat_cols)
 
     # When categories provided (prediction mode), create dummies directly
     if categories:
@@ -829,7 +831,7 @@ def conditional_get_dummies(
 
     # Get non-categorical columns
     non_cat_cols = [c for c in df.columns if c not in cat_cols]
-    result = df.select(non_cat_cols) if non_cat_cols else pl.DataFrame()
+    result = df.select(non_cat_cols) if non_cat_cols else df.drop(cat_cols)
 
     # Process binary columns (keep all categories)
     if binary_cols:

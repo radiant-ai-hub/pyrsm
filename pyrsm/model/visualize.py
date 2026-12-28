@@ -1822,9 +1822,11 @@ def plot_predictions(
     # Categorical aesthetics read as discrete groups, never as gradients, in
     # their own order (household size 3, 4, ..., 10 -- not "10", "3", "4")
     for v in dict.fromkeys(x for x in [color, facet_row, facet_col] if x):
-        if isinstance(df.schema[v], pl.Enum | pl.Categorical):
+        if isinstance(df.schema[v], pl.Enum):
             present = set(df[v].cast(pl.Utf8).to_list())
-            levels = [lv for lv in df[v].cat.get_categories().to_list() if lv in present]
+            levels = [lv for lv in df.schema[v].categories.to_list() if lv in present]
+        elif isinstance(df.schema[v], pl.Categorical):
+            levels = df[v].cast(pl.Utf8).unique(maintain_order=True).drop_nulls().to_list()
         else:
             levels = [str(x) for x in df[v].unique().drop_nulls().sort().to_list()]
         df = df.with_columns(pl.col(v).cast(pl.Utf8).cast(pl.Enum(levels)))

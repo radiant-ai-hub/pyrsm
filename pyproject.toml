@@ -20,9 +20,8 @@ authors = [
 dependencies = [
     # numpy 2.5 changes conjoint by-group part-worths (tests/test_conjoint_radiant_compare.py)
     "numpy>=2.0.2,<2.5",
-    # pandas 3 changes results (conjoint by-group part-worths): not supported yet
-    "pandas>=2.2.2,<3",
-    "polars==1.36.1",
+    "pandas>=3.1.2",
+    "polars>=2.2.0",
     # 3.11 removed FigureCanvasBase.get_renderer (multivariate/_label_layout.py)
     "matplotlib>=3.1.1,<3.11",
     "plotnine>=0.15.1",

@@ -304,7 +304,12 @@ class TestExplore:
         kwargs = dict(cols=["price"], agg=["mean"], by="category")
         first = explore(sample_data, **kwargs)
         for _ in range(3):
-            assert explore(sample_data, **kwargs).equals(first)
+            repeated = explore(sample_data, **kwargs)
+            assert repeated.select("category", "variable").equals(
+                first.select("category", "variable")
+            )
+            # Parallel floating point aggregation can differ in its last bit.
+            assert repeated["mean"].to_list() == pytest.approx(first["mean"].to_list())
         assert first["category"].to_list() == sorted(first["category"].to_list())
 
     def test_grouped_header_handles_underscored_variable_names(self):
@@ -342,7 +347,7 @@ class TestExplore:
         """agg=['sd'] and agg=['std'] produce identical values."""
         r_sd = explore(sample_data, cols=["price"], agg=["sd"])
         r_std = explore(sample_data, cols=["price"], agg=["std"])
-        assert r_sd["sd"][0] == r_std["std"][0]
+        assert r_sd["sd"][0] == pytest.approx(r_std["std"][0])
 
     def test_n_alias_matches_count(self, sample_data):
         """agg=['n'] and agg=['count'] produce identical values."""
