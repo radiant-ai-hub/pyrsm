@@ -60,20 +60,14 @@ class TestMakeTrain:
         train2 = make_train(salary_data, test_size=0.2, random_state=42)
         assert np.array_equal(train1, train2)
         # Stratified splits should be identical
-        train1_strat = make_train(
-            salary_data, strat_var="sex", test_size=0.2, random_state=42
-        )
-        train2_strat = make_train(
-            salary_data, strat_var="sex", test_size=0.2, random_state=42
-        )
+        train1_strat = make_train(salary_data, strat_var="sex", test_size=0.2, random_state=42)
+        train2_strat = make_train(salary_data, strat_var="sex", test_size=0.2, random_state=42)
         assert np.array_equal(train1_strat, train2_strat)
 
     def test_make_train_multi_strat_vars(self, titanic_data):
         """Test stratified split with multiple stratification variables."""
         df = titanic_data.copy()
-        train_var = make_train(
-            df, strat_var=["sex", "pclass"], test_size=0.2, random_state=42
-        )
+        train_var = make_train(df, strat_var=["sex", "pclass"], test_size=0.2, random_state=42)
         assert len(train_var) == len(df)
         # Check correct number of train/test
         train_pct = train_var.mean()
@@ -83,9 +77,7 @@ class TestMakeTrain:
         """Test that multi-var stratification preserves group proportions."""
         df = titanic_data.copy()
         df_pl = pl.from_pandas(df)
-        train_var = make_train(
-            df, strat_var=["sex", "pclass"], test_size=0.2, random_state=42
-        )
+        train_var = make_train(df, strat_var=["sex", "pclass"], test_size=0.2, random_state=42)
         df_pl = df_pl.with_columns(pl.Series("train", train_var))
 
         # For each combination, the train proportion should be close to 0.8
@@ -103,31 +95,21 @@ class TestMakeTrain:
     def test_make_train_multi_strat_reproducible(self, titanic_data):
         """Test reproducibility with multiple stratification variables."""
         df = titanic_data.copy()
-        train1 = make_train(
-            df, strat_var=["sex", "pclass"], test_size=0.2, random_state=99
-        )
-        train2 = make_train(
-            df, strat_var=["sex", "pclass"], test_size=0.2, random_state=99
-        )
+        train1 = make_train(df, strat_var=["sex", "pclass"], test_size=0.2, random_state=99)
+        train2 = make_train(df, strat_var=["sex", "pclass"], test_size=0.2, random_state=99)
         assert np.array_equal(train1, train2)
 
     def test_make_train_multi_strat_different_seeds(self, titanic_data):
         """Test that different random states produce different splits."""
         df = titanic_data.copy()
-        train1 = make_train(
-            df, strat_var=["sex", "pclass"], test_size=0.2, random_state=1
-        )
-        train2 = make_train(
-            df, strat_var=["sex", "pclass"], test_size=0.2, random_state=2
-        )
+        train1 = make_train(df, strat_var=["sex", "pclass"], test_size=0.2, random_state=1)
+        train2 = make_train(df, strat_var=["sex", "pclass"], test_size=0.2, random_state=2)
         assert not np.array_equal(train1, train2)
 
     def test_make_train_multi_strat_returns_int_series(self, titanic_data):
         """Test that result is a polars int Series with only 0/1 values."""
         df = titanic_data.copy()
-        train_var = make_train(
-            df, strat_var=["sex", "pclass"], test_size=0.3, random_state=42
-        )
+        train_var = make_train(df, strat_var=["sex", "pclass"], test_size=0.3, random_state=42)
         assert isinstance(train_var, pl.Series)
         assert train_var.dtype in (pl.Int8, pl.Int16, pl.Int32, pl.Int64)
         unique_vals = set(train_var.to_list())
@@ -136,9 +118,7 @@ class TestMakeTrain:
     def test_make_train_multi_strat_polars_input(self, titanic_data):
         """Test multi-var stratification with polars DataFrame input."""
         df_pl = pl.from_pandas(titanic_data)
-        train_var = make_train(
-            df_pl, strat_var=["sex", "pclass"], test_size=0.2, random_state=42
-        )
+        train_var = make_train(df_pl, strat_var=["sex", "pclass"], test_size=0.2, random_state=42)
         assert len(train_var) == len(df_pl)
         train_pct = train_var.mean()
         assert 0.75 < train_pct < 0.85
@@ -153,8 +133,7 @@ class TestMakeTrain:
             train_pct = train_var.mean()
             expected = 1.0 - test_size
             assert abs(train_pct - expected) < 0.05, (
-                f"test_size={test_size}: train%={train_pct:.3f}, "
-                f"expected ~{expected:.1f}"
+                f"test_size={test_size}: train%={train_pct:.3f}, " f"expected ~{expected:.1f}"
             )
 
     def test_make_train_three_strat_vars(self):
@@ -169,21 +148,15 @@ class TestMakeTrain:
                 "val": np.random.randn(n),
             }
         )
-        train_var = make_train(
-            df, strat_var=["a", "b", "c"], test_size=0.2, random_state=42
-        )
+        train_var = make_train(df, strat_var=["a", "b", "c"], test_size=0.2, random_state=42)
         assert len(train_var) == n
         train_pct = train_var.mean()
         assert 0.75 < train_pct < 0.85
 
     def test_make_train_list_with_single_var(self, salary_data):
         """Test that passing a single var as a list works the same as a string."""
-        train_list = make_train(
-            salary_data, strat_var=["sex"], test_size=0.2, random_state=42
-        )
-        train_str = make_train(
-            salary_data, strat_var="sex", test_size=0.2, random_state=42
-        )
+        train_list = make_train(salary_data, strat_var=["sex"], test_size=0.2, random_state=42)
+        train_str = make_train(salary_data, strat_var="sex", test_size=0.2, random_state=42)
         assert np.array_equal(train_list, train_str)
 
 
@@ -246,12 +219,24 @@ class TestMakeTrainSeed:
     @pytest.mark.parametrize(
         "data, kw, n_train, sha256",
         [
-            ("titanic_pl", dict(strat_var="survived", test_size=0.3, random_state=1234),
-             730, "7b8141c7b0bc2b40061ee66f14c250d1de33d7fad14538342c43db0a38a70077"),
-            ("titanic_pl", dict(strat_var=["sex", "pclass"], test_size=0.2, random_state=42),
-             834, "e560f3e0b007bff62c1365edf4d9f19415f9882ed51feeb0aad3134c71cefacb"),
-            ("diamonds_pl", dict(strat_var="cut", test_size=0.3, random_state=1234),
-             2100, "cdf94f20f628061e0d945a8938c4d6caf48acd7b3202cec411d3fcb3fc4fe334"),
+            (
+                "titanic_pl",
+                dict(strat_var="survived", test_size=0.3, random_state=1234),
+                730,
+                "7b8141c7b0bc2b40061ee66f14c250d1de33d7fad14538342c43db0a38a70077",
+            ),
+            (
+                "titanic_pl",
+                dict(strat_var=["sex", "pclass"], test_size=0.2, random_state=42),
+                834,
+                "e560f3e0b007bff62c1365edf4d9f19415f9882ed51feeb0aad3134c71cefacb",
+            ),
+            (
+                "diamonds_pl",
+                dict(strat_var="cut", test_size=0.3, random_state=1234),
+                2100,
+                "cdf94f20f628061e0d945a8938c4d6caf48acd7b3202cec411d3fcb3fc4fe334",
+            ),
         ],
     )
     def test_stratified_split_unchanged(self, request, data, kw, n_train, sha256):

@@ -72,9 +72,7 @@ class TestPatsyLevelMismatch:
         train_pd = pd.DataFrame(
             {
                 "price": [100.0, 200.0, 300.0, 400.0, 500.0],
-                "cut": pd.Categorical(
-                    ["Fair", "Good", "Very Good", "Premium", "Ideal"]
-                ),
+                "cut": pd.Categorical(["Fair", "Good", "Very Good", "Premium", "Ideal"]),
                 "carat": [0.5, 0.7, 1.0, 1.2, 1.5],
             }
         )
@@ -139,9 +137,7 @@ class TestEnumSolvesLevelMismatch:
         train_pd = pd.DataFrame(
             {
                 "price": [100.0, 200.0, 300.0, 400.0, 500.0],
-                "cut": pd.Categorical(
-                    ["Fair", "Good", "Very Good", "Premium", "Ideal"]
-                ),
+                "cut": pd.Categorical(["Fair", "Good", "Very Good", "Premium", "Ideal"]),
                 "carat": [0.5, 0.7, 1.0, 1.2, 1.5],
             }
         )
@@ -169,16 +165,12 @@ class TestEnumSolvesLevelMismatch:
         result = model.predict(pred_pd)
         assert len(result) == 2
 
-    def test_enum_from_polars_categorical_fails_without_sorting(
-        self, fitted_model_and_enum
-    ):
+    def test_enum_from_polars_categorical_fails_without_sorting(self, fitted_model_and_enum):
         """Show that unsorted Enum causes level order mismatch."""
         model, _ = fitted_model_and_enum
 
         # Enum with non-alphabetical order
-        cut_enum_wrong_order = pl.Enum(
-            ["Fair", "Good", "Very Good", "Premium", "Ideal"]
-        )
+        cut_enum_wrong_order = pl.Enum(["Fair", "Good", "Very Good", "Premium", "Ideal"])
         pred_pl = pl.DataFrame(
             {
                 "cut": pl.Series(["Fair", "Good"]).cast(cut_enum_wrong_order),
@@ -231,9 +223,7 @@ class TestCategoricalEdgeCases:
         train_pd = pd.DataFrame(
             {
                 "price": [100.0, 200.0, 300.0],
-                "quality": pd.Categorical(
-                    ["Very Good", "Above Average", "Below Average"]
-                ),
+                "quality": pd.Categorical(["Very Good", "Above Average", "Below Average"]),
                 "size": [1.0, 2.0, 3.0],
             }
         )
@@ -309,9 +299,7 @@ class TestRegressIntegration:
         sorted(diamonds_data["cut"].unique().to_list())
 
         # Create prediction data with only 2 cuts
-        pred_data = pl.DataFrame(
-            {"carat": [1.0, 1.0], "cut": ["Fair", "Good"]}  # Subset of levels
-        )
+        pred_data = pl.DataFrame({"carat": [1.0, 1.0], "cut": ["Fair", "Good"]})  # Subset of levels
 
         # This should work because Enum preserves all levels
         result = reg.predict(data=pred_data)
@@ -336,9 +324,7 @@ class TestRegressIntegration:
         reg = regress(diamonds_data, rvar="price", evar=["carat", "cut"])
 
         # Create prediction data with unseen cut level
-        pred_data = pl.DataFrame(
-            {"carat": [1.0], "cut": ["SuperIdeal"]}  # Unseen level
-        )
+        pred_data = pl.DataFrame({"carat": [1.0], "cut": ["SuperIdeal"]})  # Unseen level
 
         with pytest.raises(ValueError) as exc_info:
             reg.predict(data=pred_data)
@@ -361,9 +347,7 @@ class TestLogisticIntegration:
         """Test that logistic stores Enum types for categorical columns."""
         from pyrsm.model.logistic import logistic
 
-        log = logistic(
-            titanic_data, rvar="survived", lev="Yes", evar=["age", "sex", "pclass"]
-        )
+        log = logistic(titanic_data, rvar="survived", lev="Yes", evar=["age", "sex", "pclass"])
 
         assert hasattr(log, "_enum_types")
         assert "sex" in log._enum_types
@@ -409,9 +393,7 @@ class TestToPandasWithCategories:
         from pyrsm.model.model import to_pandas_with_categories
 
         # Original data with all levels
-        original = pl.DataFrame(
-            {"cut": ["Fair", "Good", "Very Good", "Premium", "Ideal"]}
-        )
+        original = pl.DataFrame({"cut": ["Fair", "Good", "Very Good", "Premium", "Ideal"]})
         # Prediction data with subset
         pred = pl.DataFrame({"cut": ["Fair", "Good"]})
 
@@ -610,18 +592,10 @@ class TestEnumOrderingPreservation:
 
         # Two dataframes with DIFFERENT enum orderings
         data1 = pl.DataFrame(
-            {
-                "grade": pl.Series(["A", "B", "C"]).cast(
-                    pl.Enum(["C", "B", "A"])
-                )  # C, B, A order
-            }
+            {"grade": pl.Series(["A", "B", "C"]).cast(pl.Enum(["C", "B", "A"]))}  # C, B, A order
         )
         data2 = pl.DataFrame(
-            {
-                "grade": pl.Series(["A", "B", "C"]).cast(
-                    pl.Enum(["A", "B", "C"])
-                )  # A, B, C order
-            }
+            {"grade": pl.Series(["A", "B", "C"]).cast(pl.Enum(["A", "B", "C"]))}  # A, B, C order
         )
 
         dummies1 = get_dummies(data1)
@@ -820,8 +794,7 @@ class TestSilentFailureDetection:
         male_coef = coef_df.loc["sex[male]", "coefficient"]
 
         assert male_coef < 0, (
-            f"Male coefficient should be NEGATIVE (males have lower survival), "
-            f"got {male_coef}"
+            f"Male coefficient should be NEGATIVE (males have lower survival), " f"got {male_coef}"
         )
 
         # OR should be < 1
@@ -893,9 +866,7 @@ class TestSilentFailureDetection:
         pred_string = pl.DataFrame({"grade": ["A", "B", "C"]})
 
         predictions = reg.predict(data=pred_string)
-        preds = dict(
-            zip(predictions["grade"].to_list(), predictions["prediction"].to_list())
-        )
+        preds = dict(zip(predictions["grade"].to_list(), predictions["prediction"].to_list()))
 
         # Predictions must be correct despite different input type
         assert abs(preds["A"] - 700) < 1.0, f"A should be 700, got {preds['A']}"
@@ -954,9 +925,7 @@ class TestSilentFailureDetection:
         data_rows = []
         for color, size in combos:
             price = base + color_effect[color] + size_effect[size]
-            data_rows.extend(
-                [{"color": color, "size": size, "price": float(price)}] * 20
-            )
+            data_rows.extend([{"color": color, "size": size, "price": float(price)}] * 20)
 
         data = pl.DataFrame(data_rows).with_columns(
             [

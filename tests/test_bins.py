@@ -6,17 +6,13 @@ from pyrsm.bins import bincode, xtile
 def test_xtile():
     x = np.array(range(10))
     bins = xtile(x, 5)
-    assert all(
-        bins == np.array([1, 1, 2, 2, 3, 3, 4, 4, 5, 5])
-    ), "Incorrect bins returned"
+    assert all(bins == np.array([1, 1, 2, 2, 3, 3, 4, 4, 5, 5])), "Incorrect bins returned"
 
 
 def test_xtile_rev():
     x = np.array(range(10))
     bins = xtile(x, 5, rev=True)
-    assert all(
-        bins == np.array([5, 5, 4, 4, 3, 3, 2, 2, 1, 1])
-    ), "Incorrect reversed bins returned"
+    assert all(bins == np.array([5, 5, 4, 4, 3, 3, 2, 2, 1, 1])), "Incorrect reversed bins returned"
 
 
 def test_xtile_nan():

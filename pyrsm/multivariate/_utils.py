@@ -179,9 +179,7 @@ def r_scale(M: np.ndarray) -> np.ndarray:
     return X / np.where(sd == 0, 1.0, sd)
 
 
-def varimax(
-    L: np.ndarray, normalize: bool = True, eps: float = 1e-5, max_iter: int = 1000
-):
+def varimax(L: np.ndarray, normalize: bool = True, eps: float = 1e-5, max_iter: int = 1000):
     """Varimax rotation, reproducing R's ``stats::varimax``.
 
     Uses Kaiser row normalization and the SVD-based update so results match the
@@ -539,9 +537,7 @@ def ml_factor(cmat: np.ndarray, nfactors: int, rotate: str = "varimax") -> dict:
     }
 
 
-def gower_dist(
-    data: pl.DataFrame, vars: list[str], standardize: bool = True
-) -> np.ndarray:
+def gower_dist(data: pl.DataFrame, vars: list[str], standardize: bool = True) -> np.ndarray:
     """Condensed Gower distance vector for mixed numeric/categorical data.
 
     Reproduces ``gower::gower_dist`` as used by ``radiant.multivariate::hclus``:

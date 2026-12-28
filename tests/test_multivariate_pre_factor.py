@@ -158,6 +158,8 @@ def test_pre_factor_plot_errors(mv_data):
         pf.plot(plots="scree", cutoff=10)
     with pytest.raises(ValueError, match="at least 2"):
         pf.plot(plots="change", cutoff=2.5)
+
+
 def test_pre_factor_change_labels_match_radiant(mv_data):
     """Radiant labels the drop from eigenvalue i to i+1 as "i-(i+1)" from "1-2"."""
     pf = pre_factor({"shopping": mv_data("shopping")}, "v1:v6")

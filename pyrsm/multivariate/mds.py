@@ -16,13 +16,13 @@ from __future__ import annotations
 import numpy as np
 import polars as pl
 
+from pyrsm.basics import display_utils as du
+from pyrsm.data_scope import apply_scope, print_dropped, print_scope
 from pyrsm.utils import format_nr
 
 from ._label_layout import layout_labels
 from ._plotting import as_plot_result, symmetric_limit
-from ._utils import apply_filter, get_data
-from pyrsm.data_scope import apply_scope, print_dropped, print_scope
-from pyrsm.basics import display_utils as du
+from ._utils import get_data
 
 __all__ = ["mds"]
 
@@ -110,9 +110,7 @@ class mds:
         }
         key = str(method).strip().lower()
         if key not in _method_aliases:
-            raise ValueError(
-                f"Unknown method '{method}'. Use 'metric' or 'non-metric'."
-            )
+            raise ValueError(f"Unknown method '{method}'. Use 'metric' or 'non-metric'.")
         method = _method_aliases[key]
         self.name, self.data = get_data(data)
 
@@ -181,9 +179,7 @@ class mds:
 
     def recovered_dist(self) -> np.ndarray:
         """Recovered distance matrix from the coordinates."""
-        return np.sqrt(
-            ((self.points[:, None, :] - self.points[None, :, :]) ** 2).sum(-1)
-        )
+        return np.sqrt(((self.points[:, None, :] - self.points[None, :, :]) ** 2).sum(-1))
 
     def flip(self, dims) -> None:
         """Flip the sign of one or more axes (1-based dimension indices)."""
@@ -231,9 +227,7 @@ class mds:
         labels = self.labels
         n = len(labels)
         cols = {
-            labels[j]: [
-                str(round(float(M[i, j]), dec)) if i > j else "" for i in range(1, n)
-            ]
+            labels[j]: [str(round(float(M[i, j]), dec)) if i > j else "" for i in range(1, n)]
             for j in range(n - 1)
         }
         return pl.DataFrame({"label": labels[1:], **cols})
@@ -264,11 +258,11 @@ class mds:
 
         lim = symmetric_limit(pts, pad=1.05)
         out = []
-        pairs = [(dim[0] - 1, dim[1] - 1)] if dim else [
-            (i, j)
-            for i in range(self.nr_dim - 1)
-            for j in range(i + 1, self.nr_dim)
-        ]
+        pairs = (
+            [(dim[0] - 1, dim[1] - 1)]
+            if dim
+            else [(i, j) for i in range(self.nr_dim - 1) for j in range(i + 1, self.nr_dim)]
+        )
         for i, j in pairs:
             out.append(self._plot_pair(pts, i, j, lim, fontsz, seed, rev))
         return as_plot_result(out)
@@ -296,19 +290,22 @@ class mds:
         def base(lim_):
             g = ggplot(dat) + geom_point(aes(x="x", y="y"), color=LINE)
             g = add_square_axes(g, lim_)
-            return g + labs(
-                title="Brand map", x=axis_title(i), y=axis_title(j)
-            ) + theme_pyrsm()
+            return g + labs(title="Brand map", x=axis_title(i), y=axis_title(j)) + theme_pyrsm()
 
         lay = layout_labels(base, x, y, self.labels, size=fontsz * 2, lim=lim, seed=seed)
         g = base(lay.lim)
         if lay.leader.any():
             ex, ey = lay.leader_ends()
             ldat = pl.DataFrame(
-                {"x": lay.x[lay.leader], "y": lay.y[lay.leader],
-                 "xend": ex[lay.leader], "yend": ey[lay.leader]}
+                {
+                    "x": lay.x[lay.leader],
+                    "y": lay.y[lay.leader],
+                    "xend": ex[lay.leader],
+                    "yend": ey[lay.leader],
+                }
             ).to_pandas()
-            g = g + geom_segment(ldat, aes(x="x", y="y", xend="xend", yend="yend"),
-                                 color=MUTED, size=0.3)
+            g = g + geom_segment(
+                ldat, aes(x="x", y="y", xend="xend", yend="yend"), color=MUTED, size=0.3
+            )
         tdat = pl.DataFrame({"x": lay.lx, "y": lay.ly, "label": self.labels}).to_pandas()
         return g + geom_text(tdat, aes(x="x", y="y", label="label"), size=fontsz * 2)

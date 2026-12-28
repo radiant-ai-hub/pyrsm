@@ -40,6 +40,7 @@ import polars as pl
 from sklearn.base import clone
 from sklearn.metrics import accuracy_score, r2_score, roc_auc_score
 from sklearn.model_selection import KFold, StratifiedKFold
+
 from pyrsm.basics import display_utils as du
 
 METHODS = ("grid", "random", "halving", "refine")
@@ -168,7 +169,16 @@ def _dims(params: dict[str, Any]) -> list[_Dim]:
             if log and low <= 0:
                 raise TuneError(f"{name}: a log scale needs a min above 0")
             integer = bool(spec.get("integer", name in _INTEGER))
-            dims.append(_Dim(name, low=low, high=high, n=max(int(spec.get("n", 5)), 1), log=log, integer=integer))
+            dims.append(
+                _Dim(
+                    name,
+                    low=low,
+                    high=high,
+                    n=max(int(spec.get("n", 5)), 1),
+                    log=log,
+                    integer=integer,
+                )
+            )
         else:
             vals = list(spec) if isinstance(spec, list | tuple) else [spec]
             if name == "hidden_layer_sizes" and isinstance(spec, tuple):
@@ -199,7 +209,9 @@ def _grid(dims: list[_Dim]) -> list[dict[str, Any]]:
     return [dict(zip(names, combo)) for combo in itertools.product(*(d.grid() for d in dims))]
 
 
-def _random(dims: list[_Dim], n: int, rng: np.random.Generator, exclude: set | None = None) -> list[dict[str, Any]]:
+def _random(
+    dims: list[_Dim], n: int, rng: np.random.Generator, exclude: set | None = None
+) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     seen = set(exclude or ())
     space = math.prod(len(d.grid()) if d.values is not None else math.inf for d in dims)
@@ -254,7 +266,9 @@ def _model_data(model: Any) -> _Data:
     return _Data(X=X, y=y, estimator=est, mod_type=model.mod_type)
 
 
-def _score(metric: str, y: np.ndarray, pred: np.ndarray | None = None, prob: np.ndarray | None = None) -> float:
+def _score(
+    metric: str, y: np.ndarray, pred: np.ndarray | None = None, prob: np.ndarray | None = None
+) -> float:
     if metric == "auc":
         if len(np.unique(y)) < 2:
             return float("nan")
@@ -506,7 +520,12 @@ def tune(
         warnings.filterwarnings("ignore", message=".*tasks have been successfully executed.*")
         par = Parallel(n_jobs=n_jobs, backend=backend, return_as="generator_unordered")
         gen = par(
-            delayed(lambda ci, fi: (ci, _fit_score(data.estimator, cands[ci], metric, X, y, *splits[fi])))(ci, fi)
+            delayed(
+                lambda ci, fi: (
+                    ci,
+                    _fit_score(data.estimator, cands[ci], metric, X, y, *splits[fi]),
+                )
+            )(ci, fi)
             for ci, fi in tasks
         )
         try:
@@ -528,7 +547,15 @@ def tune(
             if len(s) < folds:
                 continue  # not every fold finished (stopped)
             arr = np.asarray(s, dtype=float)
-            out.append({**cand, "mean": float(np.nanmean(arr)), "std": float(np.nanstd(arr, ddof=1)), "rows": len(rows), "stage": stage})
+            out.append(
+                {
+                    **cand,
+                    "mean": float(np.nanmean(arr)),
+                    "std": float(np.nanstd(arr, ddof=1)),
+                    "rows": len(rows),
+                    "stage": stage,
+                }
+            )
         return out
 
     all_rows = np.arange(n_rows)
@@ -590,13 +617,18 @@ def tune(
         )
         survivors = cands
         for i, size in enumerate(sizes):
-            rows = np.sort(rng.choice(n_rows, size=size, replace=False)) if size < n_rows else all_rows
+            rows = (
+                np.sort(rng.choice(n_rows, size=size, replace=False)) if size < n_rows else all_rows
+            )
             recs = run(survivors, rows, f"round {i + 1}")
             records += recs
             if not recs or i == len(sizes) - 1:
                 break
             ranked = sorted(recs, key=lambda r: r["mean"], reverse=_higher_is_better(metric))
-            survivors = [{d.name: r[d.name] for d in dims} for r in ranked[: max(1, math.ceil(len(ranked) / factor))]]
+            survivors = [
+                {d.name: r[d.name] for d in dims}
+                for r in ranked[: max(1, math.ceil(len(ranked) / factor))]
+            ]
 
     if not records:
         if stopped:
@@ -605,7 +637,9 @@ def tune(
 
     df = pd.DataFrame(records)
     # rank on the largest number of rows a candidate reached (halving)
-    df = df.sort_values(["rows", "mean"], ascending=[False, not _higher_is_better(metric)]).reset_index(drop=True)
+    df = df.sort_values(
+        ["rows", "mean"], ascending=[False, not _higher_is_better(metric)]
+    ).reset_index(drop=True)
     df.insert(0, "rank", np.arange(1, len(df) + 1))
     names = [d.name for d in dims]
     best = df.iloc[0]
@@ -664,7 +698,16 @@ def _narrow(dims: list[_Dim], top: list[dict[str, Any]]) -> list[_Dim]:
         else:
             span = (hi - lo) if hi > lo else (d.high - d.low) / 4
             lo2, hi2 = lo - 0.25 * span, hi + 0.25 * span
-        out.append(_Dim(d.name, low=max(d.low, lo2), high=min(d.high, hi2), n=d.n, log=d.log, integer=d.integer))
+        out.append(
+            _Dim(
+                d.name,
+                low=max(d.low, lo2),
+                high=min(d.high, hi2),
+                n=d.n,
+                log=d.log,
+                integer=d.integer,
+            )
+        )
     return out
 
 

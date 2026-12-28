@@ -228,7 +228,9 @@ def dtree_example(example_id: str) -> dict[str, Any]:
     for e in EXAMPLES:
         if e["id"] == example_id:
             return _load(e)
-    raise ValueError(f"No decision tree example '{example_id}'. Available: {[e['id'] for e in EXAMPLES]}")
+    raise ValueError(
+        f"No decision tree example '{example_id}'. Available: {[e['id'] for e in EXAMPLES]}"
+    )
 
 
 def _make_module_callable() -> None:

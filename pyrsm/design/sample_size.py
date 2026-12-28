@@ -2,8 +2,8 @@ import math
 
 from scipy.stats import norm
 
-from pyrsm.utils import format_nr
 from pyrsm.basics import display_utils as du
+from pyrsm.utils import format_nr
 
 
 class sample_size:

@@ -12,6 +12,8 @@ from __future__ import annotations
 import numpy as np
 import polars as pl
 
+from pyrsm.basics import display_utils as du
+from pyrsm.data_scope import apply_scope, print_dropped, print_scope
 from pyrsm.utils import format_nr
 
 from ._correlation import heterogeneous_corr
@@ -19,7 +21,6 @@ from ._label_layout import layout_labels
 from ._plotting import as_plot_result, symmetric_limit
 from ._utils import (
     ROTATIONS,
-    apply_filter,
     as_numeric_matrix,
     does_vary,
     factor_scores,
@@ -30,8 +31,6 @@ from ._utils import (
     principal,
     standardize,
 )
-from pyrsm.data_scope import apply_scope, print_dropped, print_scope
-from pyrsm.basics import display_utils as du
 
 __all__ = ["full_factor", "clean_loadings"]
 
@@ -175,9 +174,7 @@ class full_factor:
         method = _method_aliases[key]
         valid_rotations = ROTATIONS
         if rotation not in valid_rotations:
-            raise ValueError(
-                f"Unknown rotation '{rotation}'. Choose one of {valid_rotations}."
-            )
+            raise ValueError(f"Unknown rotation '{rotation}'. Choose one of {valid_rotations}.")
         self.name, self.data = get_data(data)
 
         # The data scope, applied before anything is measured: filter, then
@@ -203,9 +200,11 @@ class full_factor:
         # (filtered / null rows get a missing value). The index is numbered on
         # the unscoped frame and then scoped, so a row that survives the scope
         # still knows where it came from.
-        work = apply_scope(
-            unscoped.with_row_index("__row_idx__"), data_filter, sort, slice
-        ).select(["__row_idx__", *self.vars]).drop_nulls()
+        work = (
+            apply_scope(unscoped.with_row_index("__row_idx__"), data_filter, sort, slice)
+            .select(["__row_idx__", *self.vars])
+            .drop_nulls()
+        )
         # rows with a missing value in any selected variable (listwise, as R)
         self.nobs_dropped = self.data.height - work.height
         self._orig_height = unscoped.height
@@ -257,7 +256,9 @@ class full_factor:
 
     # -- output ---------------------------------------------------------------
 
-    def summary(self, cutoff: float = 0.0, fsort: bool = False, dec: int = 2, plain: bool = True) -> None:
+    def summary(
+        self, cutoff: float = 0.0, fsort: bool = False, dec: int = 2, plain: bool = True
+    ) -> None:
         """Print Radiant-style factor-analysis output.
 
         ``plain=False`` in a notebook (or a rendered Quarto report) shows the formatted report Radiant shows.
@@ -413,11 +414,7 @@ class full_factor:
         else:
             lim = max(1.0, symmetric_limit(loadings, pad=1.05))
 
-        pairs = [
-            (i, j)
-            for i in range(self.nr_fact - 1)
-            for j in range(i + 1, self.nr_fact)
-        ]
+        pairs = [(i, j) for i in range(self.nr_fact - 1) for j in range(i + 1, self.nr_fact)]
         out = [self._plot_pair(plots, i, j, lim, fontsz, seed) for i, j in pairs]
         return as_plot_result(out)
 
@@ -459,22 +456,31 @@ class full_factor:
                     )
                     + geom_point(adat, aes(x="x", y="y"), color=LINE)
                 )
-            return g + labs(
-                title="Attribute loadings",
-                subtitle=(
-                    f"Respondent scores x {scale:.2f}"
-                    if "resp" in plots and abs(scale - 1) > 1e-9
-                    else None
-                ),
-                x=self.fnames[i],
-                y=self.fnames[j],
-            ) + theme_pyrsm()
+            return (
+                g
+                + labs(
+                    title="Attribute loadings",
+                    subtitle=(
+                        f"Respondent scores x {scale:.2f}"
+                        if "resp" in plots and abs(scale - 1) > 1e-9
+                        else None
+                    ),
+                    x=self.fnames[i],
+                    y=self.fnames[j],
+                )
+                + theme_pyrsm()
+            )
 
         if "attr" not in plots:
             return base(lim)
 
         lay = layout_labels(
-            base, x, y, self.vars, size=fontsz * 2, lim=lim,
+            base,
+            x,
+            y,
+            self.vars,
+            size=fontsz * 2,
+            lim=lim,
             background=np.column_stack([sx, sy]) if "resp" in plots else None,
             segments=[(0.0, 0.0, float(a), float(b)) for a, b in zip(x, y)],
             segment_owner=list(range(len(x))),
@@ -484,10 +490,15 @@ class full_factor:
         if lay.leader.any():
             ex, ey = lay.leader_ends()
             ldat = pl.DataFrame(
-                {"x": lay.x[lay.leader], "y": lay.y[lay.leader],
-                 "xend": ex[lay.leader], "yend": ey[lay.leader]}
+                {
+                    "x": lay.x[lay.leader],
+                    "y": lay.y[lay.leader],
+                    "xend": ex[lay.leader],
+                    "yend": ey[lay.leader],
+                }
             ).to_pandas()
-            g = g + geom_segment(ldat, aes(x="x", y="y", xend="xend", yend="yend"),
-                                 color=MUTED, size=0.3)
+            g = g + geom_segment(
+                ldat, aes(x="x", y="y", xend="xend", yend="yend"), color=MUTED, size=0.3
+            )
         tdat = pl.DataFrame({"x": lay.lx, "y": lay.ly, "label": self.vars}).to_pandas()
         return g + geom_text(tdat, aes(x="x", y="y", label="label"), size=fontsz * 2)

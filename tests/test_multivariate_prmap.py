@@ -18,11 +18,7 @@ def _visible_label_boxes(g):
     ax = fig.axes[0]
     renderer = fig.canvas.get_renderer()
     ax_box = ax.get_window_extent(renderer)
-    boxes = {
-        t.get_text(): t.get_window_extent(renderer)
-        for t in ax.texts
-        if t.get_visible()
-    }
+    boxes = {t.get_text(): t.get_window_extent(renderer) for t in ax.texts if t.get_visible()}
     contained = {
         label: (
             box.x0 >= ax_box.x0
@@ -35,13 +31,9 @@ def _visible_label_boxes(g):
     overlaps = []
     items = list(boxes.items())
     for i, (label_a, box_a) in enumerate(items):
-        shrunk_a = Bbox.from_extents(
-            box_a.x0 + 1, box_a.y0 + 1, box_a.x1 - 1, box_a.y1 - 1
-        )
-        for label_b, box_b in items[i + 1:]:
-            shrunk_b = Bbox.from_extents(
-                box_b.x0 + 1, box_b.y0 + 1, box_b.x1 - 1, box_b.y1 - 1
-            )
+        shrunk_a = Bbox.from_extents(box_a.x0 + 1, box_a.y0 + 1, box_a.x1 - 1, box_a.y1 - 1)
+        for label_b, box_b in items[i + 1 :]:
+            shrunk_b = Bbox.from_extents(box_b.x0 + 1, box_b.y0 + 1, box_b.x1 - 1, box_b.y1 - 1)
             if shrunk_a.overlaps(shrunk_b):
                 overlaps.append((label_a, label_b))
     legend = ax.get_legend()
@@ -99,7 +91,10 @@ def test_prmap_3d_parity(mv_data, mv_ref):
     assert pm.loadings.shape == (7, 3)
     Lref = mv_mat(ref["loadings"])
     # align columns by absolute value (varimax column order can differ in 3D)
-    assert np.abs(np.sort(np.abs(pm.loadings), axis=None) - np.sort(np.abs(Lref), axis=None)).max() < 1e-5
+    assert (
+        np.abs(np.sort(np.abs(pm.loadings), axis=None) - np.sort(np.abs(Lref), axis=None)).max()
+        < 1e-5
+    )
 
 
 def test_prmap_plot_components(mv_data):
@@ -109,6 +104,7 @@ def test_prmap_plot_components(mv_data):
         "good_value:cluttered",
         pref=["segment1", "segment2"],
     )
+
     def n_seg(g):
         return sum(type(la.geom).__name__ == "geom_segment" for la in g.layers)
 
@@ -174,7 +170,10 @@ def test_prmap_store_matches_r(mv_data, mv_ref, key):
     df = mv_data("retailers" if key.startswith("retailers") else "computer")
     if key == "computer_na":
         df = df.with_columns(
-            pl.when(pl.int_range(pl.len()) == 1).then(None).otherwise(pl.col("value")).alias("value")
+            pl.when(pl.int_range(pl.len()) == 1)
+            .then(None)
+            .otherwise(pl.col("value"))
+            .alias("value")
         )
     pm = prmap(
         {"data": df},

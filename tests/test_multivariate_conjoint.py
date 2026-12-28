@@ -90,9 +90,7 @@ def test_conjoint_predict_expand_grid(mv_data):
 
 def test_conjoint_interaction_parity(mv_data, mv_ref):
     ref = mv_ref("conjoint_mp3_int")
-    cj = conjoint(
-        {"mp3": mv_data("mp3")}, rvar="Rating", evar="Memory:Shape", int="Memory:Shape"
-    )
+    cj = conjoint({"mp3": mv_data("mp3")}, rvar="Rating", evar="Memory:Shape", int="Memory:Shape")
     rco = dict(zip(ref["coeff"]["label"], ref["coeff"]["coefficient"]))
     pco = dict(zip(cj.coeff["label"].to_list(), cj.coeff["coefficient"].to_list()))
     assert set(rco) == set(pco)
@@ -155,8 +153,13 @@ def test_conjoint_pred_cmd_string(mv_data):
     )
     # equivalent to the dict expand-grid form
     grid2 = cj.predict(
-        pred_cmd={"Memory": ["4GB", "8GB"], "Radio": "Yes", "Size": "Small",
-                  "Price": "$50", "Shape": "Square"}
+        pred_cmd={
+            "Memory": ["4GB", "8GB"],
+            "Radio": "Yes",
+            "Size": "Small",
+            "Price": "$50",
+            "Shape": "Square",
+        }
     )
     assert grid.height == 2
     assert np.allclose(grid["Prediction"].to_numpy(), grid2["Prediction"].to_numpy())
@@ -264,8 +267,15 @@ def _pred_case(cj, df, ref, key):
 
 @pytest.mark.parametrize(
     "key",
-    ["pred_cmd", "pred_cmd_partial", "pred_cmd_se", "pred_data", "pred_data_cmd",
-     "pred_by_cmd", "pred_by_data"],
+    [
+        "pred_cmd",
+        "pred_cmd_partial",
+        "pred_cmd_se",
+        "pred_data",
+        "pred_data_cmd",
+        "pred_by_cmd",
+        "pred_by_data",
+    ],
 )
 def test_conjoint_predict_columns_match_r(mv_data, mv_ref, key):
     ref = mv_ref("conjoint_predict_columns")

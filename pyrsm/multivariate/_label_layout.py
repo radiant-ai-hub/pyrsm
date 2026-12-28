@@ -94,7 +94,7 @@ def measure_labels(base, labels, size: float):
         ax = fig.axes[0]
         dpi = fig.dpi
         bb = ax.get_window_extent(renderer)
-        texts = ax.texts[-len(labels):] if labels else []
+        texts = ax.texts[-len(labels) :] if labels else []
         sizes = np.array(
             [
                 [e.width / dpi, e.height / dpi]
@@ -141,7 +141,7 @@ def _overlap(rects, others):
 def _segment_cut(rects, segs):
     """Length of each segment inside each rect (Liang-Barsky), summed (C,)."""
     total = np.zeros(rects.shape[0])
-    for (sx0, sy0, sx1, sy1) in segs:
+    for sx0, sy0, sx1, sy1 in segs:
         dx, dy = sx1 - sx0, sy1 - sy0
         t0 = np.zeros(rects.shape[0])
         t1 = np.ones(rects.shape[0])
@@ -165,8 +165,23 @@ def _segment_cut(rects, segs):
     return total
 
 
-def _solve(P, W, H, *, prefer, bound, gap, step, obstacles, segs, own_segs, seed, restarts=6,
-           marks=None, rings=6):
+def _solve(
+    P,
+    W,
+    H,
+    *,
+    prefer,
+    bound,
+    gap,
+    step,
+    obstacles,
+    segs,
+    own_segs,
+    seed,
+    restarts=6,
+    marks=None,
+    rings=6,
+):
     """Choose one candidate per label; returns centers (n x 2) and ring (n,)."""
     n = P.shape[0]
     cands, unary = [], []
@@ -178,11 +193,9 @@ def _solve(P, W, H, *, prefer, bound, gap, step, obstacles, segs, own_segs, seed
         )
         area = W[i] * H[i]
         # outside the panel: the overhang, relative to the label's size
-        over = (
-            np.clip(-bound - rect[:, 0], 0, None) + np.clip(rect[:, 1] - bound, 0, None)
-        ) / W[i] + (
-            np.clip(-bound - rect[:, 2], 0, None) + np.clip(rect[:, 3] - bound, 0, None)
-        ) / H[i]
+        over = (np.clip(-bound - rect[:, 0], 0, None) + np.clip(rect[:, 1] - bound, 0, None)) / W[
+            i
+        ] + (np.clip(-bound - rect[:, 2], 0, None) + np.clip(rect[:, 3] - bound, 0, None)) / H[i]
         # points covered: every label's point (heavily), background points (lightly)
         cost = OUTSIDE * over
         if obstacles is not None and len(obstacles):
@@ -356,9 +369,19 @@ def layout_labels(
         # more and wider rings until no two labels overlap (crowded points)
         for nrings in (6, 12, 24):
             centers, rings, rects = _solve(
-                P, W, H, prefer=np.asarray(prefer, dtype=float), bound=bound, gap=gap,
-                step=float(np.median(H)) * 1.2, obstacles=bg, segs=segs, own_segs=owner,
-                seed=seed, marks=mk, rings=nrings,
+                P,
+                W,
+                H,
+                prefer=np.asarray(prefer, dtype=float),
+                bound=bound,
+                gap=gap,
+                step=float(np.median(H)) * 1.2,
+                obstacles=bg,
+                segs=segs,
+                own_segs=owner,
+                seed=seed,
+                marks=mk,
+                rings=nrings,
             )
             if not _any_overlap(rects):
                 break
@@ -371,6 +394,12 @@ def layout_labels(
         # widen the axes so the labels fit (label sizes grow with the range too)
         cur = min(lim * max_lim_factor, cur * max(need / bound, 1.03))
     return LabelLayout(
-        x=x, y=y, lx=centers[:, 0], ly=centers[:, 1], leader=rings > 0,
-        lim=cur, width=W, height=H,
+        x=x,
+        y=y,
+        lx=centers[:, 0],
+        ly=centers[:, 1],
+        leader=rings > 0,
+        lim=cur,
+        width=W,
+        height=H,
     )

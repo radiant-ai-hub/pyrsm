@@ -6,10 +6,10 @@ import polars as pl
 
 import pyrsm.basics.display_utils as du
 import pyrsm.basics.utils as bu
-from pyrsm.utils import check_dataframe, ifelse, sig_stars
 from pyrsm.data_scope import apply_scope, print_scope
-from pyrsm.plot_utils import plot_each
 from pyrsm.plot_style import ALPHA, COMP, FILL, REF, theme_pyrsm
+from pyrsm.plot_utils import plot_each
+from pyrsm.utils import check_dataframe, ifelse, sig_stars
 
 
 @lru_cache(maxsize=1)
@@ -148,14 +148,10 @@ class single_prop:
             z_square_n = zc**2 / self.n
             denominator = 1 + z_square_n
             lower_limit = (
-                self.p
-                + z_square_n / 2
-                - zc * np.sqrt(self.se**2 + z_square_n / (4 * self.n))
+                self.p + z_square_n / 2 - zc * np.sqrt(self.se**2 + z_square_n / (4 * self.n))
             ) / denominator
             upper_limit = (
-                self.p
-                + z_square_n / 2
-                + zc * np.sqrt(self.se**2 + z_square_n / (4 * self.n))
+                self.p + z_square_n / 2 + zc * np.sqrt(self.se**2 + z_square_n / (4 * self.n))
             ) / denominator
             return [lower_limit, upper_limit]
 
@@ -375,7 +371,6 @@ class single_prop:
             scale_y_continuous,
         )
 
-
         combined = plot_each(lambda p: self.plot(plots=p), plots)
         if combined is not None:
             return combined
@@ -384,9 +379,7 @@ class single_prop:
             # Get value counts as proportions using polars
             counts = self.data.group_by(self.var).len().sort(self.var)
             total = counts["len"].sum()
-            proportions = counts.with_columns(
-                (pl.col("len") / total).alias("proportion")
-            )
+            proportions = counts.with_columns((pl.col("len") / total).alias("proportion"))
 
             p = (
                 ggplot(proportions, aes(x=self.var, y="proportion"))
@@ -413,7 +406,9 @@ class single_prop:
                 ggplot(data, aes(x="sim"))
                 + hist
                 + labs(x=f'Level "{self.lev}" in variable {self.var}', y="Frequency")
-                + ggtitle(f'Simulated proportions if null hyp. is true ("{self.lev}" in {self.var})')
+                + ggtitle(
+                    f'Simulated proportions if null hyp. is true ("{self.lev}" in {self.var})'
+                )
                 + theme_pyrsm()
             )
             p = p + ReferenceLine.vline(self.comp_value, color=COMP, linetype="solid")

@@ -467,8 +467,8 @@ class Node:
     surrogate: list = field(default_factory=list)
     lastsurrogate: int = 0
     idx: np.ndarray | None = None  # observations, kept for lazy surrogates
-    left: "Node | None" = None
-    right: "Node | None" = None
+    left: Node | None = None
+    right: Node | None = None
 
     @property
     def is_leaf(self) -> bool:
@@ -522,12 +522,8 @@ class _Builder:
         self.which = np.ones(self.n, dtype=np.int64)
         # sort order of each continuous variable, once and for all, with the
         # same (unstable) quicksort as rpart so tied values line up the same way
-        self.order = [
-            _mysort(X[:, v]) if self.ncat[v] == 0 else None for v in range(self.nvar)
-        ]
-        self.rank = [
-            np.argsort(o, kind="stable") if o is not None else None for o in self.order
-        ]
+        self.order = [_mysort(X[:, v]) if self.ncat[v] == 0 else None for v in range(self.nvar)]
+        self.rank = [np.argsort(o, kind="stable") if o is not None else None for o in self.order]
 
     # -- helpers ------------------------------------------------------------
     def _sorted(self, idx: np.ndarray, v: int) -> np.ndarray:
@@ -597,9 +593,7 @@ class _Builder:
             if tempcp > me.left.complexity:
                 left_risk = me.left.risk
                 left_split = 0
-                tempcp = (me.risk - (left_risk + right_risk)) / (
-                    left_split + right_split + 1
-                )
+                tempcp = (me.risk - (left_risk + right_risk)) / (left_split + right_split + 1)
                 if tempcp > me.right.complexity:
                     right_risk = me.right.risk
                     right_split = 0
@@ -611,9 +605,7 @@ class _Builder:
                 left_risk = me.left.risk
                 left_split = 0
 
-        me.complexity = (me.risk - (left_risk + right_risk)) / (
-            left_split + right_split + 1
-        )
+        me.complexity = (me.risk - (left_risk + right_risk)) / (left_split + right_split + 1)
         if me.complexity <= self.alpha:
             # all was in vain: this node doesn't split after all
             me.left = me.right = None
@@ -642,8 +634,9 @@ class _Builder:
                 self.iscale = improve
             if improve > self.iscale * 1e-10:
                 if nc == 0:
-                    s = Split(var=i, improve=improve, count=k, ncat=0, spoint=split,
-                              direction=csplit)
+                    s = Split(
+                        var=i, improve=improve, count=k, ncat=0, spoint=split, direction=csplit
+                    )
                 else:
                     s = Split(var=i, improve=improve, count=k, ncat=nc, csplit=csplit)
                 _insert_split(me.primary, s, self.maxpri)
@@ -682,11 +675,17 @@ class _Builder:
                 continue
             nc = self.ncat[i]
             if nc == 0:
-                s = Split(var=i, improve=agreement, count=0, ncat=0, spoint=split,
-                          direction=csplit, adj=adj)
+                s = Split(
+                    var=i,
+                    improve=agreement,
+                    count=0,
+                    ncat=0,
+                    spoint=split,
+                    direction=csplit,
+                    adj=adj,
+                )
             else:
-                s = Split(var=i, improve=agreement, count=0, ncat=nc, csplit=csplit,
-                          adj=adj)
+                s = Split(var=i, improve=agreement, count=0, ncat=nc, csplit=csplit, adj=adj)
             _insert_split(me.surrogate, s, self.maxsur)
 
     # -- choose_surg.c ------------------------------------------------------
@@ -838,8 +837,7 @@ class _CpTable:
     sorted from the largest cp (the root) to the smallest."""
 
     def __init__(self, root: Node):
-        self.rows = [dict(cp=root.complexity, risk=root.risk, nsplit=0, xrisk=0.0,
-                          xstd=0.0)]
+        self.rows = [dict(cp=root.complexity, risk=root.risk, nsplit=0, xrisk=0.0, xstd=0.0)]
 
     def make_cp_list(self, me: Node, parent: float, alpha: float) -> None:
         if me.complexity > parent:
@@ -858,8 +856,7 @@ class _CpTable:
                 if me_cp > row["cp"]:
                     pos = k
                     break
-            self.rows.insert(pos, dict(cp=me_cp, risk=0.0, nsplit=0, xrisk=0.0,
-                                       xstd=0.0))
+            self.rows.insert(pos, dict(cp=me_cp, risk=0.0, nsplit=0, xrisk=0.0, xstd=0.0))
 
     def make_cp_table(self, me: Node, parent: float, nsplit: int) -> int:
         if me.left is not None:
@@ -924,8 +921,9 @@ class RRandom:
                 return dv
 
 
-def r_sample_xgroups(nobs: int, xval: int, seed: int | None = None,
-                     rng: "RRandom | None" = None) -> np.ndarray:
+def r_sample_xgroups(
+    nobs: int, xval: int, seed: int | None = None, rng: RRandom | None = None
+) -> np.ndarray:
     """``set.seed(seed); sample(rep(1:xval, length.out = nobs), nobs)``.
 
     Pass ``rng`` instead of ``seed`` to continue an existing R random stream.
@@ -944,7 +942,7 @@ def r_sample_xgroups(nobs: int, xval: int, seed: int | None = None,
     return out
 
 
-def r_sample_int_replace(k: int, n: int, rng: "RRandom") -> np.ndarray:
+def r_sample_int_replace(k: int, n: int, rng: RRandom) -> np.ndarray:
     """``sample(k, n, replace = TRUE)`` drawing from ``rng`` (values 1..k)."""
     return np.array([int(rng.unif_index(k)) + 1 for _ in range(n)], dtype=np.int64)
 
@@ -1069,15 +1067,13 @@ class RPartFit:
         return dict(items)
 
     # -- prune.rpart.R / snip.rpart.R -----------------------------------------
-    def prune(self, cp: float) -> "RPartFit":
+    def prune(self, cp: float) -> RPartFit:
         """Snip every internal node with complexity <= cp (relative scale)."""
         import copy
 
         new = copy.copy(self)
         new.root = copy.deepcopy(self.root)
-        toss = [
-            r["id"] for r in self.frame if (not r["leaf"]) and r["complexity"] <= cp
-        ]
+        toss = [r["id"] for r in self.frame if (not r["leaf"]) and r["complexity"] <= cp]
         if not toss:
             return self
 
@@ -1198,10 +1194,16 @@ def rpart_fit(
     else:
         raise ValueError("method must be 'anova' or 'class'")
 
-    control = dict(minsplit=minsplit, minbucket=minbucket, cp=cp,
-                   maxcompete=maxcompete, maxsurrogate=maxsurrogate,
-                   usesurrogate=usesurrogate, surrogatestyle=surrogatestyle,
-                   maxdepth=maxdepth)
+    control = dict(
+        minsplit=minsplit,
+        minbucket=minbucket,
+        cp=cp,
+        maxcompete=maxcompete,
+        maxsurrogate=maxsurrogate,
+        usesurrogate=usesurrogate,
+        surrogatestyle=surrogatestyle,
+        maxdepth=maxdepth,
+    )
     b = _Builder(X, ncat, y, wt, meth, control)
 
     all_idx = np.arange(n)

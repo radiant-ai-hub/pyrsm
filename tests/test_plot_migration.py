@@ -51,9 +51,7 @@ class PlotComparison:
         new_path = COMPARISON_DIR / f"{test_name}_new.png"
         new_plot = new_plot_func()
         if hasattr(new_plot, "save"):
-            new_plot.save(
-                new_path, width=figsize[0], height=figsize[1], dpi=150, verbose=False
-            )
+            new_plot.save(new_path, width=figsize[0], height=figsize[1], dpi=150, verbose=False)
 
         # Combine into side-by-side comparison image
         comparison_path = COMPARISON_DIR / f"{test_name}_comparison.png"

@@ -7,10 +7,10 @@ import polars as pl
 
 import pyrsm.basics.display_utils as du
 import pyrsm.basics.utils as bu
-from pyrsm.utils import check_dataframe, ifelse, sig_stars
 from pyrsm.data_scope import apply_scope, print_scope
-from pyrsm.plot_utils import plot_each
 from pyrsm.plot_style import ALPHA, FILL, SE, theme_pyrsm
+from pyrsm.plot_utils import plot_each
+from pyrsm.utils import check_dataframe, ifelse, sig_stars
 
 
 @lru_cache(maxsize=1)
@@ -275,12 +275,8 @@ class compare_props:
             adjusted_pvals = multitest.multipletests(
                 self.comp_stats["p.value"].to_list(), method=self.adjust, alpha=alpha
             )[1]
-            self.comp_stats = self.comp_stats.with_columns(
-                pl.Series("p.value", adjusted_pvals)
-            )
-            self.comp_stats = self.comp_stats.with_columns(
-                pl.Series("", sig_stars(adjusted_pvals))
-            )
+            self.comp_stats = self.comp_stats.with_columns(pl.Series("p.value", adjusted_pvals))
+            self.comp_stats = self.comp_stats.with_columns(pl.Series("", sig_stars(adjusted_pvals)))
 
     def summary(self, extra=False, dec: int = 3, plain: bool = True) -> None:
         """
@@ -301,7 +297,9 @@ class compare_props:
             # Radiant's formatted report (pyrsm.report), as its Summary tab shows it
             from pyrsm.basics.report import compare_props_report
 
-            return du.show_report(self, compare_props_report(self, extra=extra, dec=dec), extra=extra, dec=dec)
+            return du.show_report(
+                self, compare_props_report(self, extra=extra, dec=dec), extra=extra, dec=dec
+            )
         display = du.SummaryDisplay(
             header_func=self._summary_header,
             plain_func=lambda e, d: self._summary_plain(e, d),
@@ -324,9 +322,7 @@ class compare_props:
         comp_stats = self.comp_stats.clone()
         if not extra:
             cols = comp_stats.columns
-            comp_stats = comp_stats.select(
-                [cols[0], cols[1], cols[2], cols[3], cols[-1]]
-            )
+            comp_stats = comp_stats.select([cols[0], cols[1], cols[2], cols[3], cols[-1]])
 
         # Format p-values
         comp_stats = comp_stats.with_columns(du.format_pval_expr("p.value", dec))
@@ -354,9 +350,7 @@ class compare_props:
         comp_stats = self.comp_stats.clone()
         if not extra:
             cols = comp_stats.columns
-            comp_stats = comp_stats.select(
-                [cols[0], cols[1], cols[2], cols[3], cols[-1]]
-            )
+            comp_stats = comp_stats.select([cols[0], cols[1], cols[2], cols[3], cols[-1]])
 
         # Format p-values
         comp_stats = comp_stats.with_columns(du.format_pval_expr("p.value", dec))
@@ -409,7 +403,6 @@ class compare_props:
             position_dodge,
         )
 
-
         combined = plot_each(lambda p: self.plot(plots=p), plots)
         if combined is not None:
             return combined
@@ -417,10 +410,7 @@ class compare_props:
         if plots == "bar":
             # Compute mean proportions by var1
             data = self.data.select([self.var1, self.var2]).with_columns(
-                pl.when(pl.col(self.var2) == self.lev)
-                .then(1.0)
-                .otherwise(0.0)
-                .alias("proportion")
+                pl.when(pl.col(self.var2) == self.lev).then(1.0).otherwise(0.0).alias("proportion")
             )
             means = data.group_by(self.var1).agg(
                 pl.col("proportion").mean().alias("mean_prop"),
@@ -436,7 +426,9 @@ class compare_props:
                 ggplot(means, aes(x=self.var1, y="mean_prop"))
                 + geom_col(fill=FILL, alpha=ALPHA)
                 + geom_errorbar(aes(ymin="mean_prop - me", ymax="mean_prop + me"), width=0.1)
-                + geom_errorbar(aes(ymin="mean_prop - se", ymax="mean_prop + se"), width=0.05, color=SE)
+                + geom_errorbar(
+                    aes(ymin="mean_prop - se", ymax="mean_prop + se"), width=0.05, color=SE
+                )
                 + labs(x=self.var1, y=f"Proportion ({self.lev})")
                 + ggtitle(f'Proportion comparison: "{self.lev}" in {self.var2}')
                 + theme_pyrsm()
@@ -445,11 +437,7 @@ class compare_props:
 
         elif plots == "dodge":
             # Compute proportions using polars
-            counts = (
-                self.data.select([self.var1, self.var2])
-                .group_by([self.var1, self.var2])
-                .len()
-            )
+            counts = self.data.select([self.var1, self.var2]).group_by([self.var1, self.var2]).len()
             totals = counts.group_by(self.var1).agg(pl.col("len").sum().alias("total"))
             proportions = counts.join(totals, on=self.var1).with_columns(
                 (pl.col("len") / pl.col("total")).alias("proportion")

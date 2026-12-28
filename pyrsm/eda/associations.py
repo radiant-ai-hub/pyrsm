@@ -38,9 +38,7 @@ def _numeric_numeric(pair: pl.DataFrame, var1: str, var2: str, method: str):
 def _categorical_categorical(pair: pl.DataFrame, var1: str, var2: str):
     """Compute Cramer's V and chi-square p-value."""
     table = pair.to_pandas()
-    contingency = (
-        table.groupby([var1, var2], observed=False).size().unstack(fill_value=0)
-    )
+    contingency = table.groupby([var1, var2], observed=False).size().unstack(fill_value=0)
     if contingency.shape[0] < 2 or contingency.shape[1] < 2:
         return None, None
     chi2, p_value, _, _ = stats.chi2_contingency(contingency.to_numpy())
@@ -54,9 +52,7 @@ def _categorical_numeric(pair: pl.DataFrame, cat: str, num: str):
     """Compute eta-squared and one-way ANOVA p-value."""
     grouped = pair.group_by(cat, maintain_order=True).agg(pl.col(num).alias("values"))
     groups = [
-        np.asarray(values, dtype=float)
-        for values in grouped["values"].to_list()
-        if len(values) > 0
+        np.asarray(values, dtype=float) for values in grouped["values"].to_list() if len(values) > 0
     ]
     groups = [g for g in groups if np.isfinite(g).all()]
     if len(groups) < 2:

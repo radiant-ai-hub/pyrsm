@@ -30,26 +30,22 @@ import polars as pl
 import pytest
 
 import pyrsm as rsm
+from pyrsm.data_scope import apply_scope, get_data, sort_code
 from pyrsm.model.logistic import logistic
 from pyrsm.model.mlp import mlp
 from pyrsm.model.regress import regress
-from pyrsm.data_scope import apply_scope, get_data, sort_code
 
 DATA = Path(__file__).resolve().parents[1] / "examples" / "data"
 
 
 @pytest.fixture(scope="module")
 def diamonds() -> pl.DataFrame:
-    return pl.read_parquet(DATA / "data" / "diamonds.parquet").with_row_index(
-        "rid", offset=1
-    )
+    return pl.read_parquet(DATA / "data" / "diamonds.parquet").with_row_index("rid", offset=1)
 
 
 @pytest.fixture(scope="module")
 def titanic() -> pl.DataFrame:
-    return pl.read_parquet(DATA / "data" / "titanic.parquet").with_row_index(
-        "rid", offset=1
-    )
+    return pl.read_parquet(DATA / "data" / "titanic.parquet").with_row_index("rid", offset=1)
 
 
 @pytest.fixture(scope="module")
@@ -73,29 +69,140 @@ def _manual(df, data_filter, sort_cols, descending, n):
 _MTCARS = pl.DataFrame(
     {
         "name": [
-            "Mazda RX4", "Mazda RX4 Wag", "Datsun 710", "Hornet 4 Drive",
-            "Hornet Sportabout", "Valiant", "Duster 360", "Merc 240D",
-            "Merc 230", "Merc 280", "Merc 280C", "Merc 450SE", "Merc 450SL",
-            "Merc 450SLC", "Cadillac Fleetwood", "Lincoln Continental",
-            "Chrysler Imperial", "Fiat 128", "Honda Civic", "Toyota Corolla",
-            "Toyota Corona", "Dodge Challenger", "AMC Javelin", "Camaro Z28",
-            "Pontiac Firebird", "Fiat X1-9", "Porsche 914-2", "Lotus Europa",
-            "Ford Pantera L", "Ferrari Dino", "Maserati Bora", "Volvo 142E",
+            "Mazda RX4",
+            "Mazda RX4 Wag",
+            "Datsun 710",
+            "Hornet 4 Drive",
+            "Hornet Sportabout",
+            "Valiant",
+            "Duster 360",
+            "Merc 240D",
+            "Merc 230",
+            "Merc 280",
+            "Merc 280C",
+            "Merc 450SE",
+            "Merc 450SL",
+            "Merc 450SLC",
+            "Cadillac Fleetwood",
+            "Lincoln Continental",
+            "Chrysler Imperial",
+            "Fiat 128",
+            "Honda Civic",
+            "Toyota Corolla",
+            "Toyota Corona",
+            "Dodge Challenger",
+            "AMC Javelin",
+            "Camaro Z28",
+            "Pontiac Firebird",
+            "Fiat X1-9",
+            "Porsche 914-2",
+            "Lotus Europa",
+            "Ford Pantera L",
+            "Ferrari Dino",
+            "Maserati Bora",
+            "Volvo 142E",
         ],
         "mpg": [
-            21.0, 21.0, 22.8, 21.4, 18.7, 18.1, 14.3, 24.4, 22.8, 19.2, 17.8,
-            16.4, 17.3, 15.2, 10.4, 10.4, 14.7, 32.4, 30.4, 33.9, 21.5, 15.5,
-            15.2, 13.3, 19.2, 27.3, 26.0, 30.4, 15.8, 19.7, 15.0, 21.4,
+            21.0,
+            21.0,
+            22.8,
+            21.4,
+            18.7,
+            18.1,
+            14.3,
+            24.4,
+            22.8,
+            19.2,
+            17.8,
+            16.4,
+            17.3,
+            15.2,
+            10.4,
+            10.4,
+            14.7,
+            32.4,
+            30.4,
+            33.9,
+            21.5,
+            15.5,
+            15.2,
+            13.3,
+            19.2,
+            27.3,
+            26.0,
+            30.4,
+            15.8,
+            19.7,
+            15.0,
+            21.4,
         ],
         "cyl": [
-            6, 6, 4, 6, 8, 6, 8, 4, 4, 6, 6, 8, 8, 8, 8, 8, 8, 4, 4, 4, 4, 8,
-            8, 8, 8, 4, 4, 4, 8, 6, 8, 4,
+            6,
+            6,
+            4,
+            6,
+            8,
+            6,
+            8,
+            4,
+            4,
+            6,
+            6,
+            8,
+            8,
+            8,
+            8,
+            8,
+            8,
+            4,
+            4,
+            4,
+            4,
+            8,
+            8,
+            8,
+            8,
+            4,
+            4,
+            4,
+            8,
+            6,
+            8,
+            4,
         ],
         "disp": [
-            160.0, 160.0, 108.0, 258.0, 360.0, 225.0, 360.0, 146.7, 140.8,
-            167.6, 167.6, 275.8, 275.8, 275.8, 472.0, 460.0, 440.0, 78.7,
-            75.7, 71.1, 120.1, 318.0, 304.0, 350.0, 400.0, 79.0, 120.3, 95.1,
-            351.0, 145.0, 301.0, 121.0,
+            160.0,
+            160.0,
+            108.0,
+            258.0,
+            360.0,
+            225.0,
+            360.0,
+            146.7,
+            140.8,
+            167.6,
+            167.6,
+            275.8,
+            275.8,
+            275.8,
+            472.0,
+            460.0,
+            440.0,
+            78.7,
+            75.7,
+            71.1,
+            120.1,
+            318.0,
+            304.0,
+            350.0,
+            400.0,
+            79.0,
+            120.3,
+            95.1,
+            351.0,
+            145.0,
+            301.0,
+            121.0,
         ],
     }
 )
@@ -105,12 +212,18 @@ def test_get_data_filter_and_rows_mtcars():
     """R: get_data(mtcars, "mpg:disp", filt = "mpg > 20", rows = 1:5)
     == mtcars[mtcars$mpg > 20, c("mpg", "cyl", "disp")][1:5, ]"""
     name, out = get_data(
-        {"mtcars": _MTCARS}, vars=["name", "mpg", "cyl", "disp"],
-        data_filter="mpg > 20", slice="1:5",
+        {"mtcars": _MTCARS},
+        vars=["name", "mpg", "cyl", "disp"],
+        data_filter="mpg > 20",
+        slice="1:5",
     )
     assert name == "mtcars"
     assert out["name"].to_list() == [
-        "Mazda RX4", "Mazda RX4 Wag", "Datsun 710", "Hornet 4 Drive", "Merc 240D"
+        "Mazda RX4",
+        "Mazda RX4 Wag",
+        "Datsun 710",
+        "Hornet 4 Drive",
+        "Merc 240D",
     ]
     assert out["mpg"].to_list() == [21.0, 21.0, 22.8, 21.4, 24.4]
     assert out["disp"].to_list() == [160.0, 160.0, 108.0, 258.0, 146.7]
@@ -140,12 +253,26 @@ def test_filter_data_factor_in(diamonds):
 
 def test_filter_sort_slice_selects_the_rows_r_selects(diamonds):
     """R: get_data(d, "rid", filt = "price > 5000 & cut %in% c('Ideal','Premium')",
-                   arr = "clarity, desc(price)", rows = 1:15)$rid"""
+    arr = "clarity, desc(price)", rows = 1:15)$rid"""
     out = apply_scope(
         diamonds, "price > 5000 and cut in ['Ideal', 'Premium']", "clarity -price", "1:15"
     )
     assert out["rid"].to_list() == [
-        923, 574, 2216, 2379, 805, 2104, 1667, 1748, 835, 2062, 2065, 1181, 585, 2776, 489
+        923,
+        574,
+        2216,
+        2379,
+        805,
+        2104,
+        1667,
+        1748,
+        835,
+        2062,
+        2065,
+        1181,
+        585,
+        2776,
+        489,
     ]
 
 
@@ -209,14 +336,12 @@ def _explore_scoped(df, by=None, **scope):
 
 def test_explore_filter_sort_slice_matches_r(diamonds):
     """R: explore(diamonds, c("price","carat"), fun = c("n_obs","mean","sd"),
-                  data_filter = "price > 5000", arr = "desc(carat)", rows = 1:200)$tab"""
+    data_filter = "price > 5000", arr = "desc(carat)", rows = 1:200)$tab"""
     res = _explore_scoped(diamonds, data_filter="price > 5000", sort="-carat", slice="1:200")
     assert res["variable"].to_list() == ["price", "carat"]
     assert res["n_obs"].to_list() == [200, 200]
     np.testing.assert_allclose(res["mean"].to_numpy(), [13613.88, 1.96515], rtol=1e-10)
-    np.testing.assert_allclose(
-        res["sd"].to_numpy(), [3076.06078375032, 0.25663061756], rtol=1e-9
-    )
+    np.testing.assert_allclose(res["sd"].to_numpy(), [3076.06078375032, 0.25663061756], rtol=1e-9)
 
 
 def test_explore_filter_slice_without_sort_matches_r(diamonds):
@@ -225,34 +350,58 @@ def test_explore_filter_slice_without_sort_matches_r(diamonds):
                data_filter = "price > 5000", rows = 1:200)$tab"""
     res = _explore_scoped(diamonds, data_filter="price > 5000", slice="1:200")
     np.testing.assert_allclose(res["mean"].to_numpy(), [8977.435, 1.3618], rtol=1e-10)
-    np.testing.assert_allclose(
-        res["sd"].to_numpy(), [3763.587943280859, 0.404637389629], rtol=1e-9
-    )
+    np.testing.assert_allclose(res["sd"].to_numpy(), [3763.587943280859, 0.404637389629], rtol=1e-9)
 
 
 def test_explore_grouped_filter_sort_slice_matches_r(diamonds):
     """R: explore(diamonds, c("price","carat"), byvar = "cut", fun = c("n_obs","mean","sd"),
-                  data_filter = "price > 5000", arr = "desc(carat)", rows = 1:200)$tab"""
+    data_filter = "price > 5000", arr = "desc(carat)", rows = 1:200)$tab"""
     res = _explore_scoped(
         diamonds, by="cut", data_filter="price > 5000", sort="-carat", slice="1:200"
     ).sort(["cut", "variable"], descending=[False, True])
     assert res["cut"].cast(pl.Utf8).to_list() == [
-        "Fair", "Fair", "Good", "Good", "Very Good", "Very Good",
-        "Premium", "Premium", "Ideal", "Ideal",
+        "Fair",
+        "Fair",
+        "Good",
+        "Good",
+        "Very Good",
+        "Very Good",
+        "Premium",
+        "Premium",
+        "Ideal",
+        "Ideal",
     ]
     assert res["n_obs"].to_list() == [12, 12, 18, 18, 48, 48, 71, 71, 51, 51]
     np.testing.assert_allclose(
         res["mean"].to_numpy(),
-        [12351.41666666667, 2.0225, 13130.83333333333, 2.00777777778,
-         13404.64583333333, 1.91729166667, 13706.3661971831, 1.98535211268,
-         14149.58823529412, 1.95352941176],
+        [
+            12351.41666666667,
+            2.0225,
+            13130.83333333333,
+            2.00777777778,
+            13404.64583333333,
+            1.91729166667,
+            13706.3661971831,
+            1.98535211268,
+            14149.58823529412,
+            1.95352941176,
+        ],
         rtol=1e-9,
     )
     np.testing.assert_allclose(
         res["sd"].to_numpy(),
-        [3086.302184531259, 0.15190457531, 2967.840435896306, 0.327621653302,
-         3275.64855030094, 0.198169705731, 2929.953286996894, 0.280198047235,
-         3106.61919891364, 0.263361527406],
+        [
+            3086.302184531259,
+            0.15190457531,
+            2967.840435896306,
+            0.327621653302,
+            3275.64855030094,
+            0.198169705731,
+            2929.953286996894,
+            0.280198047235,
+            3106.61919891364,
+            0.263361527406,
+        ],
         rtol=1e-9,
     )
 
@@ -264,10 +413,14 @@ def test_explore_grouped_filter_sort_slice_matches_r(diamonds):
 
 def test_single_mean_filter_sort_slice_matches_r(diamonds):
     """R: single_mean(get_data(d, filt = "cut == 'Ideal'", arr = "desc(carat), rid",
-                               rows = 1:200), "price", comp_value = 4000)$res"""
+    rows = 1:200), "price", comp_value = 4000)$res"""
     sm = rsm.basics.single_mean(
-        {"diamonds": diamonds}, "price", comp_value=4000,
-        data_filter="cut == 'Ideal'", sort="-carat rid", slice="1:200",
+        {"diamonds": diamonds},
+        "price",
+        comp_value=4000,
+        data_filter="cut == 'Ideal'",
+        sort="-carat rid",
+        slice="1:200",
     )
     assert sm.n == 200
     assert sm.df == 199
@@ -280,10 +433,13 @@ def test_single_mean_filter_sort_slice_matches_r(diamonds):
 
 def test_single_mean_slice_without_sort_matches_r(diamonds):
     """R: single_mean(get_data(d, filt = "cut == 'Ideal'", rows = 1:200), "price",
-                      comp_value = 4000)$res -- a different answer than the sorted one."""
+    comp_value = 4000)$res -- a different answer than the sorted one."""
     sm = rsm.basics.single_mean(
-        {"diamonds": diamonds}, "price", comp_value=4000,
-        data_filter="cut == 'Ideal'", slice="1:200",
+        {"diamonds": diamonds},
+        "price",
+        comp_value=4000,
+        data_filter="cut == 'Ideal'",
+        slice="1:200",
     )
     assert sm.mean == pytest.approx(3443.87, rel=1e-12)
     assert sm.t_val == pytest.approx(-2.25762250829, rel=1e-9)
@@ -292,20 +448,22 @@ def test_single_mean_slice_without_sort_matches_r(diamonds):
 
 def test_single_mean_sort_with_ties_then_slice_matches_r(diamonds):
     """R: x <- get_data(d, "price", arr = "cut, desc(color)", rows = 1:10)
-          single_mean(x, "price")$res  # estimate 4828.8, t 2.71670568627"""
-    sm = rsm.basics.single_mean(
-        {"diamonds": diamonds}, "price", sort="cut -color", slice="1:10"
-    )
+    single_mean(x, "price")$res  # estimate 4828.8, t 2.71670568627"""
+    sm = rsm.basics.single_mean({"diamonds": diamonds}, "price", sort="cut -color", slice="1:10")
     assert sm.mean == pytest.approx(4828.8, rel=1e-12)
     assert sm.t_val == pytest.approx(2.71670568627, rel=1e-9)
 
 
 def test_compare_means_filter_sort_slice_matches_r(diamonds):
     """R: compare_means(get_data(d, filt = "price > 5000", arr = "desc(carat), rid",
-                                 rows = 1:300), "cut", "price")"""
+    rows = 1:300), "cut", "price")"""
     cm = rsm.basics.compare_means(
-        {"diamonds": diamonds}, "cut", "price",
-        data_filter="price > 5000", sort="-carat rid", slice="1:300",
+        {"diamonds": diamonds},
+        "cut",
+        "price",
+        data_filter="price > 5000",
+        sort="-carat rid",
+        slice="1:300",
     )
     ds = cm.descriptive_stats.with_columns(pl.col("cut").cast(pl.Utf8))
     ds = {r["cut"]: r for r in ds.iter_rows(named=True)}
@@ -326,22 +484,50 @@ def test_compare_means_filter_sort_slice_matches_r(diamonds):
     # R reports group1 - group2 t-values; pyrsm uses the same orientation
     np.testing.assert_allclose(
         cs["t.value"].to_numpy(),
-        [-0.3797483147016, -1.3975753211799, -1.4026293112056, -2.1578394141236,
-         -1.2064904048988, -1.2183814570933, -2.1484803938425, 0.0848442118149,
-         -1.1229309582852, -1.3303309939273],
+        [
+            -0.3797483147016,
+            -1.3975753211799,
+            -1.4026293112056,
+            -2.1578394141236,
+            -1.2064904048988,
+            -1.2183814570933,
+            -2.1484803938425,
+            0.0848442118149,
+            -1.1229309582852,
+            -1.3303309939273,
+        ],
         rtol=1e-8,
     )
     np.testing.assert_allclose(
         cs["p.value"].to_numpy(),
-        [0.7065163484683, 0.1739756308857, 0.1743613461966, 0.0406391773945,
-         0.2319796275694, 0.2282424811616, 0.0354942987231, 0.9325060629903,
-         0.2634054120894, 0.1852621292773],
+        [
+            0.7065163484683,
+            0.1739756308857,
+            0.1743613461966,
+            0.0406391773945,
+            0.2319796275694,
+            0.2282424811616,
+            0.0354942987231,
+            0.9325060629903,
+            0.2634054120894,
+            0.1852621292773,
+        ],
         rtol=1e-8,
     )
     np.testing.assert_allclose(
         cs["df"].to_numpy(),
-        [33.6802057499, 26.1728976242, 22.5236075746, 25.2628365276, 65.32507347,
-         55.397931481, 63.5245105199, 140.4520504697, 138.8007828244, 163.4729968842],
+        [
+            33.6802057499,
+            26.1728976242,
+            22.5236075746,
+            25.2628365276,
+            65.32507347,
+            55.397931481,
+            63.5245105199,
+            140.4520504697,
+            138.8007828244,
+            163.4729968842,
+        ],
         rtol=1e-9,
     )
 
@@ -360,10 +546,15 @@ def test_compare_means_filter_that_drops_a_level_matches_r(diamonds):
 
 def test_compare_props_filter_sort_slice_matches_r(titanic):
     """R: compare_props(get_data(ti, filt = "sex == 'female'", arr = "desc(fare), rid",
-                                 rows = 1:300), "pclass", "survived", lev = "Yes")"""
+    rows = 1:300), "pclass", "survived", lev = "Yes")"""
     cp = rsm.basics.compare_props(
-        {"titanic": titanic}, "pclass", "survived", lev="Yes",
-        data_filter="sex == 'female'", sort="-fare rid", slice="1:300",
+        {"titanic": titanic},
+        "pclass",
+        "survived",
+        lev="Yes",
+        data_filter="sex == 'female'",
+        sort="-fare rid",
+        slice="1:300",
     )
     ds = cp.descriptive_stats
     assert ds["Yes"].to_list() == [126, 84, 33]
@@ -373,18 +564,20 @@ def test_compare_props_filter_sort_slice_matches_r(titanic):
     )
     cs = cp.comp_stats
     np.testing.assert_allclose(
-        cs["chisq.value"].to_numpy(), [4.09290238753, 73.75072839321, 40.29631205674],
+        cs["chisq.value"].to_numpy(),
+        [4.09290238753, 73.75072839321, 40.29631205674],
         rtol=1e-9,
     )
     np.testing.assert_allclose(
-        cs["p.value"].to_numpy(), [4.30636339776e-02, 8.86315717698e-18, 2.18220523619e-10],
+        cs["p.value"].to_numpy(),
+        [4.30636339776e-02, 8.86315717698e-18, 2.18220523619e-10],
         rtol=1e-7,
     )
 
 
 def test_compare_props_filter_that_drops_a_level_matches_r(titanic):
     """R: compare_props(get_data(ti, filt = "pclass != '1st'"), "pclass", "survived",
-                        lev = "Yes") -> one comparison, chisq 25.0080076018"""
+    lev = "Yes") -> one comparison, chisq 25.0080076018"""
     cp = rsm.basics.compare_props(
         {"titanic": titanic}, "pclass", "survived", lev="Yes", data_filter="pclass != '1st'"
     )
@@ -394,10 +587,14 @@ def test_compare_props_filter_that_drops_a_level_matches_r(titanic):
 
 def test_cross_tabs_filter_sort_slice_matches_r(diamonds):
     """R: cross_tabs(get_data(d, filt = "price > 2000", arr = "desc(price), rid",
-                              rows = 1:1000), "cut", "color")$cst"""
+    rows = 1:1000), "cut", "color")$cst"""
     ct = rsm.basics.cross_tabs(
-        {"diamonds": diamonds}, "cut", "color",
-        data_filter="price > 2000", sort="-price rid", slice="1:1000",
+        {"diamonds": diamonds},
+        "cut",
+        "color",
+        data_filter="price > 2000",
+        sort="-price rid",
+        slice="1:1000",
     )
     assert ct.chisq_test.statistic == pytest.approx(29.8435350244, rel=1e-9)
     assert ct.chisq_test.dof == 24
@@ -406,9 +603,11 @@ def test_cross_tabs_filter_sort_slice_matches_r(diamonds):
 
 def test_cross_tabs_filter_that_drops_levels_matches_r(diamonds):
     """R: cross_tabs(get_data(d, filt = "cut != 'Fair' & clarity != 'I1'"),
-                     "cut", "clarity")$cst -> X-squared 134.32681743, df 18"""
+    "cut", "clarity")$cst -> X-squared 134.32681743, df 18"""
     ct = rsm.basics.cross_tabs(
-        {"diamonds": diamonds}, "cut", "clarity",
+        {"diamonds": diamonds},
+        "cut",
+        "clarity",
         data_filter="cut != 'Fair' and clarity != 'I1'",
     )
     assert ct.chisq_test.statistic == pytest.approx(134.32681743, rel=1e-9)
@@ -417,10 +616,14 @@ def test_cross_tabs_filter_that_drops_levels_matches_r(diamonds):
 
 def test_single_prop_filter_sort_slice_matches_r(titanic):
     """R: single_prop(get_data(ti, filt = "age > 30", arr = "fare, rid", rows = 1:250),
-                      "survived", lev = "Yes")$res"""
+    "survived", lev = "Yes")$res"""
     sp = rsm.basics.single_prop(
-        {"titanic": titanic}, "survived", lev="Yes",
-        data_filter="age > 30", sort="fare rid", slice="1:250",
+        {"titanic": titanic},
+        "survived",
+        lev="Yes",
+        data_filter="age > 30",
+        sort="fare rid",
+        slice="1:250",
     )
     assert sp.n == 250
     assert sp.ns == 71
@@ -448,8 +651,11 @@ def test_correlation_scope_equals_prescoped_data(diamonds):
     running the analysis on data scoped by hand with polars."""
     kwargs = {"vars": ["price", "carat", "depth", "table"]}
     scoped = rsm.basics.correlation(
-        {"diamonds": diamonds}, data_filter="cut in ['Ideal', 'Premium']",
-        sort="-carat rid", slice="1:400", **kwargs,
+        {"diamonds": diamonds},
+        data_filter="cut in ['Ideal', 'Premium']",
+        sort="-carat rid",
+        slice="1:400",
+        **kwargs,
     )
     manual = _manual(
         diamonds, pl.col("cut").is_in(["Ideal", "Premium"]), ["carat", "rid"], [True, False], 400
@@ -503,11 +709,15 @@ def _coef(model, name):
 
 def test_regress_filter_sort_slice_matches_r(diamonds):
     """R: regress(d, "price", c("carat", "clarity"),
-                  data_filter = "cut %in% c('Ideal','Premium')",
-                  arr = "desc(price), rid", rows = 1:500)"""
+    data_filter = "cut %in% c('Ideal','Premium')",
+    arr = "desc(price), rid", rows = 1:500)"""
     reg = regress(
-        {"diamonds": diamonds}, rvar="price", evar=["carat", "clarity"],
-        data_filter="cut in ['Ideal', 'Premium']", sort="-price rid", slice="1:500",
+        {"diamonds": diamonds},
+        rvar="price",
+        evar=["carat", "clarity"],
+        data_filter="cut in ['Ideal', 'Premium']",
+        sort="-price rid",
+        slice="1:500",
     )
     assert reg.fitted.nobs == 500
     r_coef = {  # label: (coefficient, std.error)
@@ -530,9 +740,7 @@ def test_regress_filter_sort_slice_matches_r(diamonds):
 
 def test_regress_slice_without_sort_matches_r(diamonds):
     """R: regress(d, "price", c("carat", "clarity"), rows = 1:500)"""
-    reg = regress(
-        {"diamonds": diamonds}, rvar="price", evar=["carat", "clarity"], slice="1:500"
-    )
+    reg = regress({"diamonds": diamonds}, rvar="price", evar=["carat", "clarity"], slice="1:500")
     assert _coef(reg, "Intercept")["coefficient"] == pytest.approx(-5717.81617246, rel=1e-9)
     assert _coef(reg, "carat")["coefficient"] == pytest.approx(8596.07486769, rel=1e-9)
     assert _coef(reg, "carat")["std.error"] == pytest.approx(116.902423797, rel=1e-9)
@@ -552,7 +760,9 @@ def test_regress_filter_that_drops_a_level_keeps_slopes(diamonds):
     -> carat 8485.453828453 (se 51.1273517293). The numeric slope is
     identified however the empty level is handled."""
     reg = regress(
-        {"diamonds": diamonds}, rvar="price", evar=["carat", "clarity"],
+        {"diamonds": diamonds},
+        rvar="price",
+        evar=["carat", "clarity"],
         data_filter="clarity != 'I1'",
     )
     assert _coef(reg, "carat")["coefficient"] == pytest.approx(8485.453828453, rel=1e-8)
@@ -560,13 +770,21 @@ def test_regress_filter_that_drops_a_level_keeps_slopes(diamonds):
 
 def test_regress_filter_that_drops_a_level_matches_r(diamonds):
     reg = regress(
-        {"diamonds": diamonds}, rvar="price", evar=["carat", "clarity"],
+        {"diamonds": diamonds},
+        rvar="price",
+        evar=["carat", "clarity"],
         data_filter="clarity != 'I1'",
     )
     # R's order: the formula's (carat before clarity); SI2 is the base
     assert reg.coef["index"].to_list() == [
-        "Intercept", "carat", "clarity[SI1]", "clarity[VS2]", "clarity[VS1]",
-        "clarity[VVS2]", "clarity[VVS1]", "clarity[IF]",
+        "Intercept",
+        "carat",
+        "clarity[SI1]",
+        "clarity[VS2]",
+        "clarity[VS1]",
+        "clarity[VVS2]",
+        "clarity[VVS1]",
+        "clarity[IF]",
     ]
     assert _coef(reg, "Intercept")["coefficient"] == pytest.approx(-4041.323510086, rel=1e-8)
     assert _coef(reg, "clarity[SI1]")["coefficient"] == pytest.approx(828.559323059, rel=1e-8)
@@ -575,10 +793,15 @@ def test_regress_filter_that_drops_a_level_matches_r(diamonds):
 
 def test_logistic_filter_sort_slice_matches_r(titanic):
     """R: logistic(ti, "survived", c("pclass", "sex", "age"), lev = "Yes",
-                   data_filter = "age > 10", arr = "desc(fare), rid", rows = 1:600)"""
+    data_filter = "age > 10", arr = "desc(fare), rid", rows = 1:600)"""
     lr = logistic(
-        {"titanic": titanic}, rvar="survived", lev="Yes", evar=["pclass", "sex", "age"],
-        data_filter="age > 10", sort="-fare rid", slice="1:600",
+        {"titanic": titanic},
+        rvar="survived",
+        lev="Yes",
+        evar=["pclass", "sex", "age"],
+        data_filter="age > 10",
+        sort="-fare rid",
+        slice="1:600",
     )
     assert lr.fitted.nobs == 600
     r_coef = {  # label: (OR, coefficient, std.error)
@@ -602,9 +825,12 @@ def test_logistic_filter_sort_slice_matches_r(titanic):
 
 def test_logistic_filter_that_drops_a_level_keeps_real_levels(titanic):
     """R: logistic(ti, "survived", c("pclass", "sex"), lev = "Yes",
-                   data_filter = "pclass != '3rd'")"""
+    data_filter = "pclass != '3rd'")"""
     lr = logistic(
-        {"titanic": titanic}, rvar="survived", lev="Yes", evar=["pclass", "sex"],
+        {"titanic": titanic},
+        rvar="survived",
+        lev="Yes",
+        evar=["pclass", "sex"],
         data_filter="pclass != '3rd'",
     )
     assert _coef(lr, "Intercept")["coefficient"] == pytest.approx(3.25488821375, rel=1e-6)
@@ -615,7 +841,10 @@ def test_logistic_filter_that_drops_a_level_keeps_real_levels(titanic):
 
 def test_logistic_filter_that_drops_a_level_has_no_empty_level(titanic):
     lr = logistic(
-        {"titanic": titanic}, rvar="survived", lev="Yes", evar=["pclass", "sex"],
+        {"titanic": titanic},
+        rvar="survived",
+        lev="Yes",
+        evar=["pclass", "sex"],
         data_filter="pclass != '3rd'",
     )
     assert lr.coef["index"].to_list() == ["Intercept", "pclass[2nd]", "sex[male]"]
@@ -631,15 +860,24 @@ def test_logistic_filter_that_drops_a_level_has_no_empty_level(titanic):
 )
 def test_model_scope_equals_prescoped_data(build, kwargs, diamonds):
     df = diamonds.with_columns(
-        pl.when(pl.col("cut") == "Ideal").then(pl.lit("yes")).otherwise(pl.lit("no")).alias("cut_ideal")
+        pl.when(pl.col("cut") == "Ideal")
+        .then(pl.lit("yes"))
+        .otherwise(pl.lit("no"))
+        .alias("cut_ideal")
     )
     scoped = build(
-        {"d": df}, data_filter="price > 1000 and color in ['D', 'E', 'F', 'G']",
-        sort="-carat rid", slice="1:700", **kwargs,
+        {"d": df},
+        data_filter="price > 1000 and color in ['D', 'E', 'F', 'G']",
+        sort="-carat rid",
+        slice="1:700",
+        **kwargs,
     )
     manual = _manual(
-        df, (pl.col("price") > 1000) & pl.col("color").is_in(["D", "E", "F", "G"]),
-        ["carat", "rid"], [True, False], 700,
+        df,
+        (pl.col("price") > 1000) & pl.col("color").is_in(["D", "E", "F", "G"]),
+        ["carat", "rid"],
+        [True, False],
+        700,
     )
     plain = build({"d": manual}, **kwargs)
     assert scoped.fitted.nobs == plain.fitted.nobs == 700
@@ -649,11 +887,14 @@ def test_model_scope_equals_prescoped_data(build, kwargs, diamonds):
 
 
 def test_mlp_scope_equals_prescoped_data(titanic):
-    kwargs = {"rvar": "survived", "lev": "Yes", "evar": ["pclass", "sex", "age"],
-              "hidden_layer_sizes": (2,), "random_state": 1234}
-    scoped = mlp(
-        {"t": titanic}, data_filter="age > 5", sort="-fare rid", slice="1:500", **kwargs
-    )
+    kwargs = {
+        "rvar": "survived",
+        "lev": "Yes",
+        "evar": ["pclass", "sex", "age"],
+        "hidden_layer_sizes": (2,),
+        "random_state": 1234,
+    }
+    scoped = mlp({"t": titanic}, data_filter="age > 5", sort="-fare rid", slice="1:500", **kwargs)
     manual = _manual(titanic, pl.col("age") > 5, ["fare", "rid"], [True, False], 500)
     plain = mlp({"t": manual}, **kwargs)
     a = scoped.predict()["prediction"].to_numpy()
@@ -668,10 +909,13 @@ def test_mlp_scope_equals_prescoped_data(titanic):
 
 def test_pre_factor_filter_sort_slice_matches_r(diamonds):
     """R: pre_factor(get_data(d, filt = "cut == 'Ideal'", arr = "desc(price), rid",
-                              rows = 1:500), c("price", "carat", "table"))"""
+    rows = 1:500), c("price", "carat", "table"))"""
     pf = rsm.multivariate.pre_factor(
-        {"diamonds": diamonds}, ["price", "carat", "table"],
-        data_filter="cut == 'Ideal'", sort="-price rid", slice="1:500",
+        {"diamonds": diamonds},
+        ["price", "carat", "table"],
+        data_filter="cut == 'Ideal'",
+        sort="-price rid",
+        slice="1:500",
     )
     assert pf.nobs == 500
     np.testing.assert_allclose(
@@ -685,10 +929,13 @@ def test_pre_factor_filter_sort_slice_matches_r(diamonds):
 
 def test_full_factor_filter_sort_slice_matches_r(diamonds):
     """R: full_factor(get_data(d, filt = "cut == 'Ideal'", arr = "desc(price), rid",
-                               rows = 1:500), c("price", "carat", "table"))$floadings"""
+    rows = 1:500), c("price", "carat", "table"))$floadings"""
     ff = rsm.multivariate.full_factor(
-        {"diamonds": diamonds}, ["price", "carat", "table"],
-        data_filter="cut == 'Ideal'", sort="-price rid", slice="1:500",
+        {"diamonds": diamonds},
+        ["price", "carat", "table"],
+        data_filter="cut == 'Ideal'",
+        sort="-price rid",
+        slice="1:500",
     )
     np.testing.assert_allclose(
         np.abs(np.asarray(ff.floadings).ravel()),
@@ -699,21 +946,32 @@ def test_full_factor_filter_sort_slice_matches_r(diamonds):
 
 def test_hclus_filter_sort_slice_matches_r(shopping):
     """R: hclus(get_data(shopping, filt = "v1 > 1", arr = "desc(v2), id", rows = 1:15),
-                "v1:v6")$hc_out$height"""
+    "v1:v6")$hc_out$height"""
     hc = rsm.multivariate.hclus(
         {"shopping": shopping}, "v1:v6", data_filter="v1 > 1", sort="-v2 id", slice="1:15"
     )
     r_height = [
-        0.734844271413, 1.073249362723, 1.31551854648, 1.884670326373, 2.208750523931,
-        2.719093927496, 3.092698952692, 4.182987657451, 4.319459424451, 5.500393966572,
-        6.805412271304, 13.642830404242, 36.361073009788, 84.159017355085,
+        0.734844271413,
+        1.073249362723,
+        1.31551854648,
+        1.884670326373,
+        2.208750523931,
+        2.719093927496,
+        3.092698952692,
+        4.182987657451,
+        4.319459424451,
+        5.500393966572,
+        6.805412271304,
+        13.642830404242,
+        36.361073009788,
+        84.159017355085,
     ]
     np.testing.assert_allclose(np.sort(hc.height), r_height, rtol=1e-9)
 
 
 def test_kclus_filter_sort_slice_matches_r(shopping):
     """R: kclus(get_data(shopping, filt = "v1 > 1", arr = "desc(v2), id", rows = 1:15),
-                "v1:v6")$clus_means"""
+    "v1:v6")$clus_means"""
     km = rsm.multivariate.kclus(
         {"shopping": shopping}, "v1:v6", data_filter="v1 > 1", sort="-v2 id", slice="1:15"
     )

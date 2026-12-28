@@ -49,7 +49,6 @@ from typing import Any, Literal
 import polars as pl
 
 import pyrsm.basics.display_utils as du
-from pyrsm.basics import display_utils as du
 
 Sense = Literal["L", "E", "G"]
 VarType = Literal["continuous", "integer", "binary"]
@@ -72,15 +71,35 @@ def _get_pulp():
 # ---------------------------------------------------------------------------
 
 _SENSE_ALIASES: dict[str, Sense] = {
-    "l": "L", "<=": "L", "<": "L", "le": "L", "leq": "L", "max<=": "L",
-    "e": "E", "=": "E", "==": "E", "eq": "E",
-    "g": "G", ">=": "G", ">": "G", "ge": "G", "geq": "G",
+    "l": "L",
+    "<=": "L",
+    "<": "L",
+    "le": "L",
+    "leq": "L",
+    "max<=": "L",
+    "e": "E",
+    "=": "E",
+    "==": "E",
+    "eq": "E",
+    "g": "G",
+    ">=": "G",
+    ">": "G",
+    "ge": "G",
+    "geq": "G",
 }
 
 _VTYPE_ALIASES: dict[str, VarType] = {
-    "continuous": "continuous", "cont": "continuous", "c": "continuous", "real": "continuous",
-    "integer": "integer", "int": "integer", "i": "integer",
-    "binary": "binary", "bin": "binary", "b": "binary", "bool": "binary",
+    "continuous": "continuous",
+    "cont": "continuous",
+    "c": "continuous",
+    "real": "continuous",
+    "integer": "integer",
+    "int": "integer",
+    "i": "integer",
+    "binary": "binary",
+    "bin": "binary",
+    "b": "binary",
+    "bool": "binary",
 }
 
 _SENSE_SYMBOL = {"L": "<=", "E": "=", "G": ">="}
@@ -328,13 +347,9 @@ class optimize:
             resolved_sense = "maximize"
         self.sense: Literal["maximize", "minimize"] = resolved_sense
 
-        self.variables: dict[str, DecisionVariable] = self._parse_variables(
-            model.get("variables")
-        )
+        self.variables: dict[str, DecisionVariable] = self._parse_variables(model.get("variables"))
         self.objective: dict[str, float] = self._parse_objective(model.get("objective"))
-        self.constraints: list[Constraint] = self._parse_constraints(
-            model.get("constraints")
-        )
+        self.constraints: list[Constraint] = self._parse_constraints(model.get("constraints"))
 
         # Solver outputs (populated by _solve)
         self.status: str = "Not Solved"
@@ -428,8 +443,7 @@ class optimize:
         if missing and not self.errors:
             self._warn(
                 "zero_objective_coef",
-                f"variables with no objective coefficient (treated as 0): "
-                f"{', '.join(missing)}",
+                f"variables with no objective coefficient (treated as 0): " f"{', '.join(missing)}",
             )
         return out
 
@@ -532,9 +546,7 @@ class optimize:
             )
 
         # Objective
-        prob += pulp.lpSum(
-            self.objective.get(name, 0.0) * lp_vars[name] for name in self.variables
-        )
+        prob += pulp.lpSum(self.objective.get(name, 0.0) * lp_vars[name] for name in self.variables)
 
         # Constraints
         lp_cons: dict[str, Any] = {}
@@ -544,9 +556,7 @@ class optimize:
             "G": pulp.LpConstraintGE,
         }
         for con in self.constraints:
-            expr = pulp.lpSum(
-                coef * lp_vars[vname] for vname, coef in con.coefficients.items()
-            )
+            expr = pulp.lpSum(coef * lp_vars[vname] for vname, coef in con.coefficients.items())
             lp_con = pulp.LpConstraint(
                 expr, sense=sense_map[con.sense], rhs=con.rhs, name=self._safe_name(con.name)
             )
@@ -580,8 +590,7 @@ class optimize:
 
         for con in self.constraints:
             lhs = sum(
-                coef * self.solution.get(vname, 0.0)
-                for vname, coef in con.coefficients.items()
+                coef * self.solution.get(vname, 0.0) for vname, coef in con.coefficients.items()
             )
             con.lhs = lhs
             if con.sense == "L":
@@ -696,9 +705,7 @@ class optimize:
         if df.height == 0:
             return df
         num_cols = ["lhs", "rhs", "slack", "shadow_price"]
-        return df.with_columns(
-            [pl.col(c).round(dec) for c in num_cols if c in df.columns]
-        )
+        return df.with_columns([pl.col(c).round(dec) for c in num_cols if c in df.columns])
 
     # ------------------------------------------------------------------
     # Display
@@ -807,8 +814,7 @@ class optimize:
         """
         if not self.is_solved:
             raise ValueError(
-                "model is not solved; cannot run robustness analysis "
-                f"(status: {self.status})"
+                "model is not solved; cannot run robustness analysis " f"(status: {self.status})"
             )
 
         import numpy as np
@@ -829,8 +835,7 @@ class optimize:
             if coef_noise > 0:
                 mult = _draw(len(var_names), coef_noise)
                 model["objective"] = {
-                    name: base_obj[name] * float(m)
-                    for name, m in zip(var_names, mult)
+                    name: base_obj[name] * float(m) for name, m in zip(var_names, mult)
                 }
             if rhs_noise > 0 and self.constraints:
                 mult = _draw(len(self.constraints), rhs_noise)
@@ -917,15 +922,11 @@ class optimize:
             else:
                 feasible &= np.abs(lhs - c.rhs) <= 1e-3 * max(1.0, abs(c.rhs))
 
-        region = pl.DataFrame(
-            {"x": gx[feasible], "y": gy[feasible]}
-        ).to_pandas()
+        region = pl.DataFrame({"x": gx[feasible], "y": gy[feasible]}).to_pandas()
 
         plot = (
             p9.ggplot()
-            + p9.geom_raster(
-                region, p9.aes(x="x", y="y"), fill=FILL, alpha=ALPHA
-            )
+            + p9.geom_raster(region, p9.aes(x="x", y="y"), fill=FILL, alpha=ALPHA)
             + p9.labs(
                 x=xv.label or xv.name,
                 y=yv.label or yv.name,
@@ -938,31 +939,19 @@ class optimize:
             a = c.coefficients.get(xv.name, 0.0)
             b = c.coefficients.get(yv.name, 0.0)
             if b != 0:
-                line = pl.DataFrame(
-                    {"x": xs, "y": (c.rhs - a * xs) / b}
-                ).to_pandas()
-                plot = plot + p9.geom_line(
-                    line, p9.aes(x="x", y="y"), color=REF, size=0.4
-                )
+                line = pl.DataFrame({"x": xs, "y": (c.rhs - a * xs) / b}).to_pandas()
+                plot = plot + p9.geom_line(line, p9.aes(x="x", y="y"), color=REF, size=0.4)
             elif a != 0:
-                plot = plot + p9.geom_vline(
-                    xintercept=c.rhs / a, color=REF, size=0.4
-                )
+                plot = plot + p9.geom_vline(xintercept=c.rhs / a, color=REF, size=0.4)
 
         # Optimum point.
         if self.is_solved:
             opt_df = pl.DataFrame(
                 {"x": [self.solution[xv.name]], "y": [self.solution[yv.name]]}
             ).to_pandas()
-            plot = plot + p9.geom_point(
-                opt_df, p9.aes(x="x", y="y"), color=COMP, size=3
-            )
+            plot = plot + p9.geom_point(opt_df, p9.aes(x="x", y="y"), color=COMP, size=3)
 
-        return (
-            plot
-            + p9.coord_cartesian(xlim=(x_lo, x_hi), ylim=(y_lo, y_hi))
-            + theme_pyrsm()
-        )
+        return plot + p9.coord_cartesian(xlim=(x_lo, x_hi), ylim=(y_lo, y_hi)) + theme_pyrsm()
 
     # ------------------------------------------------------------------
     # Serialization & reproducibility
@@ -1049,9 +1038,7 @@ class RobustnessResult:
             "p95": float(obj.quantile(0.95)),
             "max": float(obj.max()),
         }
-        return pl.DataFrame(
-            {"metric": list(rows), "value": [round(v, dec) for v in rows.values()]}
-        )
+        return pl.DataFrame({"metric": list(rows), "value": [round(v, dec) for v in rows.values()]})
 
     def summary(self, dec: int = 3, plain: bool = True) -> None:
         """Print summary statistics for the robustness analysis.
@@ -1085,9 +1072,7 @@ class RobustnessResult:
             + theme_pyrsm()
         )
         if self.base_objective is not None:
-            plot = plot + p9.geom_vline(
-                xintercept=self.base_objective, color=COMP, size=0.8
-            )
+            plot = plot + p9.geom_vline(xintercept=self.base_objective, color=COMP, size=0.8)
         return plot
 
 

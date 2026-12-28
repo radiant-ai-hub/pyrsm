@@ -17,9 +17,10 @@ import html
 import json
 import math
 import uuid
+from collections.abc import Mapping, Sequence
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any
 
 import polars as pl
 
@@ -93,7 +94,7 @@ def format_cell(value: Any, kind: str, dec: int) -> str:
         return f"{value * 100:.{dec}f}%"
     if float(value).is_integer():
         return str(int(value))
-    if 0 < abs(value) < 10 ** -dec:
+    if 0 < abs(value) < 10**-dec:
         text = f"{value:.3g}"
         return text.replace("e-0", "e-").replace("e+0", "e+")
     return f"{value:.{dec}f}"
@@ -140,12 +141,18 @@ class DTab:
             return f' class="{" ".join(out)}"' if out else ""
 
         def row_html(row: Mapping[str, Any], tag: str = "td") -> str:
-            return "<tr>" + "".join(
-                f"<{tag}{cls(c)}>{html.escape(format_cell(row.get(c['name']), c['kind'], dec))}</{tag}>" for c in cols
-            ) + "</tr>"
+            return (
+                "<tr>"
+                + "".join(
+                    f"<{tag}{cls(c)}>{html.escape(format_cell(row.get(c['name']), c['kind'], dec))}</{tag}>"
+                    for c in cols
+                )
+                + "</tr>"
+            )
 
         head = "".join(
-            f'<th{" class=\"rsm-num\"" if c["kind"] != "text" else ""}>{html.escape(c["name"])}</th>' for c in cols
+            f'<th{" class=\"rsm-num\"" if c["kind"] != "text" else ""}>{html.escape(c["name"])}</th>'
+            for c in cols
         )
         body = "".join(row_html(r) for r in spec["rows"][: spec["pageSize"]])
         foot = f"<tfoot>{row_html(spec['totals'])}</tfoot>" if spec.get("totals") else ""
@@ -159,7 +166,11 @@ class DTab:
         count = f"{n:,} rows" if shown == n else f"the first {shown:,} of {n:,} rows"
         if total > n:
             count += f" (the first {n:,} of {total:,})"
-        caption = f'<div class="rsm-dtab-caption"><strong>{html.escape(self.caption)}</strong></div>' if self.caption else ""
+        caption = (
+            f'<div class="rsm-dtab-caption"><strong>{html.escape(self.caption)}</strong></div>'
+            if self.caption
+            else ""
+        )
         lib = ""
         if not _LIB_SENT:
             lib = _assets()
@@ -168,7 +179,7 @@ class DTab:
         # One wrapping element: a sanitized preview (DOMPurify) drops a <style>
         # that opens a fragment, and the scripts, and keeps the static table.
         return (
-            f"<div class=\"rsm-dtab-wrap\">{lib}{caption}<div class=\"rsm-dtab\" id=\"rsm-dtab-{uid}\">"
+            f'<div class="rsm-dtab-wrap">{lib}{caption}<div class="rsm-dtab" id="rsm-dtab-{uid}">'
             f'<div class="rsm-result-table__bar"><span class="rsm-dtab-count">{count}</span>'
             '<span class="rsm-dtab-actions"><button type="button" class="rsm-dtab-clear" style="display:none">'
             'Clear filters</button><button type="button" class="rsm-dtab-download">Download CSV</button></span></div>'
@@ -189,10 +200,21 @@ class DTab:
         rows = spec["rows"][:nr] + ([spec["totals"]] if spec.get("totals") else [])
         labels = set(spec["labelColumns"])
         table = {
-            "columns": [column(c["name"], c["name"], "term" if c["name"] in labels or c["kind"] == "text" else "number")
-                        for c in spec["columns"]],
-            "rows": [{c["name"]: format_cell(r.get(c["name"]), c["kind"], spec["decimals"]) for c in spec["columns"]}
-                     for r in rows],
+            "columns": [
+                column(
+                    c["name"],
+                    c["name"],
+                    "term" if c["name"] in labels or c["kind"] == "text" else "number",
+                )
+                for c in spec["columns"]
+            ],
+            "rows": [
+                {
+                    c["name"]: format_cell(r.get(c["name"]), c["kind"], spec["decimals"])
+                    for c in spec["columns"]
+                }
+                for r in rows
+            ],
         }
         if self.caption:
             table["title"] = self.caption
@@ -263,7 +285,11 @@ def dtab(
     >>> rsm.dtab(rsm.eda.pivot(diamonds, rows="cut", cols="color", totals=True),
     ...          label_columns=["cut"], span="color", totals=True, format="heat")
     """
-    frame = data if isinstance(data, pl.DataFrame) else pl.from_pandas(data) if hasattr(data, "to_numpy") else pl.DataFrame(data)
+    frame = (
+        data
+        if isinstance(data, pl.DataFrame)
+        else pl.from_pandas(data) if hasattr(data, "to_numpy") else pl.DataFrame(data)
+    )
     total_rows = frame.height
     if nr is not None:
         frame = frame.head(int(nr))

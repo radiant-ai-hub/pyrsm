@@ -1,8 +1,8 @@
 import polars as pl
 from plotnine import aes, geom_col, geom_hline, ggplot, labs
 
-from pyrsm.utils import check_dataframe
 from pyrsm.plot_style import FILL, REF, theme_pyrsm
+from pyrsm.utils import check_dataframe
 
 
 def prop_calc(df: pl.DataFrame, group: str, rvar: str, lev: str) -> pl.DataFrame:

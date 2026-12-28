@@ -44,9 +44,7 @@ def check(lb, ub, plb, pub):
     if (lb is not None and ub is not None and lb > ub) or (
         plb is not None and pub is not None and plb > pub
     ):
-        raise ValueError(
-            "Please ensure the lower bound is smaller than the upper bound"
-        )
+        raise ValueError("Please ensure the lower bound is smaller than the upper bound")
 
 
 def plot_discrete(x_range, y_range, lb, ub, title=""):
@@ -181,25 +179,13 @@ def plot_continuous(x_range, y_range, lb, ub, title=""):
         )
     elif lb is not None:
         df = df.with_columns(
-            pl.when(pl.col("x") >= lb)
-            .then(pl.col("y"))
-            .otherwise(pl.lit(0.0))
-            .alias("y_in"),
-            pl.when(pl.col("x") < lb)
-            .then(pl.col("y"))
-            .otherwise(pl.lit(0.0))
-            .alias("y_out"),
+            pl.when(pl.col("x") >= lb).then(pl.col("y")).otherwise(pl.lit(0.0)).alias("y_in"),
+            pl.when(pl.col("x") < lb).then(pl.col("y")).otherwise(pl.lit(0.0)).alias("y_out"),
         )
     elif ub is not None:
         df = df.with_columns(
-            pl.when(pl.col("x") <= ub)
-            .then(pl.col("y"))
-            .otherwise(pl.lit(0.0))
-            .alias("y_in"),
-            pl.when(pl.col("x") > ub)
-            .then(pl.col("y"))
-            .otherwise(pl.lit(0.0))
-            .alias("y_out"),
+            pl.when(pl.col("x") <= ub).then(pl.col("y")).otherwise(pl.lit(0.0)).alias("y_in"),
+            pl.when(pl.col("x") > ub).then(pl.col("y")).otherwise(pl.lit(0.0)).alias("y_out"),
         )
     else:
         df = df.with_columns(

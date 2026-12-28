@@ -77,7 +77,9 @@ def test_compare_means_uses_the_same_document_and_safe_renderers(salary_data):
     html = render_summary_html(document)
 
     assert document["analysis_kind"] == "compare_means"
-    assert len(_section(document, "descriptive_statistics")["rows"]) == result.descriptive_stats.height
+    assert (
+        len(_section(document, "descriptive_statistics")["rows"]) == result.descriptive_stats.height
+    )
     assert len(_section(document, "pairwise_comparisons")["rows"]) == result.comp_stats.height
     assert "Pairwise mean comparisons" in text
     assert "pyrsm-summary" in html

@@ -47,7 +47,7 @@ _RSCRIPT_LOCATIONS = (
 R_NOT_FOUND = (
     "R could not be found, and it is needed to read .rds and .rda files. Install R "
     "from https://cran.r-project.org, or tell pyrsm where Rscript is with "
-    "rscript=\"/path/to/Rscript\" (or the RSCRIPT environment variable)."
+    'rscript="/path/to/Rscript" (or the RSCRIPT environment variable).'
 )
 
 # Writes each data frame in the files given as one folder per object: column
@@ -232,7 +232,9 @@ def _r_files(paths: str | Path | list[str | Path]) -> list[Path]:
                 raise FileNotFoundError(f"No files match {str(item)!r}.")
             found += [m for m in matches if m.is_file() and m.suffix.lower() in R_SUFFIXES]
         elif Path(text).is_dir():
-            found += sorted(p for p in Path(text).iterdir() if p.is_file() and p.suffix.lower() in R_SUFFIXES)
+            found += sorted(
+                p for p in Path(text).iterdir() if p.is_file() and p.suffix.lower() in R_SUFFIXES
+            )
         elif Path(text).is_file():
             if Path(text).suffix.lower() not in R_SUFFIXES:
                 raise ValueError(f"{str(item)!r} is not an R data file (.rds, .rda or .RData).")
@@ -241,7 +243,9 @@ def _r_files(paths: str | Path | list[str | Path]) -> list[Path]:
             raise FileNotFoundError(f"There is no file or folder at {str(item)!r}.")
     unique = list(dict.fromkeys(p.resolve() for p in found))
     if not unique:
-        raise FileNotFoundError(f"No .rds, .rda or .RData files found in {[str(p) for p in paths]}.")
+        raise FileNotFoundError(
+            f"No .rds, .rda or .RData files found in {[str(p) for p in paths]}."
+        )
     return unique
 
 
@@ -393,19 +397,33 @@ def rds_to_parquet(
         try:
             result = subprocess.run(
                 [exe, "--vanilla", str(script), str(export), *[str(f) for f in files]],
-                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout,
             )
         except subprocess.TimeoutExpired as exc:
-            raise RuntimeError(f"R did not finish reading the files within {timeout:g} seconds.") from exc
+            raise RuntimeError(
+                f"R did not finish reading the files within {timeout:g} seconds."
+            ) from exc
         if result.returncode != 0:
-            raise RuntimeError(f"R failed while reading the files:\n{(result.stderr or result.stdout).strip()}")
+            raise RuntimeError(
+                f"R failed while reading the files:\n{(result.stderr or result.stdout).strip()}"
+            )
 
         for i, src in enumerate(files, start=1):
             fdir = export / str(i)
             status_file = fdir / "status"
-            status = status_file.read_text(encoding="utf-8").strip() if status_file.is_file() else "error: R did not read this file"
+            status = (
+                status_file.read_text(encoding="utf-8").strip()
+                if status_file.is_file()
+                else "error: R did not read this file"
+            )
             if status != "ok":
-                say(f"{src.name}: {status.replace('error:', 'not converted:', 1).replace('skip:', 'skipped,', 1)}")
+                say(
+                    f"{src.name}: {status.replace('error:', 'not converted:', 1).replace('skip:', 'skipped,', 1)}"
+                )
                 continue
             objects = _strings(fdir / "objects")
             for k, obj in enumerate(objects, start=1):
@@ -433,13 +451,21 @@ def main(argv: list[str] | None = None) -> int:
         prog="rds2parquet",
         description="Convert R data files (.rds, .rda) to parquet, keeping the markdown dataset description.",
     )
-    parser.add_argument("paths", nargs="+", help='R data files, folders, or patterns such as "~/data/*.rds"')
-    parser.add_argument("-o", "--out-dir", help="folder for the parquet files (default: beside each R file)")
-    parser.add_argument("--no-overwrite", action="store_true", help="leave existing parquet files as they are")
+    parser.add_argument(
+        "paths", nargs="+", help='R data files, folders, or patterns such as "~/data/*.rds"'
+    )
+    parser.add_argument(
+        "-o", "--out-dir", help="folder for the parquet files (default: beside each R file)"
+    )
+    parser.add_argument(
+        "--no-overwrite", action="store_true", help="leave existing parquet files as they are"
+    )
     parser.add_argument("--rscript", help="path to Rscript when R is not on the PATH")
     args = parser.parse_args(argv)
     try:
-        written = rds_to_parquet(args.paths, out_dir=args.out_dir, overwrite=not args.no_overwrite, rscript=args.rscript)
+        written = rds_to_parquet(
+            args.paths, out_dir=args.out_dir, overwrite=not args.no_overwrite, rscript=args.rscript
+        )
     except (RuntimeError, FileNotFoundError, ValueError) as err:
         print(f"rds2parquet: {err}", file=sys.stderr)
         return 1

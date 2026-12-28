@@ -171,9 +171,7 @@ class TestGoodnessValidation:
         df = pl.DataFrame({"category": ["A", "B", "C", "D"]})
         # Error occurs during init when probs don't match nlev
         with pytest.raises(IndexError):
-            goodness(
-                data=df, var="category", probs=(0.5, 0.5)
-            )  # Only 2 probs for 4 levels
+            goodness(data=df, var="category", probs=(0.5, 0.5))  # Only 2 probs for 4 levels
 
     def test_goodness_prob_not_sum_one(self):
         """Test error when probs don't sum to 1."""

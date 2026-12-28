@@ -41,23 +41,55 @@ def shown(monkeypatch):
 
 
 CASES = {
-    "single_mean": (lambda: rsm.basics.single_mean({"salary": salary}, var="salary", comp_value=100000),
-                    {}, ["Descriptive statistics", "Test"]),
-    "compare_means": (lambda: rsm.basics.compare_means({"salary": salary}, var1="rank", var2="salary"),
-                      {"extra": True}, ["Descriptive Statistics", "Pairwise Comparisons (t-test)", "t.value"]),
-    "single_prop": (lambda: rsm.basics.single_prop({"titanic": titanic}, var="survived", lev="Yes"),
-                    {}, ["Descriptive statistics", "Test"]),
-    "compare_props": (lambda: rsm.basics.compare_props({"titanic": titanic}, var1="pclass", var2="survived", lev="Yes"),
-                      {}, ["Descriptive statistics", "Pairwise comparisons"]),
-    "goodness": (lambda: rsm.basics.goodness({"titanic": titanic}, var="pclass"),
-                 {"output": ["observed", "expected", "chisq"]}, ["Observed", "Expected", "Contribution to chi-squared", "Chi-squared"]),
-    "cross_tabs": (lambda: rsm.basics.cross_tabs({"titanic": titanic}, var1="pclass", var2="survived"),
-                   {"output": ["observed", "perc_row"]}, ["Observed", "Row percentages", "%"]),
-    "correlation": (lambda: rsm.basics.correlation({"salary": salary}, vars=["salary", "yrs_since_phd", "yrs_service"]),
-                    {}, ["Correlation matrix", "p.values"]),
-    "prob_calc": (lambda: rsm.basics.prob_calc("norm", mean=0, sd=1, lb=-1.96, ub=1.96),
-                  {}, ["Probabilities", "P(X &lt; -1.96)"]),
-    "clt": (lambda: rsm.basics.clt("Uniform", n=10, m=200, seed=1), {"stat": "mean"}, ["Sample means", "Simulated", "CLT"]),
+    "single_mean": (
+        lambda: rsm.basics.single_mean({"salary": salary}, var="salary", comp_value=100000),
+        {},
+        ["Descriptive statistics", "Test"],
+    ),
+    "compare_means": (
+        lambda: rsm.basics.compare_means({"salary": salary}, var1="rank", var2="salary"),
+        {"extra": True},
+        ["Descriptive Statistics", "Pairwise Comparisons (t-test)", "t.value"],
+    ),
+    "single_prop": (
+        lambda: rsm.basics.single_prop({"titanic": titanic}, var="survived", lev="Yes"),
+        {},
+        ["Descriptive statistics", "Test"],
+    ),
+    "compare_props": (
+        lambda: rsm.basics.compare_props(
+            {"titanic": titanic}, var1="pclass", var2="survived", lev="Yes"
+        ),
+        {},
+        ["Descriptive statistics", "Pairwise comparisons"],
+    ),
+    "goodness": (
+        lambda: rsm.basics.goodness({"titanic": titanic}, var="pclass"),
+        {"output": ["observed", "expected", "chisq"]},
+        ["Observed", "Expected", "Contribution to chi-squared", "Chi-squared"],
+    ),
+    "cross_tabs": (
+        lambda: rsm.basics.cross_tabs({"titanic": titanic}, var1="pclass", var2="survived"),
+        {"output": ["observed", "perc_row"]},
+        ["Observed", "Row percentages", "%"],
+    ),
+    "correlation": (
+        lambda: rsm.basics.correlation(
+            {"salary": salary}, vars=["salary", "yrs_since_phd", "yrs_service"]
+        ),
+        {},
+        ["Correlation matrix", "p.values"],
+    ),
+    "prob_calc": (
+        lambda: rsm.basics.prob_calc("norm", mean=0, sd=1, lb=-1.96, ub=1.96),
+        {},
+        ["Probabilities", "P(X &lt; -1.96)"],
+    ),
+    "clt": (
+        lambda: rsm.basics.clt("Uniform", n=10, m=200, seed=1),
+        {"stat": "mean"},
+        ["Sample means", "Simulated", "CLT"],
+    ),
 }
 
 

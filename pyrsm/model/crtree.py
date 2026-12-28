@@ -26,6 +26,7 @@ import numpy as np
 import pandas as pd
 import polars as pl
 
+from pyrsm.basics import display_utils as du
 from pyrsm.data_scope import apply_scope, print_scope
 from pyrsm.model._mermaid import MermaidDiagram
 from pyrsm.model._rpart import (
@@ -44,7 +45,6 @@ from pyrsm.model.model import (
     sim_prediction,
 )
 from pyrsm.utils import cat_levels, check_dataframe
-from pyrsm.basics import display_utils as du
 
 __all__ = ["crtree", "cv_crtree"]
 
@@ -193,7 +193,7 @@ class _TreePredictor:
     """Minimal sklearn-style view of a crtree so pyrsm's prediction and PDP plots
     can use it. Takes the original (not dummy-coded) explanatory variables."""
 
-    def __init__(self, model: "crtree"):
+    def __init__(self, model: crtree):
         self._model = model
         self.feature_names_in_ = np.array(model.evar, dtype=object)
         if model.mod_type == "classification":
@@ -327,9 +327,7 @@ class crtree:
         self.evar = convert_to_list(evar)
         self.wts = wts
         self.minsplit = 2 if minsplit is None else minsplit
-        self.minbucket = (
-            int(round(self.minsplit / 3)) if minbucket is None else int(minbucket)
-        )
+        self.minbucket = int(round(self.minsplit / 3)) if minbucket is None else int(minbucket)
         self.cp = cp
         self.pcp = pcp
         self.nodes = nodes
@@ -351,8 +349,7 @@ class crtree:
             raise ValueError("Please provide a complexity parameter to split the data.")
         if nodes is not None and nodes < 2:
             raise ValueError(
-                "The (maximum) number of nodes in the tree should be larger than "
-                "or equal to 2."
+                "The (maximum) number of nodes in the tree should be larger than " "or equal to 2."
             )
 
         cols = [rvar] + self.evar + ([wts] if wts else [])
@@ -393,8 +390,7 @@ class crtree:
         if _is_categorical(rv):
             if mod_type == "regression":
                 raise ValueError(
-                    "Cannot estimate a regression when the response variable is "
-                    "categorical."
+                    "Cannot estimate a regression when the response variable is " "categorical."
                 )
             levels = _levels(rv)
             if lev is None or lev == "":
@@ -479,8 +475,7 @@ class crtree:
                     )
                 if loss2 <= 0:
                     raise ValueError(
-                        "Cost must be larger than zero. Please adjust the settings "
-                        "and try again"
+                        "Cost must be larger than zero. Please adjust the settings " "and try again"
                     )
                 loss = np.array([[0.0, loss1], [loss2, 0.0]])
             elif prior is not None:
@@ -536,11 +531,15 @@ class crtree:
         from pyrsm.model.model import on_all_rows
 
         if self.mod_type == "classification":
-            yprob = np.array([fit.frame[k]["yval2"][1 + len(self.ylevels) :][:-1] for k in fit.where])
+            yprob = np.array(
+                [fit.frame[k]["yval2"][1 + len(self.ylevels) :][:-1] for k in fit.where]
+            )
             yhat = yprob[np.arange(y.size), y.astype(int) - 1]
             self.residuals = on_all_rows((1 - yhat) / yhat, self._kept_rows)
         else:
-            self.residuals = on_all_rows(y - np.array([fit.frame[k]["yval"] for k in fit.where]), self._kept_rows)
+            self.residuals = on_all_rows(
+                y - np.array([fit.frame[k]["yval"] for k in fit.where]), self._kept_rows
+            )
 
         if cost is None and margin is None and prior is not None and adjprob:
             # Elkan (2001), theorem 2: undo the prior so probabilities are on
@@ -563,8 +562,10 @@ class crtree:
                 code = {lv: float(i + 1) for i, lv in enumerate(self.xlevels[v])}
                 cols.append(
                     np.array(
-                        [code.get(x, np.nan) if x is not None else np.nan
-                         for x in s.cast(pl.Utf8).to_list()],
+                        [
+                            code.get(x, np.nan) if x is not None else np.nan
+                            for x in s.cast(pl.Utf8).to_list()
+                        ],
                         dtype=float,
                     )
                 )
@@ -639,12 +640,12 @@ class crtree:
         for k, r in enumerate(frame):
             indent = "" if depth[k] == 0 else " " * (2 * depth[k])
             term = "*" if r["leaf"] else " "
-            lines.append(
-                f"{indent}{node_str[k]}) {z[k]} {r['n']} {dev[k]} {yval[k]} {term}"
-            )
+            lines.append(f"{indent}{node_str[k]}) {z[k]} {r['n']} {dev[k]} {yval[k]} {term}")
         return "\n".join(lines)
 
-    def summary(self, prn: bool = True, splits: bool = False, cptab: bool = False, plain: bool = True) -> None:
+    def summary(
+        self, prn: bool = True, splits: bool = False, cptab: bool = False, plain: bool = True
+    ) -> None:
         """
         Summarize a classification or regression tree.
 
@@ -665,7 +666,9 @@ class crtree:
             # Radiant's formatted report (pyrsm.report), as its Summary tab shows it
             from pyrsm.model.report import crtree_report
 
-            return du.show_text_report(self, lambda text: crtree_report(self, text), prn=prn, splits=splits, cptab=cptab)
+            return du.show_text_report(
+                self, lambda text: crtree_report(self, text), prn=prn, splits=splits, cptab=cptab
+            )
 
         print("Classification tree" if self.mod_type == "classification" else "Regression tree")
         print(f"Data                 : {self.name}")
@@ -756,7 +759,9 @@ class crtree:
             return np.array([self.fit.frame[k]["yval2"][1 + nclass] for k in where])
         return np.array([self.fit.frame[k]["yval"] for k in where])
 
-    def predict(self, data=None, cmd=None, data_cmd=None, dec=None, drop_missing=True) -> pl.DataFrame:
+    def predict(
+        self, data=None, cmd=None, data_cmd=None, dec=None, drop_missing=True
+    ) -> pl.DataFrame:
         """
         Predict probabilities (classification, for ``lev``) or values (regression).
 
@@ -792,15 +797,16 @@ class crtree:
             pred_data = sim_prediction(data=pred_data, vary=cmd)
         full = pred_data
         pred_data, keep = drop_missing_rows(pred_data, self.evar)
-        pred = pred_data.with_columns(
-            pl.Series("prediction", self._predict_values(pred_data))
-        )
+        pred = pred_data.with_columns(pl.Series("prediction", self._predict_values(pred_data)))
         if not drop_missing:
             pred = on_prediction_rows(pred, full, keep)
         if dec is not None:
             pred = pred.with_columns(
-                [pl.col(c).round(dec) for c in pred.columns
-                 if pred[c].dtype in (pl.Float64, pl.Float32)]
+                [
+                    pl.col(c).round(dec)
+                    for c in pred.columns
+                    if pred[c].dtype in (pl.Float64, pl.Float32)
+                ]
             )
         return pred
 
@@ -832,7 +838,6 @@ class crtree:
         labels = self._split_labels(dec)
         root_n = byid[1]["n"]
         nclass = len(self.ylevels) if self.mod_type == "classification" else 0
-
 
         rows = []
         for r in frame:
@@ -952,10 +957,9 @@ class crtree:
 
             def removed(nid: int) -> float:
                 left, right = 2 * nid, 2 * nid + 1
-                drop = gini(nid) - (
-                    mass(left) * gini(left) + mass(right) * gini(right)
-                ) / mass(nid)
+                drop = gini(nid) - (mass(left) * gini(left) + mass(right) * gini(right)) / mass(nid)
                 return mass(nid) / mass(1) * drop / gini(1)
+
         else:
             dev = {r["id"]: float(r["dev"]) for r in frame}
 
@@ -991,7 +995,7 @@ class crtree:
         to whole numbers, as in the tree plot."""
         for op in (">=", "<"):
             if lab.startswith(op):
-                cut = float(lab[len(op):].strip())
+                cut = float(lab[len(op) :].strip())
                 if var in self.int_vars:
                     cut = float(math.ceil(cut))
                 return ("num", op, cut)
@@ -1090,7 +1094,13 @@ class crtree:
 
     def _prune_plot(self):
         from plotnine import (
-            aes, geom_hline, geom_line, geom_vline, ggplot, labs, scale_x_continuous,
+            aes,
+            geom_hline,
+            geom_line,
+            geom_vline,
+            ggplot,
+            labs,
+            scale_x_continuous,
         )
 
         from pyrsm.plot_style import LINE, theme_pyrsm
@@ -1116,18 +1126,18 @@ class crtree:
             + geom_vline(xintercept=size1[0], linetype="dashed")
             + geom_hline(yintercept=xerror.min(), linetype="dashed")
             + geom_vline(xintercept=size2[0], linetype="dashdot", color=LINE)
-            + geom_hline(yintercept=xerror[ind1] + xstd[ind1], linetype="dashdot",
-                         color=LINE)
-            + labs(title="Evaluate tree pruning based on cross-validation",
-                   x="Number of nodes", y="Relative error")
+            + geom_hline(yintercept=xerror[ind1] + xstd[ind1], linetype="dashdot", color=LINE)
+            + labs(
+                title="Evaluate tree pruning based on cross-validation",
+                x="Number of nodes",
+                y="Relative error",
+            )
             + theme_pyrsm()
         )
         if cpt.shape[0] < 10:
             p = p + scale_x_continuous(breaks=list(nodes))
         cp1 = "NA" if math.isinf(size1[1]) else f"{size1[1]:g}"
-        footnote = (
-            f"Minimum error achieved at prune complexity {cp1} ({size1[0]} nodes)"
-        )
+        footnote = f"Minimum error achieved at prune complexity {cp1} ({size1[0]} nodes)"
         if size2[0] < size1[0]:
             footnote += (
                 f".\nError at pruning complexity {size2[1]:g} ({size2[0]} nodes) is "
@@ -1144,9 +1154,9 @@ class crtree:
         if not imp:
             return "Variable importance information not available for single node tree"
         tot = sum(imp.values())
-        df = pl.DataFrame(
-            {"vars": list(imp.keys()), "imp": [v / tot for v in imp.values()]}
-        ).sort("imp")
+        df = pl.DataFrame({"vars": list(imp.keys()), "imp": [v / tot for v in imp.values()]}).sort(
+            "imp"
+        )
         return (
             ggplot(df, aes(x="vars", y="imp"))
             + geom_bar(stat="identity", fill=FILL)
@@ -1159,12 +1169,18 @@ class crtree:
     def _pip(self, rep: int = 5):
         """Permutation importance (AUC or R-squared decrease)."""
         from plotnine import (
-            aes, coord_flip, geom_bar, ggplot, ggtitle, labs, scale_x_discrete, theme,
+            aes,
+            coord_flip,
+            geom_bar,
+            ggplot,
+            ggtitle,
+            labs,
+            scale_x_discrete,
+            theme,
         )
 
-        from pyrsm.plot_style import FILL, theme_pyrsm
-
         from pyrsm.model.perf import auc
+        from pyrsm.plot_style import FILL, theme_pyrsm
 
         data = self.data.select(self.evar)
         y = self.y
@@ -1181,9 +1197,9 @@ class crtree:
                 permuted = data.with_columns(pl.col(v).shuffle(seed=i))
                 imp[v] += base - fit_stat(self._predict_values(permuted))
         imp = {k: v / rep for k, v in imp.items()}
-        df = pl.DataFrame(
-            {"variable": list(imp.keys()), "importance": list(imp.values())}
-        ).sort("importance")
+        df = pl.DataFrame({"variable": list(imp.keys()), "importance": list(imp.values())}).sort(
+            "importance"
+        )
         xlab = (
             "Importance (AUC decrease)"
             if self.mod_type == "classification"
@@ -1264,17 +1280,35 @@ class crtree:
             from pyrsm.model.visualize import pred_plot_sk
 
             return pred_plot_sk(
-                self.fitted, data=self._plot_data(), rvar=self.rvar, incl=incl,
-                excl=excl, incl_int=incl_int, fix=fix, hline=hline, nnv=nnv,
-                minq=minq, maxq=maxq,
+                self.fitted,
+                data=self._plot_data(),
+                rvar=self.rvar,
+                incl=incl,
+                excl=excl,
+                incl_int=incl_int,
+                fix=fix,
+                hline=hline,
+                nnv=nnv,
+                minq=minq,
+                maxq=maxq,
             )
         if "pdp" in plots:
             from pyrsm.model.visualize import pdp_sk
 
             return pdp_sk(
-                self.fitted, data=self._plot_data(), rvar=self.rvar, incl=incl,
-                excl=excl, incl_int=incl_int, ice=ice, ice_nobs=ice_nobs,
-                grid_resolution=nnv, minq=minq, maxq=maxq, fix=fix, hline=hline,
+                self.fitted,
+                data=self._plot_data(),
+                rvar=self.rvar,
+                incl=incl,
+                excl=excl,
+                incl_int=incl_int,
+                ice=ice,
+                ice_nobs=ice_nobs,
+                grid_resolution=nnv,
+                minq=minq,
+                maxq=maxq,
+                fix=fix,
+                hline=hline,
             )
         if "dashboard" in plots:
             from pyrsm.model.model import ml_dashboard
@@ -1284,8 +1318,11 @@ class crtree:
                 # y codes the levels 1, 2, ... with the chosen level first
                 other = self.ylevels[1] if len(self.ylevels) == 2 else None
                 return ml_dashboard(
-                    (self.y == 1).astype(float), fitted, "classification",
-                    lev=self.lev, other=other,
+                    (self.y == 1).astype(float),
+                    fitted,
+                    "classification",
+                    lev=self.lev,
+                    other=other,
                 )
             return ml_dashboard(self.y, fitted, "regression", nobs=nobs)
         raise ValueError(f"Unknown plot type(s): {', '.join(map(str, plots))}")
@@ -1351,12 +1388,16 @@ def cv_crtree(
     classification = m.mod_type == "classification"
     if fun is None:
         if classification:
+
             def fun(pred, actual):
                 return auc(actual, pred, lev=1)
+
             cn = "AUC (mean)"
         else:
+
             def fun(pred, actual):
                 return float(np.sqrt(np.mean((pred - actual) ** 2)))
+
             cn = "RMSE (mean)"
         higher_better = classification
     else:
@@ -1380,11 +1421,21 @@ def cv_crtree(
         if m.K and m.K > 1:
             r_sample_xgroups(idx.size, int(m.K), rng=rng)
         return rpart_fit(
-            X[idx], ncat, y[idx], wt[idx],
-            "class" if classification else "anova", m.evar, m.xlevels,
-            ylevels=m.ylevels, prior=prior_vec, loss=loss,
-            split=1 if m.split == "gini" else 2, minsplit=m.minsplit,
-            minbucket=m.minbucket, cp=m.cp, xval=0,
+            X[idx],
+            ncat,
+            y[idx],
+            wt[idx],
+            "class" if classification else "anova",
+            m.evar,
+            m.xlevels,
+            ylevels=m.ylevels,
+            prior=prior_vec,
+            loss=loss,
+            split=1 if m.split == "gini" else 2,
+            minsplit=m.minsplit,
+            minbucket=m.minbucket,
+            cp=m.cp,
+            xval=0,
         )
 
     out = []
@@ -1413,20 +1464,37 @@ def cv_crtree(
                     pred = np.array([fit.frame[w]["yval"] for w in where])
                     perf[k - 1 + j * K] = fun(pred, y[test], **kwargs)
         out.append(
-            [perf.mean(), perf.std(ddof=1) if perf.size > 1 else np.nan,
-             perf.min(), perf.max(), m.cp, p]
+            [
+                perf.mean(),
+                perf.std(ddof=1) if perf.size > 1 else np.nan,
+                perf.min(),
+                perf.max(),
+                m.cp,
+                p,
+            ]
         )
-    res = pl.DataFrame(
-        out, schema=[cn, "std", "min", "max", "cp", "pcp"], orient="row"
-    ).sort(cn, descending=higher_better, maintain_order=True)
+    res = pl.DataFrame(out, schema=[cn, "std", "min", "max", "cp", "pcp"], orient="row").sort(
+        cn, descending=higher_better, maintain_order=True
+    )
 
     best = res.row(0, named=True)
     fit_tree(np.arange(n))  # keeps the random stream aligned with R's final refit
     full = rpart_fit(
-        X, ncat, y, wt, "class" if classification else "anova", m.evar, m.xlevels,
-        ylevels=m.ylevels, prior=prior_vec, loss=loss,
-        split=1 if m.split == "gini" else 2, minsplit=m.minsplit,
-        minbucket=m.minbucket, cp=m.cp, xval=0,
+        X,
+        ncat,
+        y,
+        wt,
+        "class" if classification else "anova",
+        m.evar,
+        m.xlevels,
+        ylevels=m.ylevels,
+        prior=prior_vec,
+        loss=loss,
+        split=1 if m.split == "gini" else 2,
+        minsplit=m.minsplit,
+        minbucket=m.minbucket,
+        cp=m.cp,
+        xval=0,
     )
     if len(full.frame) > 1:
         full = full.prune(best["pcp"])

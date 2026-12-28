@@ -11,6 +11,7 @@ from pyrsm.utils import (
     union,
 )
 
+
 def test_ifelse_true():
     assert (
         ifelse(3 > 2, "greater", "smaller") == "greater"
@@ -52,9 +53,7 @@ def test_table2data():
     t2d = table2data(df.assign(freq=[3, 4, 5]), "freq")
     # 3 + 4 + 5 = 12 rows, 2 columns = 24 cells (freq column excluded)
     assert t2d.height * t2d.width == 24, "Number of cells from table2data is incorrect"
-    assert (
-        t2d["var1"] == "a"
-    ).sum() == 8, "Number of 'a' values incorrect in table2data"
+    assert (t2d["var1"] == "a").sum() == 8, "Number of 'a' values incorrect in table2data"
 
 
 def test_setdiff():

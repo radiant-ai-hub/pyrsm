@@ -36,7 +36,7 @@ TEMPORAL_DTYPES = (pl.Date, pl.Datetime, pl.Time, pl.Duration)
 def materialize(df: pl.DataFrame | pl.LazyFrame) -> pl.DataFrame:
     """Collect LazyFrames so downstream helpers work with concrete data."""
     if isinstance(df, pl.LazyFrame):
-        return df.collect()
+        return df.collect(engine="in-memory")
     return df
 
 

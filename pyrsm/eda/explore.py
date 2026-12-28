@@ -47,7 +47,7 @@ def _grouped_result(
     ``header="function"``, flipped to ``by..., statistic, <variable>...``
     for ``header="variable"``.
     """
-    wide = lf.group_by(by_cols).agg(exprs).collect()
+    wide = lf.group_by(by_cols).agg(exprs).collect(engine="in-memory")
 
     # Map each generated column back to its (variable, function) pair rather
     # than parsing the name — a column called "unit_price" would make
@@ -76,9 +76,7 @@ def _grouped_result(
     # rather than alphabetical.
     if header == "variable":
         long = long.sort([*by_cols, "_fun_ord", "_var_ord"])
-        return long.pivot(
-            on="variable", index=[*by_cols, "statistic"], values="_value"
-        )
+        return long.pivot(on="variable", index=[*by_cols, "statistic"], values="_value")
     long = long.sort([*by_cols, "_var_ord", "_fun_ord"])
     return long.pivot(on="statistic", index=[*by_cols, "variable"], values="_value")
 
@@ -220,7 +218,7 @@ def explore(
         from pyrsm.data_scope import apply_scope
 
         if isinstance(df, pl.LazyFrame):
-            df = df.collect()
+            df = df.collect(engine="in-memory")
         df = apply_scope(df, data_filter, sort, slice)
 
     # Normalize ``by`` to a list so one and many grouping variables follow
@@ -229,7 +227,19 @@ def explore(
 
     # Materialize if LazyFrame
     if isinstance(df, pl.LazyFrame):
-        df = df.collect()
+        df = df.collect(engine="in-memory")
+
+    # A grouping variable is constant within each of its own groups, so it is
+    # not summarised there. A text one gave a row of text "statistics" on
+    # polars 1.x (min = max = the group's label, mean null); polars 2 raises.
+    if cols is not None and by_cols:
+        kept = [c for c in cols if c not in by_cols]
+        if not kept:
+            raise ValueError(
+                "Every selected variable is also a grouping variable; select "
+                "at least one variable that is not in 'by'."
+            )
+        cols = kept
 
     # Convert categorical columns to dummies if requested
     if to_dummies:
@@ -240,10 +250,7 @@ def explore(
             name
             for name in candidates
             if name in schema
-            and (
-                isinstance(schema[name], CATEGORICAL_DTYPES)
-                or schema[name] in CATEGORICAL_DTYPES
-            )
+            and (isinstance(schema[name], CATEGORICAL_DTYPES) or schema[name] in CATEGORICAL_DTYPES)
             and name not in by_cols
         ]
         if cat_cols:
@@ -309,7 +316,7 @@ def explore(
         result = _grouped_result(lf, by_cols, cols, agg, exprs, header)
     elif header == "variable":
         # Statistics as rows, variables as columns
-        wide_result = lf.select(exprs).collect()
+        wide_result = lf.select(exprs).collect(engine="in-memory")
         rows = []
         for func in agg:
             row = {"statistic": func}
@@ -319,7 +326,7 @@ def explore(
         result = pl.DataFrame(rows)
     else:
         # Variables as rows, functions as columns (default)
-        wide_result = lf.select(exprs).collect()
+        wide_result = lf.select(exprs).collect(engine="in-memory")
         rows = []
         for col in cols:
             row = {"variable": col}

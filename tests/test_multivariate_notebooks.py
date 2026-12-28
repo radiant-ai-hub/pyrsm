@@ -60,9 +60,7 @@ def test_qmd_code_cells_parse(name):
     blocks = _CODE_BLOCK.findall(text)
     assert blocks, f"{name}: no python code cells found"
     for block in blocks:
-        lines = [
-            ln for ln in block.splitlines() if not ln.lstrip().startswith(("%", "!"))
-        ]
+        lines = [ln for ln in block.splitlines() if not ln.lstrip().startswith(("%", "!"))]
         src = "\n".join(lines)
         ast.parse(src)  # raises SyntaxError on malformed cells
 
@@ -86,8 +84,16 @@ def test_notebook_executes(name):
     env = {**os.environ, "MPLBACKEND": "Agg"}
     subprocess.run(
         [
-            sys.executable, "-m", "jupyter", "nbconvert", "--to", "notebook",
-            "--execute", "--stdout", "--ExecutePreprocessor.timeout=300", str(nb),
+            sys.executable,
+            "-m",
+            "jupyter",
+            "nbconvert",
+            "--to",
+            "notebook",
+            "--execute",
+            "--stdout",
+            "--ExecutePreprocessor.timeout=300",
+            str(nb),
         ],
         check=True,
         capture_output=True,

@@ -38,17 +38,27 @@ def test_list_of_plots_compose_for_every_basics_test():
     from pyrsm.basics.compare_props import compare_props
     from pyrsm.basics.single_prop import single_prop
 
-    data = pl.DataFrame({"g": ["a", "b"] * 20, "y": [float(i % 7) for i in range(40)],
-                         "z": ["yes", "no", "no", "yes"] * 10})
+    data = pl.DataFrame(
+        {
+            "g": ["a", "b"] * 20,
+            "y": [float(i % 7) for i in range(40)],
+            "z": ["yes", "no", "no", "yes"] * 10,
+        }
+    )
     assert isinstance(single_prop({"d": data}, var="z", lev="yes").plot(["bar", "sim"]), Compose)
-    assert isinstance(compare_props({"d": data}, var1="g", var2="z", lev="yes").plot(["bar", "dodge"]), Compose)
-    assert isinstance(compare_means({"d": data}, var1="g", var2="y").plot(["scatter", "box"]), Compose)
+    assert isinstance(
+        compare_props({"d": data}, var1="g", var2="z", lev="yes").plot(["bar", "dodge"]), Compose
+    )
+    assert isinstance(
+        compare_means({"d": data}, var1="g", var2="y").plot(["scatter", "box"]), Compose
+    )
 
 
 def test_bar_plots_show_confidence_and_standard_error_bars():
     """radiant.basics: compare means/props bars carry a CI (black) and an SE (blue) bar."""
-    import pyrsm as rsm
     from plotnine import geom_errorbar
+
+    import pyrsm as rsm
 
     salary = pl.read_parquet("examples/data/basics/salary.parquet")
     titanic = pl.read_parquet("examples/data/model/titanic.parquet")

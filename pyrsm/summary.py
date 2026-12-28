@@ -50,10 +50,7 @@ def table_rows(frame: Any, *, include_index: bool = False) -> list[dict[str, Any
             raw_rows.append(item)
     else:
         raise TypeError("summary table must be a pandas or Polars dataframe")
-    return [
-        {str(key): json_value(value) for key, value in row.items()}
-        for row in raw_rows
-    ]
+    return [{str(key): json_value(value) for key, value in row.items()} for row in raw_rows]
 
 
 def column(
@@ -88,17 +85,13 @@ def table_section(
         "title": title,
         "kind": "table",
         "columns": columns,
-        "rows": [
-            {str(key): json_value(value) for key, value in row.items()} for row in rows
-        ],
+        "rows": [{str(key): json_value(value) for key, value in row.items()} for row in rows],
         "values": [],
         "footnotes": footnotes or [],
     }
 
 
-def key_value_section(
-    identifier: str, title: str, values: Mapping[str, Any]
-) -> dict[str, Any]:
+def key_value_section(identifier: str, title: str, values: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "id": identifier,
         "title": title,
@@ -106,8 +99,7 @@ def key_value_section(
         "columns": [],
         "rows": [],
         "values": [
-            {"label": str(key), "value": json_value(value)}
-            for key, value in values.items()
+            {"label": str(key), "value": json_value(value)} for key, value in values.items()
         ],
         "footnotes": [],
     }
@@ -130,8 +122,7 @@ def document(
         "analysis_kind": analysis_kind,
         "options": {str(key): json_value(value) for key, value in options.items()},
         "metadata": [
-            {"label": str(key), "value": json_value(value)}
-            for key, value in metadata.items()
+            {"label": str(key), "value": json_value(value)} for key, value in metadata.items()
         ],
         "sections": sections,
     }
@@ -172,8 +163,7 @@ def render_summary_text(summary: Mapping[str, Any]) -> str:
             for row in section.get("rows", []):
                 lines.append(
                     " | ".join(
-                        _display(row.get(column.get("key", "")), column)
-                        for column in columns
+                        _display(row.get(column.get("key", "")), column) for column in columns
                     )
                 )
         lines.extend(str(note) for note in section.get("footnotes", []))

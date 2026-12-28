@@ -96,7 +96,9 @@ def test_reference_cycles_are_reported():
 
 
 def test_unknown_tree_reference():
-    tree = dtree("name: a\nvariables:\n    x: dtree('nope')\ntype: decision\ngo:\n    payoff: x\nstop:\n    payoff: 0\n")
+    tree = dtree(
+        "name: a\nvariables:\n    x: dtree('nope')\ntype: decision\ngo:\n    payoff: x\nstop:\n    payoff: 0\n"
+    )
     assert [d.code for d in tree.errors][:1] == ["unknown_subtree"]
 
 
@@ -113,7 +115,9 @@ def test_parser_cleans_like_radiant():
     cleaned, problems = dtree_parser("name: t\ntype: decision\na:\n\tPayoff:5\nb:\n\tpayoff: 1")
     assert problems == []
     assert "    payoff: 5" in cleaned
-    assert dtree("name: t\ntype: chance\na:\n\tp: .4\n\tpayoff: 1\nb:\n\tp: .6\n\tpayoff: 2").payoff == pytest.approx(1.6)
+    assert dtree(
+        "name: t\ntype: chance\na:\n\tp: .4\n\tpayoff: 1\nb:\n\tp: .6\n\tpayoff: 2"
+    ).payoff == pytest.approx(1.6)
 
 
 def test_python_code_includes_the_referenced_trees():
@@ -122,7 +126,12 @@ def test_python_code_includes_the_referenced_trees():
     code = tree.python_code
     assert "trees = {" in code and "'popup':" in code and "subtree_library=trees" in code
     ns: dict = {}
-    exec(code.replace("tree.summary(input=True, output=True, plain=False)", "").replace("print(tree.to_mermaid(final=True))", ""), ns)
+    exec(
+        code.replace("tree.summary(input=True, output=True, plain=False)", "").replace(
+            "print(tree.to_mermaid(final=True))", ""
+        ),
+        ns,
+    )
     assert ns["tree"].payoff == pytest.approx(820000)
 
 
@@ -140,6 +149,8 @@ def test_sensitivity_decisions_and_plot(tmp_path):
 
 
 def test_r_power_operator_in_formulas():
-    tree = dtree("name: t\nvariables:\n    base: 10\n    squared: base^2\ntype: decision\na:\n    payoff: squared\nb:\n    payoff: 0\n")
+    tree = dtree(
+        "name: t\nvariables:\n    base: 10\n    squared: base^2\ntype: decision\na:\n    payoff: squared\nb:\n    payoff: 0\n"
+    )
     assert tree.vars["squared"] == 100
     assert tree.payoff == 100

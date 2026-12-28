@@ -70,8 +70,11 @@ def test_poisson_probability_bounds_give_discrete_table(capsys):
     out = _summary(capsys, "pois", lamb=2, plb=0.1, pub=0.9)
     assert "Upper bound : 0.9 (4)" in out
     for line in [
-        "P(X  = 0) = 0.135", "P(X  < 4) = 0.857", "P(X <= 4) = 0.947",
-        "P(X >= 4) = 0.143", "P(0 <= X <= 4)     = 0.947",
+        "P(X  = 0) = 0.135",
+        "P(X  < 4) = 0.857",
+        "P(X <= 4) = 0.947",
+        "P(X >= 4) = 0.143",
+        "P(0 <= X <= 4)     = 0.947",
     ]:
         assert line in out
 
@@ -133,7 +136,9 @@ def test_defaults_match_radiant_basics():
     assert pc_defaults["tdist"]["probs"] == {"plb": 0.025, "pub": 0.975}
 
 
-@pytest.mark.parametrize("dist", ["binom", "chisq", "disc", "expo", "fdist", "lnorm", "norm", "pois", "tdist", "unif"])
+@pytest.mark.parametrize(
+    "dist", ["binom", "chisq", "disc", "expo", "fdist", "lnorm", "norm", "pois", "tdist", "unif"]
+)
 @pytest.mark.parametrize("kind", ["values", "probs"])
 def test_every_default_setup_runs(dist, kind, capsys):
     from pyrsm.basics.probability_calculator import pc_defaults

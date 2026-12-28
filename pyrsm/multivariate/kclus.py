@@ -17,14 +17,14 @@ import numpy as np
 import polars as pl
 import polars.selectors as cs
 
+from pyrsm.basics import display_utils as du
+from pyrsm.data_scope import apply_scope, print_dropped, print_scope
 from pyrsm.plot_style import ALPHA, FILL, REF, theme_pyrsm
 from pyrsm.utils import cat_levels, format_nr
 
 from ._plotting import as_plot_result
 from ._utils import does_vary, get_data, get_vars, is_categorical
-from pyrsm.data_scope import apply_scope, print_dropped, print_scope
 from ._utils import r_scale as _standardize
-from pyrsm.basics import display_utils as du
 
 __all__ = ["kclus"]
 
@@ -178,18 +178,14 @@ class kclus:
         if fun == "kmeans":
             self._fit_kmeans(sub, distance, method, seed, nr_clus, standardize, hc_init)
         else:
-            self._fit_kproto(
-                sub, distance, method, nr_clus, standardize, hc_init, lambda_, seed
-            )
+            self._fit_kproto(sub, distance, method, nr_clus, standardize, hc_init, lambda_, seed)
 
         self.nobs = len(self.cluster)
         self._build_clus_means(sub)
 
     # -- K-means (numeric) ----------------------------------------------------
 
-    def _fit_kmeans(
-        self, sub, distance, method, seed, nr_clus, standardize, hc_init
-    ):
+    def _fit_kmeans(self, sub, distance, method, seed, nr_clus, standardize, hc_init):
         from sklearn.cluster import KMeans
 
         from .hclus import hclus
@@ -207,14 +203,10 @@ class kclus:
                 standardize=standardize,
             )
             init_labels = _relabel_first_appearance(hc.cutree(nr_clus))
-            centers = np.vstack(
-                [Z[init_labels == k].mean(axis=0) for k in range(1, nr_clus + 1)]
-            )
+            centers = np.vstack([Z[init_labels == k].mean(axis=0) for k in range(1, nr_clus + 1)])
             km = KMeans(n_clusters=nr_clus, init=centers, n_init=1, max_iter=500).fit(Z)
         else:
-            km = KMeans(
-                n_clusters=nr_clus, n_init=10, max_iter=500, random_state=seed
-            ).fit(Z)
+            km = KMeans(n_clusters=nr_clus, n_init=10, max_iter=500, random_state=seed).fit(Z)
 
         self.cluster = km.labels_ + 1
         centers = km.cluster_centers_
@@ -226,9 +218,7 @@ class kclus:
         self.withinss = withinss
         self.tot_withinss = float(withinss.sum())
         self.betweenss = self.totss - self.tot_withinss
-        self.sizes = np.array(
-            [int((km.labels_ == k).sum()) for k in range(nr_clus)]
-        )
+        self.sizes = np.array([int((km.labels_ == k).sum()) for k in range(nr_clus)])
 
     # -- K-prototypes (mixed) -------------------------------------------------
 
@@ -262,9 +252,7 @@ class kclus:
             d += lam * (arr != proto_cat[j]).astype(float)
         return d
 
-    def _fit_kproto(
-        self, sub, distance, method, nr_clus, standardize, hc_init, lambda_, seed=1234
-    ):
+    def _fit_kproto(self, sub, distance, method, nr_clus, standardize, hc_init, lambda_, seed=1234):
         from .hclus import hclus
 
         levels = self._kproto_levels(sub)
@@ -320,17 +308,23 @@ class kclus:
         else:
             rng = np.random.default_rng(seed)
             ids = rng.choice(n, size=nr_clus, replace=False)
-            proto_num = np.array([[arr[i] for arr in num_std] for i in ids]) if num_std else np.zeros((nr_clus, 0))
-            proto_cat = np.array([[codes[i] for codes in cat_codes] for i in ids]) if cat_codes else np.zeros((nr_clus, 0), int)
+            proto_num = (
+                np.array([[arr[i] for arr in num_std] for i in ids])
+                if num_std
+                else np.zeros((nr_clus, 0))
+            )
+            proto_cat = (
+                np.array([[codes[i] for codes in cat_codes] for i in ids])
+                if cat_codes
+                else np.zeros((nr_clus, 0), int)
+            )
 
         labels = np.zeros(n, dtype=int)
         for _ in range(500):
             # assign
             dmat = np.column_stack(
                 [
-                    self._kproto_dist(
-                        num_std, cat_codes, proto_num[k], proto_cat[k], lam
-                    )
+                    self._kproto_dist(num_std, cat_codes, proto_num[k], proto_cat[k], lam)
                     for k in range(nr_clus)
                 ]
             )
@@ -359,9 +353,7 @@ class kclus:
             ]
         )
         min_d = dmat[np.arange(n), labels]
-        self.withinss = np.array(
-            [min_d[labels == k].sum() for k in range(nr_clus)]
-        )
+        self.withinss = np.array([min_d[labels == k].sum() for k in range(nr_clus)])
         self.tot_withinss = float(self.withinss.sum())
 
         # total heterogeneity = within of a single global prototype
@@ -370,9 +362,7 @@ class kclus:
         for j, v in enumerate(self.cat_vars):
             vals = [levels[v][c] for c in cat_codes[j]]
             g_cat.append(levels[v].index(_mode_level(np.array(vals), levels[v])))
-        self.totss = float(
-            self._kproto_dist(num_std, cat_codes, g_num, g_cat, lam).sum()
-        )
+        self.totss = float(self._kproto_dist(num_std, cat_codes, g_num, g_cat, lam).sum())
         self.betweenss = self.totss - self.tot_withinss
 
         self.cluster = labels + 1
@@ -453,10 +443,7 @@ class kclus:
         ).select(["Cluster", *self.vars])
         # rounded to ``dec`` as Radiant prints them (K-proto modes stay as they are)
         print(cm.with_columns(cs.float().round(dec)))
-        print(
-            "\nPercentage of within-cluster heterogeneity accounted for "
-            "by each cluster:"
-        )
+        print("\nPercentage of within-cluster heterogeneity accounted for " "by each cluster:")
         wcv = self.withinss / self.tot_withinss
         print(
             pl.DataFrame(

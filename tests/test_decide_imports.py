@@ -16,16 +16,14 @@ def test_decide_namespace_exports_decision_tree():
     assert exported_dtree is direct_dtree
     assert legacy_dtree is direct_dtree
 
-    tree = rsm.decide.dtree(
-        """
+    tree = rsm.decide.dtree("""
         name: import smoke
         type: decision
         A:
             payoff: 1
         B:
             payoff: 2
-        """
-    )
+        """)
     assert tree.payoff == 2
 
 

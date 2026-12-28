@@ -334,12 +334,12 @@ def visualize(
         raise ValueError("ncol must be >= 1")
 
     if isinstance(df, pl.LazyFrame):
-        df = df.collect()
+        df = df.collect(engine="in-memory")
     if data_filter or sort or slice:
         from pyrsm.data_scope import apply_scope
 
         if isinstance(df, pl.LazyFrame):
-            df = df.collect()
+            df = df.collect(engine="in-memory")
         df = apply_scope(df, data_filter, sort, slice)
 
     x_vars = _as_list(x, "x")
@@ -461,7 +461,7 @@ def _visualize_one(
 
     # Convert LazyFrame to DataFrame
     if isinstance(df, pl.LazyFrame):
-        df = df.collect()
+        df = df.collect(engine="in-memory")
 
     # Determine geom type
     if geom is None:

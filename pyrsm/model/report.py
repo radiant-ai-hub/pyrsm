@@ -14,9 +14,18 @@ in a notebook or a Quarto report shows the tables a student sees in the app
 
 from __future__ import annotations
 
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
-from pyrsm.report import SIG_CODES, build_report, column, format_p_value, frame_table, table, text_header
+from pyrsm.report import (
+    SIG_CODES,
+    build_report,
+    column,
+    format_p_value,
+    frame_table,
+    table,
+    text_header,
+)
 from pyrsm.report import capture as _capture
 from pyrsm.report import model_header as _header
 
@@ -48,7 +57,12 @@ def _regression_fit(y_true, y_pred, scale: float = 1.0) -> dict[str, float]:
     ss_tot = float(np.sum((y_true - y_true.mean()) ** 2))
     mse = float(np.mean((y_true - y_pred) ** 2)) * scale**2
     mae = float(np.mean(np.abs(y_true - y_pred))) * scale
-    return {"r2": 1.0 - ss_res / ss_tot if ss_tot > 0 else 0.0, "mse": mse, "rmse": float(np.sqrt(mse)), "mae": mae}
+    return {
+        "r2": 1.0 - ss_res / ss_tot if ss_tot > 0 else 0.0,
+        "mse": mse,
+        "rmse": float(np.sqrt(mse)),
+        "mae": mae,
+    }
 
 
 def _auc(y, prob) -> float | None:
@@ -120,7 +134,9 @@ def print_fit(model: Any, dec: int = 3) -> None:
     tag = "out-of-bag (OOB)" if how == "oob" else "estimation data"
     if model.mod_type == "classification":
         auc = metrics.get("auc")
-        print(f"AUC                  : {'NA' if auc is None else round(auc, dec)} ({'OOB' if how == 'oob' else tag})")
+        print(
+            f"AUC                  : {'NA' if auc is None else round(auc, dec)} ({'OOB' if how == 'oob' else tag})"
+        )
         return
     print(f"Model fit            : {tag}")
     row = {"n": [metrics["nobs"]]}
@@ -134,7 +150,9 @@ def print_fit(model: Any, dec: int = 3) -> None:
     )
 
 
-def fit_report(kind: str, summary_text: str, metrics: dict[str, Any], *, dec: int = 3) -> dict[str, Any]:
+def fit_report(
+    kind: str, summary_text: str, metrics: dict[str, Any], *, dec: int = 3
+) -> dict[str, Any]:
     """The report for ``kind`` (``rforest``, ``xgboost``, ``mlp``) from pyrsm's
     text: its header -- data, filter, response, level, variables and every
     setting -- then a "Model fit" table, with the note that says how the fit
@@ -204,9 +222,7 @@ def crtree_report(model: Any, summary_text: str) -> dict[str, Any]:
     """
     nodes = list(model.node_table().iter_rows(named=True))
     classification = model.mod_type == "classification"
-    pred_label = (
-        f"P({model.rvar} = {model.lev})" if classification else f"Predicted {model.rvar}"
-    )
+    pred_label = f"P({model.rvar} = {model.lev})" if classification else f"Predicted {model.rvar}"
     preds = [row["prediction"] for row in nodes]
     low, high = min(preds), max(preds)
 
@@ -286,14 +302,19 @@ def crtree_report(model: Any, summary_text: str) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
-def evaluate_report(kind: str, summary_text: str, frames: Sequence[tuple[Any, str]]) -> dict[str, Any]:
+def evaluate_report(
+    kind: str, summary_text: str, frames: Sequence[tuple[Any, str]]
+) -> dict[str, Any]:
     """One Model > Evaluate tab: pyrsm's printed header, then its tables from
     the ``(frame, title)`` pairs."""
     return build_report(
         kind,
         header=text_header(summary_text),
-        tables=[frame_table(f"t{i + 1}", frame, title=title) for i, (frame, title) in enumerate(frames)
-                if frame is not None],
+        tables=[
+            frame_table(f"t{i + 1}", frame, title=title)
+            for i, (frame, title) in enumerate(frames)
+            if frame is not None
+        ],
     )
 
 
@@ -310,7 +331,9 @@ def evaluate_report(kind: str, summary_text: str, frames: Sequence[tuple[Any, st
 def _counted(report: dict[str, Any]) -> dict[str, Any]:
     """Every table says how many rows it has (as :func:`pyrsm.report.build_report`)."""
     tables = list(report.get("tables") or []) + [
-        s["table"] for s in report.get("sections") or [] if isinstance(s, dict) and isinstance(s.get("table"), dict)
+        s["table"]
+        for s in report.get("sections") or []
+        if isinstance(s, dict) and isinstance(s.get("table"), dict)
     ]
     for t in tables:
         t["total_rows"] = len(t.get("rows") or [])
@@ -402,13 +425,13 @@ def _pandas_table(frame: Any, *, id: str, title: str, dec: int) -> dict[str, Any
     rows = []
     for index, values in zip(frame.index, frame.itertuples(index=False)):
         out = {"index": _clean_term(str(index))}
-        for column, value in zip(columns[1:], values):
-            if column["key"] in {"p.value", "p.values"}:
-                out[column["key"]] = format_p_value(value, dec)
+        for col, value in zip(columns[1:], values):
+            if col["key"] in {"p.value", "p.values"}:
+                out[col["key"]] = format_p_value(value, dec)
             elif isinstance(value, float):
-                out[column["key"]] = _fixed(value, dec)
+                out[col["key"]] = _fixed(value, dec)
             else:
-                out[column["key"]] = "" if value is None else str(value).strip()
+                out[col["key"]] = "" if value is None else str(value).strip()
         rows.append(out)
     return {"id": id, "title": title, "columns": columns, "rows": rows}
 
@@ -460,7 +483,13 @@ def _stepwise_section(model: Any) -> dict[str, Any] | None:
         trace = getattr(model, "step_trace", "")
         if not trace:
             return None
-        return {"id": "stepwise", "title": "Stepwise selection (AIC)", "lines": trace.splitlines(), "preformatted": True, "collapsed": True}
+        return {
+            "id": "stepwise",
+            "title": "Stepwise selection (AIC)",
+            "lines": trace.splitlines(),
+            "preformatted": True,
+            "collapsed": True,
+        }
     tables = []
     for i, step in enumerate(steps):
         names = list(step["columns"])
@@ -523,12 +552,33 @@ def linear_report(
     # Same order as pyrsm's summary(): vif, ssq, rmse, test, ci.
     if vif:
         if aliased:
-            sections.append(_not_calculated("vif", "Variance inflation factors", "Multicollinearity diagnostics were not calculated."))
+            sections.append(
+                _not_calculated(
+                    "vif",
+                    "Variance inflation factors",
+                    "Multicollinearity diagnostics were not calculated.",
+                )
+            )
         elif model_utils.n_model_terms(reg.fitted) < 2:
-            sections.append({"id": "vif", "title": "Variance inflation factors", "lines": ["Variance Inflation Factors cannot be calculated"]})
+            sections.append(
+                {
+                    "id": "vif",
+                    "title": "Variance inflation factors",
+                    "lines": ["Variance Inflation Factors cannot be calculated"],
+                }
+            )
         else:
             sections.append(
-                {"table": _pandas_table(model_utils.gvif(fitted, dec=dec, round_first=True), id="vif", title="Variance inflation factors", dec=dec), "id": "vif", "title": "Variance inflation factors"}
+                {
+                    "table": _pandas_table(
+                        model_utils.gvif(fitted, dec=dec, round_first=True),
+                        id="vif",
+                        title="Variance inflation factors",
+                        dec=dec,
+                    ),
+                    "id": "vif",
+                    "title": "Variance inflation factors",
+                }
             )
     if ssq:
         df = [fitted.df_model, fitted.df_resid, fitted.df_model + fitted.df_resid]
@@ -546,7 +596,11 @@ def linear_report(
                 "table": {
                     "id": "ssq",
                     "title": "Sum of squares",
-                    "columns": [_column("index", "", "term"), _column("df", "df"), _column("SS", "SS")],
+                    "columns": [
+                        _column("index", "", "term"),
+                        _column("df", "df"),
+                        _column("SS", "SS"),
+                    ],
                     "rows": rows,
                 },
             }
@@ -567,16 +621,28 @@ def linear_report(
     if step:
         sections.append(step)
     if test:
-        section = _text_section("test", "Model comparison (F-test)", _capture(reg.f_test, test=test, dec=dec))
+        section = _text_section(
+            "test", "Model comparison (F-test)", _capture(reg.f_test, test=test, dec=dec)
+        )
         if section:
             sections.append(section)
     if ci and aliased:
-        sections.append(_not_calculated("ci", "Confidence intervals", "Confidence intervals were not calculated."))
+        sections.append(
+            _not_calculated(
+                "ci", "Confidence intervals", "Confidence intervals were not calculated."
+            )
+        )
     elif ci:
         # Robust (HC1) intervals when the model uses robust standard errors.
         inference = getattr(reg, "fitted_inference", fitted)
         frame = model_utils.coef_ci(inference, alpha=1 - conf, dec=dec)
-        sections.append({"id": "ci", "title": "Confidence intervals", "table": _pandas_table(frame, id="ci", title="Confidence intervals", dec=dec)})
+        sections.append(
+            {
+                "id": "ci",
+                "title": "Confidence intervals",
+                "table": _pandas_table(frame, id="ci", title="Confidence intervals", dec=dec),
+            }
+        )
     return _counted(report)
 
 
@@ -593,6 +659,7 @@ def logistic_report(
     """The notebook layout of ``pyrsm.model.logistic.summary`` with the same options."""
     import numpy as np
     import pandas as pd
+
     from pyrsm.model import model as model_utils
 
     report: dict[str, Any] = {
@@ -607,17 +674,43 @@ def logistic_report(
     # Same order as pyrsm's summary(): vif, ci, odds, test.
     if vif:
         if aliased:
-            sections.append(_not_calculated("vif", "Variance inflation factors", "Multicollinearity diagnostics were not calculated."))
+            sections.append(
+                _not_calculated(
+                    "vif",
+                    "Variance inflation factors",
+                    "Multicollinearity diagnostics were not calculated.",
+                )
+            )
         elif model_utils.n_model_terms(model.fitted) < 2:
-            sections.append({"id": "vif", "title": "Variance inflation factors", "lines": ["Variance Inflation Factors cannot be calculated"]})
+            sections.append(
+                {
+                    "id": "vif",
+                    "title": "Variance inflation factors",
+                    "lines": ["Variance Inflation Factors cannot be calculated"],
+                }
+            )
         else:
             frame = model_utils.gvif(model.fitted, dec=dec)
-            sections.append({"id": "vif", "title": "Variance inflation factors", "table": _pandas_table(frame, id="vif", title="Variance inflation factors", dec=dec)})
+            sections.append(
+                {
+                    "id": "vif",
+                    "title": "Variance inflation factors",
+                    "table": _pandas_table(
+                        frame, id="vif", title="Variance inflation factors", dec=dec
+                    ),
+                }
+            )
     if aliased:
         if ci:
-            sections.append(_not_calculated("ci", "Confidence intervals", "Confidence intervals were not calculated."))
+            sections.append(
+                _not_calculated(
+                    "ci", "Confidence intervals", "Confidence intervals were not calculated."
+                )
+            )
         if odds:
-            sections.append(_not_calculated("odds", "Odds ratios", "Odds ratios were not calculated"))
+            sections.append(
+                _not_calculated("odds", "Odds ratios", "Odds ratios were not calculated")
+            )
     elif ci or odds:
         low, high = [f"{round(100 * p, 4):g}%" for p in ((1 - conf) / 2, 1 - (1 - conf) / 2)]
         cis = model.conf_int(conf=conf)  # in R's coefficient order
@@ -633,7 +726,13 @@ def logistic_report(
                 },
                 index=labels,
             )
-            sections.append({"id": "ci", "title": "Confidence intervals", "table": _pandas_table(frame, id="ci", title="Confidence intervals", dec=dec)})
+            sections.append(
+                {
+                    "id": "ci",
+                    "title": "Confidence intervals",
+                    "table": _pandas_table(frame, id="ci", title="Confidence intervals", dec=dec),
+                }
+            )
         if odds:
             keep = [i != "Intercept" for i in coef.index]
             orlab = "std odds ratio" if getattr(model, "standardize", 0) else "odds ratio"
@@ -645,12 +744,22 @@ def logistic_report(
                 },
                 index=labels,
             )[keep]
-            sections.append({"id": "odds", "title": "Odds ratios", "table": _pandas_table(frame, id="odds", title="Odds ratios", dec=dec)})
+            sections.append(
+                {
+                    "id": "odds",
+                    "title": "Odds ratios",
+                    "table": _pandas_table(frame, id="odds", title="Odds ratios", dec=dec),
+                }
+            )
     step = _stepwise_section(model)
     if step:
         sections.append(step)
     if test:
-        section = _text_section("test", "Model comparison (Chi-squared test)", _capture(model.chisq_test, test=test, dec=dec))
+        section = _text_section(
+            "test",
+            "Model comparison (Chi-squared test)",
+            _capture(model.chisq_test, test=test, dec=dec),
+        )
         if section:
             sections.append(section)
     return _counted(report)
@@ -689,7 +798,9 @@ def mnl_report(
         out = {"level": str(row["level"]), "index": str(row["index"])}
         for key in ("RRR", "coefficient", "std.error", "z.value"):
             out[key] = "" if row[key] is None else _fixed(row[key], dec)
-        out["RRR%"] = "" if row["RRR%"] is None else f"{round(float(row['RRR%']), max(dec - 2, 0))}%"
+        out["RRR%"] = (
+            "" if row["RRR%"] is None else f"{round(float(row['RRR%']), max(dec - 2, 0))}%"
+        )
         out["p.value"] = format_p_value(row["p.value"], dec)
         out["stars"] = str(row.get(STARS_COLUMN) or "").strip()
         rows.append(out)
@@ -714,7 +825,9 @@ def mnl_report(
         cis = model.conf_int(conf)
         low, high = cis.columns[3], cis.columns[4]
 
-        def ci_table(id_: str, title: str, keys: list[tuple[str, str]], frame: Any, transform) -> dict[str, Any]:
+        def ci_table(
+            id_: str, title: str, keys: list[tuple[str, str]], frame: Any, transform
+        ) -> dict[str, Any]:
             cols = [_column("level", "level", "term"), _column("index", "", "term")]
             cols += [_column(k, label) for k, label in keys]
             trows = []
@@ -727,25 +840,33 @@ def mnl_report(
 
         if ci:
             table = ci_table(
-                "ci", "Confidence intervals",
+                "ci",
+                "Confidence intervals",
                 [("coefficient", "coefficient"), (low, low), (high, high), ("+/-", "+/-")],
-                cis, lambda k, v: v,
+                cis,
+                lambda k, v: v,
             )
             sections.append({"id": "ci", "title": "Confidence intervals", "table": table})
         if rrr:
             lab = "std RRR" if getattr(model, "standardize", 0) else "RRR"
             frame = cis.filter(cis["index"] != "Intercept")
             table = ci_table(
-                "rrr", "Relative risk ratios",
+                "rrr",
+                "Relative risk ratios",
                 [("coefficient", lab), (low, low), (high, high)],
-                frame, lambda k, v: float(np.exp(v)),
+                frame,
+                lambda k, v: float(np.exp(v)),
             )
             sections.append({"id": "rrr", "title": "Relative risk ratios", "table": table})
     step = _stepwise_section(model)
     if step:
         sections.append(step)
     if test:
-        section = _text_section("test", "Model comparison (Chi-squared test)", _capture(model.chisq_test, test=test, dec=dec))
+        section = _text_section(
+            "test",
+            "Model comparison (Chi-squared test)",
+            _capture(model.chisq_test, test=test, dec=dec),
+        )
         if section:
             sections.append(section)
     if confusion:

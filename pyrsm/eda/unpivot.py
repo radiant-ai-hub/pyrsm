@@ -52,7 +52,7 @@ def unpivot(
     """
     # Convert to DataFrame if LazyFrame
     if isinstance(df, pl.LazyFrame):
-        df = df.collect()
+        df = df.collect(engine="in-memory")
 
     # Normalize id_vars to list
     if id_vars is None:

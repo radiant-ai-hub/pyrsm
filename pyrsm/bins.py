@@ -3,6 +3,8 @@ import sys
 import numpy as np
 import polars as pl
 
+from pyrsm.utils import quantile_bins
+
 
 def bincode(x, breaks, right=True, include_lowest=True):
     """
@@ -101,9 +103,7 @@ def xtile(x, n=5, rev=False):
         # We need to convert to bin numbers (1-indexed)
         s = pl.Series("x", x)
         # Create break points for polars cut (excludes first and last)
-        cut_result = s.cut(breaks[1:-1], labels=[str(i) for i in range(n)])
-        # Convert category codes to 1-indexed bin numbers (match bincode/expected)
-        bins = cut_result.cast(pl.String).cast(pl.Int64).to_numpy() + 1
+        bins = quantile_bins(s, breaks[1:-1], n)  # 1-indexed, like bincode
     else:
         bins = bincode(x, breaks)
 

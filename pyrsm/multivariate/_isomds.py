@@ -13,7 +13,7 @@ whose distances are around 1, not in the data's units.
 
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 import numpy as np
 
@@ -103,8 +103,11 @@ def vmmin(
                     Xc = _seqsum(B * c[None, :], axis=1)
                     D2 = 1.0 + float(_seqsum(Xc * c)) / D1
                     # B[i][j] += (D2 * t[i] * t[j] - X[i] * t[j] - t[i] * X[j]) / D1, j <= i
-                    upd = ((D2 * t)[:, None] * t[None, :] - Xc[:, None] * t[None, :]
-                           - t[:, None] * Xc[None, :]) / D1
+                    upd = (
+                        (D2 * t)[:, None] * t[None, :]
+                        - Xc[:, None] * t[None, :]
+                        - t[:, None] * Xc[None, :]
+                    ) / D1
                     L = L + np.tril(upd)
                 else:
                     ilast = gradcount

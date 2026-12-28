@@ -58,26 +58,56 @@ pc_dist = {
 #: Bounds are a starting point for an interactive UI and are never applied
 #: implicitly: ``prob_calc("norm")`` computes no probabilities.
 pc_defaults = {
-    "binom": {"params": {"n": 10, "p": 0.2},
-              "values": {"lb": None, "ub": 3}, "probs": {"plb": None, "pub": 0.3}},
-    "chisq": {"params": {"df": 1},
-              "values": {"lb": None, "ub": 3.841}, "probs": {"plb": None, "pub": 0.95}},
-    "disc": {"params": {"v": "1 2 3 4 5 6", "p": "1/6"},
-             "values": {"lb": None, "ub": 3}, "probs": {"plb": None, "pub": 0.95}},
-    "expo": {"params": {"rate": 1},
-             "values": {"lb": None, "ub": 2.996}, "probs": {"plb": None, "pub": 0.95}},
-    "fdist": {"params": {"df1": 10, "df2": 10},
-              "values": {"lb": None, "ub": 2.978}, "probs": {"plb": None, "pub": 0.95}},
-    "lnorm": {"params": {"meanlog": 0, "sdlog": 1},
-              "values": {"lb": 0, "ub": 1}, "probs": {"plb": 0.025, "pub": 0.975}},
-    "norm": {"params": {"mean": 0, "sd": 1},
-             "values": {"lb": None, "ub": 0}, "probs": {"plb": 0.025, "pub": 0.975}},
-    "pois": {"params": {"lamb": 1},
-             "values": {"lb": None, "ub": 3}, "probs": {"plb": None, "pub": 0.95}},
-    "tdist": {"params": {"df": 10},
-              "values": {"lb": None, "ub": 2.228}, "probs": {"plb": 0.025, "pub": 0.975}},
-    "unif": {"params": {"min": 0, "max": 1},
-             "values": {"lb": None, "ub": 0.3}, "probs": {"plb": None, "pub": 0.3}},
+    "binom": {
+        "params": {"n": 10, "p": 0.2},
+        "values": {"lb": None, "ub": 3},
+        "probs": {"plb": None, "pub": 0.3},
+    },
+    "chisq": {
+        "params": {"df": 1},
+        "values": {"lb": None, "ub": 3.841},
+        "probs": {"plb": None, "pub": 0.95},
+    },
+    "disc": {
+        "params": {"v": "1 2 3 4 5 6", "p": "1/6"},
+        "values": {"lb": None, "ub": 3},
+        "probs": {"plb": None, "pub": 0.95},
+    },
+    "expo": {
+        "params": {"rate": 1},
+        "values": {"lb": None, "ub": 2.996},
+        "probs": {"plb": None, "pub": 0.95},
+    },
+    "fdist": {
+        "params": {"df1": 10, "df2": 10},
+        "values": {"lb": None, "ub": 2.978},
+        "probs": {"plb": None, "pub": 0.95},
+    },
+    "lnorm": {
+        "params": {"meanlog": 0, "sdlog": 1},
+        "values": {"lb": 0, "ub": 1},
+        "probs": {"plb": 0.025, "pub": 0.975},
+    },
+    "norm": {
+        "params": {"mean": 0, "sd": 1},
+        "values": {"lb": None, "ub": 0},
+        "probs": {"plb": 0.025, "pub": 0.975},
+    },
+    "pois": {
+        "params": {"lamb": 1},
+        "values": {"lb": None, "ub": 3},
+        "probs": {"plb": None, "pub": 0.95},
+    },
+    "tdist": {
+        "params": {"df": 10},
+        "values": {"lb": None, "ub": 2.228},
+        "probs": {"plb": 0.025, "pub": 0.975},
+    },
+    "unif": {
+        "params": {"min": 0, "max": 1},
+        "values": {"lb": None, "ub": 0.3},
+        "probs": {"plb": None, "pub": 0.3},
+    },
 }
 
 
@@ -244,9 +274,7 @@ class prob_calc:
         lines = [(k, v) for k, v in prob.items() if v is not None]
         if lines:
             print()
-            width = max(
-                (len(k) for k, _ in lines if not k.startswith("P(X")), default=0
-            )
+            width = max((len(k) for k, _ in lines if not k.startswith("P(X")), default=0)
             for k, v in lines:
                 pad = "" if k.startswith("P(X") else " " * (width - len(k))
                 print(f"{k}{pad} = {v}")
@@ -320,11 +348,7 @@ class prob_calc:
             # probabilities) goes on its own line instead of running off the plot
             sep = "\n" if len(title) + len(spec) > 52 else " "
             title = f"{title}{sep}({spec})"
-        p = (
-            p
-            + labs(title=title or spec)
-            + theme(plot_title=element_text(ha="center", ma="center"))
-        )
+        p = p + labs(title=title or spec) + theme(plot_title=element_text(ha="center", ma="center"))
         bounds = self.thresholds(type)
         if not bounds:
             return p
@@ -393,6 +417,7 @@ def _label_sides(bounds, xmin: float, xmax: float) -> list[str] | None:
     if len(spans) == 2 and spans[0][1] > spans[1][0] and spans[1][1] > spans[0][0]:
         return None
     return sides
+
 
 if __name__ == "__main__":
     pc = prob_calc("binom", n=10, p=0.3, lb=1, ub=3)

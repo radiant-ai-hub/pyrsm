@@ -26,7 +26,8 @@ probability flows through to the posteriors.
 from __future__ import annotations
 
 import math
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 __all__ = ["prob_table"]
 
@@ -192,9 +193,7 @@ class prob_table:
     def joint(self):
         import polars as pl
 
-        rows = [
-            {self.state: s, **self._joint[s], "Total": self._prior[s]} for s in self.states
-        ]
+        rows = [{self.state: s, **self._joint[s], "Total": self._prior[s]} for s in self.states]
         rows.append({self.state: "Total", **self._p_signal, "Total": 1.0})
         return pl.DataFrame(rows)
 
@@ -229,14 +228,18 @@ class prob_table:
             for g in gs:
                 lines.append(f"{ind}P({g}|{s}): {_fmt(self._cond[s][g])}")
             lines.append(f"{ind}P({gl}|{s}): 1 - " + " - ".join(f"P({g}|{s})" for g in gs))
-        lines.append(f"{ind}## Joint probabilities: P(signal and state) = P(signal|state) * P(state)")
+        lines.append(
+            f"{ind}## Joint probabilities: P(signal and state) = P(signal|state) * P(state)"
+        )
         for s in self.states:
             for g in self.signals:
                 lines.append(f"{ind}P({g} and {s}): P({g}|{s}) * P({s})")
         lines.append(f"{ind}## Signal probabilities: the column totals of the joint table")
         for g in self.signals:
             lines.append(f"{ind}P({g}): " + " + ".join(f"P({g} and {s})" for s in self.states))
-        lines.append(f"{ind}## Posterior probabilities: P(state|signal) = P(signal and state) / P(signal)")
+        lines.append(
+            f"{ind}## Posterior probabilities: P(state|signal) = P(signal and state) / P(signal)"
+        )
         for g in self.signals:
             for s in self.states:
                 lines.append(f"{ind}P({s}|{g}): P({g} and {s}) / P({g})")
@@ -251,8 +254,13 @@ class prob_table:
         def tbl(id: str, frame, title: str, subtitle: str = "") -> dict[str, Any]:
             cols = [column(self.state, self.state, "term")] + [column(c) for c in frame.columns[1:]]
             return table(
-                id, frame.iter_rows(named=True), title=title, subtitle=subtitle,
-                columns=cols, terms=[self.state], dec=self.dec,
+                id,
+                frame.iter_rows(named=True),
+                title=title,
+                subtitle=subtitle,
+                columns=cols,
+                terms=[self.state],
+                dec=self.dec,
             )
 
         cond = self.conditional.rename({"prior": f"P({self.state})"})
@@ -270,16 +278,22 @@ class prob_table:
             header=header,
             tables=[
                 tbl(
-                    "conditional", cond, "Prior and conditional probabilities",
+                    "conditional",
+                    cond,
+                    "Prior and conditional probabilities",
                     f"Given: P({self.state}) and P({self.signal} | {self.state}); each row adds up to 1",
                 ),
                 tbl(
-                    "joint", self.joint, "Joint probabilities",
+                    "joint",
+                    self.joint,
+                    "Joint probabilities",
                     f"P({self.signal} and {self.state}) = P({self.signal} | {self.state}) x P({self.state}); "
                     f"the Total row is P({self.signal})",
                 ),
                 tbl(
-                    "posterior", self.posterior, "Posterior probabilities",
+                    "posterior",
+                    self.posterior,
+                    "Posterior probabilities",
                     f"P({self.state} | {self.signal}) = P({self.signal} and {self.state}) / P({self.signal}); "
                     "each column adds up to 1",
                 ),
@@ -321,8 +335,10 @@ class prob_table:
             num = [c for c in frame.columns if c != self.state]
             frame = frame.with_columns(pl.col(num).round(self.dec))
             with pl.Config(
-                tbl_formatting="NOTHING", tbl_hide_dataframe_shape=True,
-                tbl_hide_column_data_types=True, tbl_hide_dtype_separator=True,
+                tbl_formatting="NOTHING",
+                tbl_hide_dataframe_shape=True,
+                tbl_hide_column_data_types=True,
+                tbl_hide_dtype_separator=True,
                 float_precision=self.dec,
             ):
                 return str(frame)

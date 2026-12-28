@@ -18,11 +18,12 @@ authors = [
 
 # Core dependencies - minimal set for basic functionality
 dependencies = [
-    # numpy 2.5 changes conjoint by-group part-worths (tests/test_conjoint_radiant_compare.py)
-    "numpy>=2.0.2,<2.5",
-    # pandas 3 changes results (conjoint by-group part-worths): not supported yet
-    "pandas>=2.2.2,<3",
-    "polars==1.36.1",
+    "numpy>=2.0.2,<3",
+    # Developed and tested on pandas 3.1.2 (uv.lock); pandas 2.3.3 still works.
+    "pandas>=2.2.2,<4",
+    # Developed and tested on polars 2.2.0 (uv.lock). 1.36.1 still works, for the
+    # sites that have not moved yet: the code avoids APIs only one of them has.
+    "polars>=1.36.1,<3",
     # 3.11 removed FigureCanvasBase.get_renderer (multivariate/_label_layout.py)
     "matplotlib>=3.1.1,<3.11",
     "plotnine>=0.15.1",
@@ -105,6 +106,10 @@ packages = {find = {include = ["pyrsm*"], exclude = ["*.tests", "*.tests.*", "te
 
 [tool.setuptools.dynamic]
 version = {attr = "pyrsm.__version__"}
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
 
 [tool.ruff]
 line-length = 100

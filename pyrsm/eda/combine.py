@@ -176,8 +176,7 @@ def combine(
     # Validate how
     if how not in ALL_TYPES:
         raise ValueError(
-            f"Unknown combine type: {how}\n"
-            f"Supported: {', '.join(sorted(ALL_TYPES))}"
+            f"Unknown combine type: {how}\n" f"Supported: {', '.join(sorted(ALL_TYPES))}"
         )
 
     is_join = how in JOIN_TYPES
@@ -218,23 +217,21 @@ def combine(
         if left_keys == right_keys:
             result = x_lf.join(y_lf, on=left_keys, how=how, suffix=suffix)
         else:
-            result = x_lf.join(
-                y_lf, left_on=left_keys, right_on=right_keys, how=how, suffix=suffix
-            )
+            result = x_lf.join(y_lf, left_on=left_keys, right_on=right_keys, how=how, suffix=suffix)
 
     elif how == "bind_rows":
         result = pl.concat([x_lf, y_lf], how="diagonal")
 
     elif how == "bind_cols":
         # Horizontal concat - collect for frame alignment
-        x_df = x_lf.collect()
-        y_df = y_lf.collect()
+        x_df = x_lf.collect(engine="in-memory")
+        y_df = y_lf.collect(engine="in-memory")
         result = pl.concat([x_df, y_df], how="horizontal").lazy()
 
     elif how == "intersect":
         # Rows present in both datasets
-        x_df = x_lf.collect()
-        y_df = y_lf.collect()
+        x_df = x_lf.collect(engine="in-memory")
+        y_df = y_lf.collect(engine="in-memory")
         result = x_df.join(y_df, on=x_df.columns, how="semi").lazy()
 
     elif how == "union":
@@ -243,8 +240,8 @@ def combine(
 
     elif how == "setdiff":
         # Rows in x but not in y
-        x_df = x_lf.collect()
-        y_df = y_lf.collect()
+        x_df = x_lf.collect(engine="in-memory")
+        y_df = y_lf.collect(engine="in-memory")
         result = x_df.join(y_df, on=x_df.columns, how="anti").lazy()
 
-    return result.collect()
+    return result.collect(engine="in-memory")

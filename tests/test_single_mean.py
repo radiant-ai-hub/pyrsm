@@ -81,7 +81,9 @@ def test_plot_accepts_a_list_and_composes():
 
     from pyrsm.basics.single_mean import single_mean
 
-    sm = single_mean({"d": pl.DataFrame({"x": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]})}, var="x", comp_value=3)
+    sm = single_mean(
+        {"d": pl.DataFrame({"x": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]})}, var="x", comp_value=3
+    )
     assert isinstance(sm.plot("hist"), ggplot)
     assert isinstance(sm.plot(["hist"]), ggplot)
     assert isinstance(sm.plot(["hist", "sim"]), Compose)

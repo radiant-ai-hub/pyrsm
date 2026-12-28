@@ -10,32 +10,31 @@ from statsmodels.genmod.families import Binomial
 from statsmodels.genmod.families.links import Logit
 
 from pyrsm.basics import display_utils as du
+from pyrsm.data_scope import apply_scope, print_scope
 from pyrsm.model.model import (
-    build_formula,
-    collinearity_note,
-    dates_to_numeric,
-    to_model_pandas,
-    drop_unused_levels,
-    fit_like_r,
-    formula_vars,
     apply_enum_types,
+    build_formula,
     check_binary,
     convert_categoricals_to_enum,
     convert_to_list,
+    dates_to_numeric,
+    drop_unused_levels,
+    formula_vars,
+    gvif,
     model_fit,
+    n_model_terms,
     or_ci,
     or_plot,
     predict_ci,
     sig_stars,
     sim_prediction,
+    to_model_pandas,
 )
-from pyrsm.model.model import gvif, n_model_terms
 from pyrsm.model.visualize import (
     extract_evars,
     extract_rvar,
 )
 from pyrsm.utils import check_dataframe, ifelse, setdiff
-from pyrsm.data_scope import apply_scope, print_scope
 
 
 @lru_cache(maxsize=1)
@@ -371,8 +370,7 @@ class logistic:
         self.coef = pl.DataFrame(
             {
                 "index": [
-                    r_powers_label(i)
-                    for i in params.index.str.replace("[T.", "[", regex=False)
+                    r_powers_label(i) for i in params.index.str.replace("[T.", "[", regex=False)
                 ],
                 "OR": pl.Series(or_vals, dtype=pl.Float64).fill_nan(None),
                 "OR%": pl.Series(or_pct, dtype=pl.Float64).fill_nan(None),
@@ -508,12 +506,19 @@ class logistic:
                 "model_fit",
                 "Model fit",
                 table_rows(fit),
-                [column(name, semantic_type="p_value" if "pval" in name else "number", decimals=dec) for name in fit.columns],
+                [
+                    column(
+                        name, semantic_type="p_value" if "pval" in name else "number", decimals=dec
+                    )
+                    for name in fit.columns
+                ],
             ),
         ]
         if vif:
             if n_model_terms(self.fitted) < 2:
-                sections.append(key_value_section("vif", "Variance inflation factors", {"available": False}))
+                sections.append(
+                    key_value_section("vif", "Variance inflation factors", {"available": False})
+                )
             else:
                 vif_table = gvif(self.fitted, dec=dec)
                 sections.append(
@@ -521,7 +526,10 @@ class logistic:
                         "vif",
                         "Variance inflation factors",
                         table_rows(vif_table, include_index=True),
-                        [column(name, semantic_type="number", decimals=dec) for name in ["index", *vif_table.columns]],
+                        [
+                            column(name, semantic_type="number", decimals=dec)
+                            for name in ["index", *vif_table.columns]
+                        ],
                     )
                 )
         if ci:
@@ -540,7 +548,19 @@ class logistic:
                     "Confidence intervals for odds ratios",
                     table_rows(confidence_intervals, include_index=True),
                     [
-                        column(name, semantic_type="p_value" if name == "p.values" else "number" if name not in {"index", "  ", "OR%"} else "percent" if name == "OR%" else "text", decimals=dec)
+                        column(
+                            name,
+                            semantic_type=(
+                                "p_value"
+                                if name == "p.values"
+                                else (
+                                    "number"
+                                    if name not in {"index", "  ", "OR%"}
+                                    else "percent" if name == "OR%" else "text"
+                                )
+                            ),
+                            decimals=dec,
+                        )
                         for name in ["index", *confidence_intervals.columns]
                     ],
                 )
@@ -550,7 +570,10 @@ class logistic:
                 key_value_section(
                     "requested_test",
                     "Requested nested-model test",
-                    {"variables": ", ".join(test), "status": "Run with chisq_test() for the established printed comparison."},
+                    {
+                        "variables": ", ".join(test),
+                        "status": "Run with chisq_test() for the established printed comparison.",
+                    },
                 )
             )
         return document(
@@ -722,9 +745,7 @@ class logistic:
         print(f"Null hyp.: there is no effect of x on {self.rvar}")
         print(f"Alt. hyp.: there is an effect of x on {self.rvar}")
         if self.standardize:
-            print(
-                f"**Standardized odds-ratios and coefficients shown ({self.standardize} X SD)**"
-            )
+            print(f"**Standardized odds-ratios and coefficients shown ({self.standardize} X SD)**")
         elif self.center:
             print("**Centered odds-ratios and coefficients shown (x - mean(x))**")
         if self.robust:
@@ -760,8 +781,15 @@ class logistic:
         return fit_on_rows(self.fitted.resid_working, self.fitted, self.data.height)
 
     def predict(
-        self, data=None, cmd=None, data_cmd=None, ci=False, conf=0.95, dec=None,
-        interval="confidence", drop_missing=True,
+        self,
+        data=None,
+        cmd=None,
+        data_cmd=None,
+        ci=False,
+        conf=0.95,
+        dec=None,
+        interval="confidence",
+        drop_missing=True,
     ) -> pl.DataFrame:
         """
         Generate probability predictions using the fitted model.
@@ -821,9 +849,7 @@ class logistic:
 
         if data_cmd is not None:
             # Apply data_cmd values to pred_data
-            pred_data = pred_data.with_columns(
-                [pl.lit(v).alias(k) for k, v in data_cmd.items()]
-            )
+            pred_data = pred_data.with_columns([pl.lit(v).alias(k) for k, v in data_cmd.items()])
             # Re-apply Enum types after modifying columns
             if self._enum_types:
                 pred_data = apply_enum_types(pred_data, self._enum_types)
@@ -858,9 +884,7 @@ class logistic:
         else:
             # Get predictions from statsmodels (needs pandas), add to polars DataFrame
             predictions = self.fitted.predict(to_model_pandas(model_data))
-            pred = pred_data.with_columns(
-                pl.lit(predictions.values).alias("prediction")
-            )
+            pred = pred_data.with_columns(pl.lit(predictions.values).alias("prediction"))
         if not drop_missing:
             pred = on_prediction_rows(pred, full, keep)
 
@@ -1066,10 +1090,7 @@ class logistic:
             # with a vcov: every coefficient the restricted model leaves out
             names = list(self.fitted.params.index)
             # aliased columns have no estimate to test
-            idx = [
-                names.index(c) for c in names
-                if c not in kept and c not in self.aliased
-            ]
+            idx = [names.index(c) for c in names if c not in kept and c not in self.aliased]
             L = np.zeros((len(idx), len(names)))
             for row, col in enumerate(idx):
                 L[row, col] = 1.0
@@ -1096,8 +1117,8 @@ def _fit_plot(fitted):
     """Actual vs predicted probability in 30 bins (radiant.model "Model fit")."""
     from plotnine import aes, geom_col, geom_line, ggplot, labs, scale_y_continuous
 
-    from pyrsm.plot_style import FILL, REF, theme_pyrsm
     from pyrsm.bins import xtile
+    from pyrsm.plot_style import FILL, REF, theme_pyrsm
 
     actual = np.asarray(fitted.model.endog, dtype=float)
     pred = np.asarray(fitted.fittedvalues, dtype=float)

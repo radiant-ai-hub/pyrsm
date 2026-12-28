@@ -240,11 +240,7 @@ def scale_df(
             dtype = df[col].dtype
             if dtype.is_numeric():
                 col_data = df[col]
-                is_binary = (
-                    col_data.n_unique() == 2
-                    and col_data.min() == 0
-                    and col_data.max() == 1
-                )
+                is_binary = col_data.n_unique() == 2 and col_data.min() == 0 and col_data.max() == 1
                 if not is_binary:
                     is_num.append(col)
 
@@ -307,8 +303,7 @@ def scale_df(
 
     # Apply standardization: (x - mean) / std
     scaled_exprs = [
-        ((pl.col(c) - means_list[i]) / stds_list[i]).alias(c)
-        for i, c in enumerate(is_num)
+        ((pl.col(c) - means_list[i]) / stds_list[i]).alias(c) for i, c in enumerate(is_num)
     ]
 
     # Get non-numeric columns to preserve

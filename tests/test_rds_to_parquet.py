@@ -53,7 +53,9 @@ def test_types_values_and_description_carry_over(typed_rds, capsys):
     assert df.schema["int"] == pl.Int32
     assert df.schema["lgl"] == pl.Boolean
     assert df.schema["chr"] == pl.String
-    assert df.schema["fct"] == pl.Enum(["low", "mid", "high", "unused"])  # R's level order, unused kept
+    assert df.schema["fct"] == pl.Enum(
+        ["low", "mid", "high", "unused"]
+    )  # R's level order, unused kept
     assert df.schema["ord"] == pl.Enum(["c", "b", "a"])
     assert df.schema["day"] == pl.Date
     assert df.schema["when"] == pl.Datetime("us", "America/Los_Angeles")
@@ -67,12 +69,24 @@ def test_types_values_and_description_carry_over(typed_rds, capsys):
     assert df["lgl"].to_list() == [True, None, False, True, False]
     assert df["chr"].to_list() == ["a", None, "café", "two\nlines", ""]
     assert df["fct"].to_list() == ["low", "high", None, "mid", "low"]
-    assert df["day"].to_list() == [date(2024, 1, 31), None, date(1969, 12, 31), date(2000, 2, 29), date(2024, 12, 25)]
+    assert df["day"].to_list() == [
+        date(2024, 1, 31),
+        None,
+        date(1969, 12, 31),
+        date(2000, 2, 29),
+        date(2024, 12, 25),
+    ]
     when = df["when"].to_list()
     assert when[1] is None
     assert when[0].replace(tzinfo=None) == datetime(2024, 3, 10, 12, 30)
     assert when[4].replace(tzinfo=None) == datetime(2024, 12, 31, 23, 59, 59)
-    assert df["wait"].to_list() == [timedelta(minutes=1), timedelta(minutes=2.5), None, timedelta(0), timedelta(hours=1)]
+    assert df["wait"].to_list() == [
+        timedelta(minutes=1),
+        timedelta(minutes=2.5),
+        None,
+        timedelta(0),
+        timedelta(hours=1),
+    ]
 
     assert rsm.data.read_description(out) == DESCR
     assert pl.read_parquet_metadata(out)["description"] == DESCR

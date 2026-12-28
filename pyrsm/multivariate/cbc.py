@@ -20,15 +20,14 @@ from __future__ import annotations
 import numpy as np
 import polars as pl
 
-from pyrsm.basics import display_utils as du
-from pyrsm.utils import format_nr
-
-from ._plotting import as_plot_result
-from ._utils import apply_filter, get_data, get_vars
-from pyrsm.data_scope import apply_scope, print_dropped, print_scope
 from pyrsm._logit import clogit_fit as _mnl_fit
 from pyrsm._logit import segment_probs as _segment_probs
 from pyrsm.basics import display_utils as du
+from pyrsm.data_scope import apply_scope, print_dropped, print_scope
+from pyrsm.utils import format_nr
+
+from ._plotting import as_plot_result
+from ._utils import get_data, get_vars
 
 __all__ = ["cbc"]
 
@@ -212,9 +211,7 @@ class cbc:
                 levels.append("(slope)")
                 pws.append(coef)
                 ranges[v] = abs(coef)
-        PW = pl.DataFrame(
-            {"Attributes": attrs, "Levels": levels, "PW": [round(x, 3) for x in pws]}
-        )
+        PW = pl.DataFrame({"Attributes": attrs, "Levels": levels, "PW": [round(x, 3) for x in pws]})
         total = sum(ranges.values())
         IW = pl.DataFrame(
             {

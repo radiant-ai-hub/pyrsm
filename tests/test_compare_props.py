@@ -65,15 +65,9 @@ class TestComparePropBasic:
         )
         # Check that descriptive stats captured the right proportions - use polars syntax
         desc = cp.descriptive_stats
-        assert desc.filter(pl.col("group") == "A")["p"].item() == pytest.approx(
-            0.7, abs=0.01
-        )
-        assert desc.filter(pl.col("group") == "B")["p"].item() == pytest.approx(
-            0.5, abs=0.01
-        )
-        assert desc.filter(pl.col("group") == "C")["p"].item() == pytest.approx(
-            0.3, abs=0.01
-        )
+        assert desc.filter(pl.col("group") == "A")["p"].item() == pytest.approx(0.7, abs=0.01)
+        assert desc.filter(pl.col("group") == "B")["p"].item() == pytest.approx(0.5, abs=0.01)
+        assert desc.filter(pl.col("group") == "C")["p"].item() == pytest.approx(0.3, abs=0.01)
 
 
 class TestComparePropAlternatives:
@@ -270,6 +264,7 @@ class TestComparePropPlot:
 def test_significance_column_has_a_blank_header():
     """polars turns a bare "" column name into "column_8"; the stars column stays unnamed."""
     import polars as pl
+
     import pyrsm as rsm
 
     titanic = pl.read_parquet("examples/data/model/titanic.parquet")

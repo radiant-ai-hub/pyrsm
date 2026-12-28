@@ -43,9 +43,7 @@ def test_standardize_1sd_robust_matches_radiant(diamonds):
 
 
 def test_standardized_prediction_is_in_original_units(diamonds):
-    reg = regress(
-        {"diamonds": diamonds}, rvar="price", evar=["carat", "clarity"], standardize=True
-    )
+    reg = regress({"diamonds": diamonds}, rvar="price", evar=["carat", "clarity"], standardize=True)
     assert reg.standardize == 2
     pred = reg.predict(cmd={"carat": [1]})
     assert pred["carat"][0] == 1.0
@@ -54,17 +52,15 @@ def test_standardized_prediction_is_in_original_units(diamonds):
 
 def test_centered_prediction_and_ci_match_unscaled_model(diamonds):
     plain = regress({"diamonds": diamonds}, rvar="price", evar=["carat", "clarity"])
-    centered = regress(
-        {"diamonds": diamonds}, rvar="price", evar=["carat", "clarity"], center=True
-    )
+    centered = regress({"diamonds": diamonds}, rvar="price", evar=["carat", "clarity"], center=True)
     a = plain.predict(cmd={"carat": [1, 2]}, ci=True)
     b = centered.predict(cmd={"carat": [1, 2]}, ci=True)
     for col in ["prediction", "2.50%", "97.50%"]:
         np.testing.assert_allclose(a[col].to_numpy(), b[col].to_numpy(), rtol=1e-9)
     # slopes do not change when centering
-    assert dict(zip(plain.coef["index"], plain.coef["coefficient"]))[
-        "carat"
-    ] == pytest.approx(dict(zip(centered.coef["index"], centered.coef["coefficient"]))["carat"])
+    assert dict(zip(plain.coef["index"], plain.coef["coefficient"]))["carat"] == pytest.approx(
+        dict(zip(centered.coef["index"], centered.coef["coefficient"]))["carat"]
+    )
 
 
 def test_rmse_rsd_and_confidence_level(diamonds, capsys):
@@ -148,9 +144,7 @@ def test_f_test_accepts_a_comma_separated_string(diamonds, capsys):
     ],
 )
 def test_plots_render(diamonds, plots, kwargs, tmp_path):
-    reg = regress(
-        {"diamonds": diamonds}, rvar="price", evar=["carat", "clarity"], robust=True
-    )
+    reg = regress({"diamonds": diamonds}, rvar="price", evar=["carat", "clarity"], robust=True)
     p = reg.plot(plots, nobs=500, **kwargs)
     p.save(tmp_path / f"{plots}.png", dpi=40, verbose=False)
     assert (tmp_path / f"{plots}.png").stat().st_size > 0
@@ -240,7 +234,11 @@ def test_stepwise_summary_banner_and_selected_model(diamonds, capsys):
     r_summary = (REFERENCE / "both_summary.txt").read_text()
     for term in ["carat", "clarity|IF", "depth"]:
         assert term in r_summary
-    assert set(reg.formula.split("~")[1].replace(" ", "").split("+")) == {"carat", "clarity", "depth"}
+    assert set(reg.formula.split("~")[1].replace(" ", "").split("+")) == {
+        "carat",
+        "clarity",
+        "depth",
+    }
 
 
 def test_robust_keeps_classical_fit_statistics(diamonds):
@@ -274,7 +272,12 @@ def test_prediction_with_missing_columns_says_which(model):
     if model == "regress":
         m = regress(df, rvar="y", evar=["x1", "x2"])
     elif model == "logistic":
-        m = logistic(df.with_columns(pl.col("y").cast(pl.Int64).cast(pl.Utf8)), rvar="y", lev="1", evar=["x1", "x2"])
+        m = logistic(
+            df.with_columns(pl.col("y").cast(pl.Int64).cast(pl.Utf8)),
+            rvar="y",
+            lev="1",
+            evar=["x1", "x2"],
+        )
     elif model == "rforest":
         m = rforest(df, rvar="y", evar=["x1", "x2"], mod_type="regression")
     elif model == "mlp":
@@ -366,7 +369,12 @@ def test_logistic_squared_term_and_chisq_test(capsys):
 
 def test_step_steps_are_the_trace_as_data(diamonds):
     """``step_steps`` holds what ``step_trace`` prints, as numbers (Radiant's tables)."""
-    reg = regress({"diamonds": diamonds}, rvar="price", evar=["carat", "clarity", "cut", "x"], stepwise="backward")
+    reg = regress(
+        {"diamonds": diamonds},
+        rvar="price",
+        evar=["carat", "clarity", "cut", "x"],
+        stepwise="backward",
+    )
     steps = reg.step_steps
     assert len(steps) == reg.step_trace.count("AIC=")
     assert [s["label"] for s in steps] == ["Start"] + ["Step"] * (len(steps) - 1)

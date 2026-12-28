@@ -2,14 +2,14 @@
 
 ### Description
 
-Data from a company selling men's and women's apparel through mail-order catalogs. The company maintains a database on past and current customers' value and characteristics. Value is determine as the total $ sales to the customer in the last year. The data are a random sample of 200 customers from the company's database.
+Data from a company selling men's and women's apparel through mail-order catalogs. The company maintains a database on past and current customers' value and characteristics. Customer value is measured by total sales in US dollars during the past year. The data are a random sample of 200 customers from the company's database.
 
 ### Variables
 
-A data frame with 200 observations on 4 variables
+A data frame with 200 observations and five columns (`id` plus four analysis variables).
 
-- id = Customer id
-- Sales =	Total sales (in $) to a household in the past year
-- Income = Household income ($1000) 
-- HH.size = Size of the household (# of people) 
-- Age = Age of the head of the household
+- `id` = Customer identifier (unitless; not a measured quantity).
+- `Sales` = Total sales to the household during the past year, in US dollars.
+- `Income` = Household income, in thousands of US dollars (a value of 50 means $50,000).
+- `HH_size` = Household size, measured as the number of people in the household.
+- `Age` = Age of the head of the household, measured in years.

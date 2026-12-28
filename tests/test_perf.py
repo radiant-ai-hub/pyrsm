@@ -216,15 +216,9 @@ def test_auc_all_types_match(auc_test_data):
     # Polars
     result_pl = auc(pl.Series("rvar", rvar), pl.Series("pred", pred), lev="yes")
 
-    assert np.isclose(
-        result_np, result_pd
-    ), f"numpy ({result_np}) != pandas ({result_pd})"
-    assert np.isclose(
-        result_np, result_pl
-    ), f"numpy ({result_np}) != polars ({result_pl})"
-    assert np.isclose(
-        result_pd, result_pl
-    ), f"pandas ({result_pd}) != polars ({result_pl})"
+    assert np.isclose(result_np, result_pd), f"numpy ({result_np}) != pandas ({result_pd})"
+    assert np.isclose(result_np, result_pl), f"numpy ({result_np}) != polars ({result_pl})"
+    assert np.isclose(result_pd, result_pl), f"pandas ({result_pd}) != polars ({result_pl})"
 
 
 def test_auc_with_ties(auc_test_data):
@@ -461,9 +455,7 @@ class TestUpliftTab:
         expected_c_n = (uplift_test_data["treatment"] != "treatment").sum()
         assert result["C_n"][-1] == expected_c_n
 
-    def test_uplift_tab_final_T_resp_equals_treatment_responders(
-        self, uplift_test_data
-    ):
+    def test_uplift_tab_final_T_resp_equals_treatment_responders(self, uplift_test_data):
         """Test that total T_resp matches actual treatment responders."""
         result = uplift_tab(
             uplift_test_data,
@@ -475,8 +467,7 @@ class TestUpliftTab:
             qnt=10,
         )
         expected = (
-            (uplift_test_data["treatment"] == "treatment")
-            & (uplift_test_data["response"] == "yes")
+            (uplift_test_data["treatment"] == "treatment") & (uplift_test_data["response"] == "yes")
         ).sum()
         assert result["T_resp"][-1] == expected
 
@@ -492,8 +483,7 @@ class TestUpliftTab:
             qnt=10,
         )
         expected = (
-            (uplift_test_data["treatment"] != "treatment")
-            & (uplift_test_data["response"] == "yes")
+            (uplift_test_data["treatment"] != "treatment") & (uplift_test_data["response"] == "yes")
         ).sum()
         assert result["C_resp"][-1] == expected
 
@@ -516,8 +506,7 @@ class TestUpliftTab:
                 continue
             expected_inc = row["T_resp"] - row["C_resp"] * row["T_n"] / row["C_n"]
             assert np.isclose(row["incremental_resp"], expected_inc, atol=1e-10), (
-                f"Row {i}: incremental_resp={row['incremental_resp']}, "
-                f"expected={expected_inc}"
+                f"Row {i}: incremental_resp={row['incremental_resp']}, " f"expected={expected_inc}"
             )
 
     def test_uplift_tab_inc_uplift_formula(self, uplift_test_data):

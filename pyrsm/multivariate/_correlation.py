@@ -39,7 +39,6 @@ def near_pd_corr(
     ``(matrix, converged)``.
     """
     X = (np.asarray(x, dtype=float) + np.asarray(x, dtype=float).T) / 2
-    n = X.shape[0]
     D_S = np.zeros_like(X)
     converged = False
     for _ in range(maxit):
@@ -118,9 +117,11 @@ def heterogeneous_corr(data: pl.DataFrame, vars: list[str], hcor: bool = False):
     if np.linalg.eigvalsh(cmat).min() < 0:
         cmat, converged = near_pd_corr(cmat)
         warnings.warn(
-            "the correlation matrix has been adjusted to make it positive-definite"
-            if converged
-            else "attempt to make correlation matrix positive-definite failed",
+            (
+                "the correlation matrix has been adjusted to make it positive-definite"
+                if converged
+                else "attempt to make correlation matrix positive-definite failed"
+            ),
             stacklevel=3,
         )
     return cmat, any_categorical

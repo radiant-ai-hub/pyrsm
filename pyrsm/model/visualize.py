@@ -1,4 +1,3 @@
-import math
 import time
 import warnings
 
@@ -39,9 +38,7 @@ from .model import (
 from .perf import auc
 
 
-def _is_numeric_with_many_unique(
-    data: pl.DataFrame, col: str, threshold: int = 5
-) -> bool:
+def _is_numeric_with_many_unique(data: pl.DataFrame, col: str, threshold: int = 5) -> bool:
     """Check if column is numeric with more than threshold unique values (polars version)."""
     dtype = data.schema.get(col)
     if dtype is None:
@@ -105,11 +102,7 @@ def _calc_r_squared(y, yhat) -> float:
     else:
         yhat_vals = pl.Series("yhat", list(yhat))
 
-    corr = (
-        pl.DataFrame({"y": y_vals, "yhat": yhat_vals})
-        .select(pl.corr("y", "yhat"))
-        .item()
-    )
+    corr = pl.DataFrame({"y": y_vals, "yhat": yhat_vals}).select(pl.corr("y", "yhat")).item()
     return corr**2 if corr is not None else 0.0
 
 
@@ -139,9 +132,7 @@ def _extract_model_and_scaling(model, data, rvar=None):
         else:
             # Use provided data
             # data = check_dataframe(data) if not isinstance(data, pl.DataFrame) else data
-            cols = evar + (
-                [model_rvar] if model_rvar and model_rvar in data.columns else []
-            )
+            cols = evar + ([model_rvar] if model_rvar and model_rvar in data.columns else [])
             data_dct = {
                 "data": data.select(cols) if cols else data,
                 "means": model.means,
@@ -305,9 +296,7 @@ def _dummify_for_sk(
     categories = {}
     for col in transformed_cols:
         prefix = f"{col}_"
-        categories[col] = [
-            f.replace(prefix, "") for f in feature_names if f.startswith(prefix)
-        ]
+        categories[col] = [f.replace(prefix, "") for f in feature_names if f.startswith(prefix)]
 
     dummified = get_dummies(
         data.select(transformed_cols),
@@ -351,9 +340,7 @@ def _scale_for_prediction(
 
     for col in not_transformed:
         if col in means and col in data.columns:
-            data = data.with_columns(
-                ((pl.col(col) - means[col]) / stds[col]).alias(col)
-            )
+            data = data.with_columns(((pl.col(col) - means[col]) / stds[col]).alias(col))
     return data
 
 
@@ -437,16 +424,12 @@ def _create_single_var_plot(
         ice_rows = []
         for grid_idx, preds in enumerate(ice_data):
             for obs_idx, pred in enumerate(preds):
-                ice_rows.append(
-                    {var: grid_vals[grid_idx], "prediction": pred, "obs": obs_idx}
-                )
+                ice_rows.append({var: grid_vals[grid_idx], "prediction": pred, "obs": obs_idx})
         ice_df = pl.DataFrame(ice_rows).drop_nulls()
 
         # Suppress plotnine warnings about missing values in ICE lines
         with warnings.catch_warnings():
-            warnings.filterwarnings(
-                "ignore", message=".*missing values.*", category=UserWarning
-            )
+            warnings.filterwarnings("ignore", message=".*missing values.*", category=UserWarning)
             if is_numeric:
                 ice_layer = geom_line(
                     data=ice_df,
@@ -473,11 +456,7 @@ def _create_single_var_plot(
         p = ggplot(data, aes(x=var, y="prediction"))
         if ice_layer is not None:
             p = p + ice_layer
-        p = (
-            p
-            + geom_line(color=LINE, group=1, size=1)
-            + geom_point(color=LINE, size=3)
-        )
+        p = p + geom_line(color=LINE, group=1, size=1) + geom_point(color=LINE, size=3)
         # Preserve category order for categorical variables
         if cat_order is not None:
             p = p + scale_x_discrete(limits=cat_order)
@@ -515,7 +494,6 @@ def _interaction_ice_frame(grid_df: pl.DataFrame, ice_preds: list) -> pl.DataFra
     return pl.concat(frames) if frames else None
 
 
-
 def _ordered_labels(data: pl.DataFrame, col: str, ice_data: pl.DataFrame | None = None):
     """Text labels for a color/group variable that keep the level order.
 
@@ -533,6 +511,7 @@ def _ordered_labels(data: pl.DataFrame, col: str, ice_data: pl.DataFrame | None 
         levels += [v for v in extra.to_list() if v not in levels]
     enum = pl.Enum(levels)
     return lambda c: c.cast(pl.Utf8).cast(enum)
+
 
 def _create_interaction_plot(
     data: pl.DataFrame,
@@ -752,17 +731,13 @@ def pred_plot_sm(
     for v in incl:
         is_num = _is_numeric_with_many_unique(data, v, 5)
         cat_order = None if is_num else _get_cat_order(data, v)
-        p = _create_single_var_plot(
-            pred_dict[v], v, is_num, min_max, hline_val, cat_order
-        )
+        p = _create_single_var_plot(pred_dict[v], v, is_num, min_max, hline_val, cat_order)
         plot_list.append(p)
 
     for v in incl_int:
         vl = v.split(":")
         is_num = [_is_numeric_with_many_unique(data, c, 5) for c in vl]
-        p = _create_interaction_plot(
-            pred_dict[v], v, vl, is_num, min_max, hline_val, is_pdp=False
-        )
+        p = _create_interaction_plot(pred_dict[v], v, vl, is_num, min_max, hline_val, is_pdp=False)
         plot_list.append(p)
 
     return _compose_plots(plot_list, ncol=2)
@@ -811,9 +786,7 @@ def pred_plot_sk(
     if hasattr(fitted, "feature_names_in_"):
         fn = fitted.feature_names_in_
     else:
-        raise Exception(
-            "This function requires a fitted sklearn model with named features."
-        )
+        raise Exception("This function requires a fitted sklearn model with named features.")
 
     # Handle data dict with scaling info (MLP models)
     # Note: Do NOT scale here - scaling happens in pred_fun via _scale_for_prediction
@@ -897,17 +870,13 @@ def pred_plot_sk(
     for v in incl:
         is_num = _is_numeric_with_many_unique(data, v, 5)
         cat_order = None if is_num else _get_cat_order(data, v)
-        p = _create_single_var_plot(
-            pred_dict[v], v, is_num, min_max, hline_val, cat_order
-        )
+        p = _create_single_var_plot(pred_dict[v], v, is_num, min_max, hline_val, cat_order)
         plot_list.append(p)
 
     for v in incl_int:
         vl = v.split(":")
         is_num = [_is_numeric_with_many_unique(data, c, 5) for c in vl]
-        p = _create_interaction_plot(
-            pred_dict[v], v, vl, is_num, min_max, hline_val, is_pdp=False
-        )
+        p = _create_interaction_plot(pred_dict[v], v, vl, is_num, min_max, hline_val, is_pdp=False)
         plot_list.append(p)
 
     return _compose_plots(plot_list, ncol=2)
@@ -1001,9 +970,7 @@ def pdp_sk(
     if hasattr(fitted, "feature_names_in_"):
         fn = fitted.feature_names_in_
     else:
-        raise ValueError(
-            "This function requires a fitted sklearn model with named features."
-        )
+        raise ValueError("This function requires a fitted sklearn model with named features.")
 
     # Determine model type
     sk_type = "classification" if hasattr(fitted, "classes_") else "regression"
@@ -1027,13 +994,9 @@ def pdp_sk(
 
     # Prediction function with scaling
     def pred_fun(fitted, data_for_pred):
-        data_for_pred = _scale_for_prediction(
-            data_for_pred, not_transformed, means, stds
-        )
+        data_for_pred = _scale_for_prediction(data_for_pred, not_transformed, means, stds)
         data_pd = (
-            data_for_pred.to_pandas()
-            if isinstance(data_for_pred, pl.DataFrame)
-            else data_for_pred
+            data_for_pred.to_pandas() if isinstance(data_for_pred, pl.DataFrame) else data_for_pred
         )
         if sk_type == "classification":
             return fitted.predict_proba(data_pd)[:, 1]
@@ -1051,11 +1014,7 @@ def pdp_sk(
     n_obs = base_data.height
     if mode == "pdp":
         sample_size = min(n_sample, n_obs)
-        sample_data = (
-            base_data.sample(sample_size, seed=1234)
-            if sample_size < n_obs
-            else base_data
-        )
+        sample_data = base_data.sample(sample_size, seed=1234) if sample_size < n_obs else base_data
     else:
         sample_data = base_data
 
@@ -1109,15 +1068,11 @@ def pdp_sk(
                     ice_modified = ice_sample_data.with_columns(
                         pl.lit(gv).cast(ice_sample_data[var].dtype).alias(var)
                     )
-                    ice_modified_dum = _dummify_for_sk(
-                        ice_modified, transformed, fn
-                    ).select(fn)
+                    ice_modified_dum = _dummify_for_sk(ice_modified, transformed, fn).select(fn)
                     ice_preds = pred_fun(fitted, ice_modified_dum)
                     ice_predictions.append(ice_preds.tolist())
         else:
-            iplot = sim_prediction(
-                base_data, vary=var, nnv=grid_resolution, minq=minq, maxq=maxq
-            )
+            iplot = sim_prediction(base_data, vary=var, nnv=grid_resolution, minq=minq, maxq=maxq)
             iplot_dum = _dummify_for_sk(iplot, transformed, fn).select(fn)
             preds = pred_fun(fitted, iplot_dum)
             grid_vals = iplot[var].to_list()
@@ -1162,22 +1117,16 @@ def pdp_sk(
                         pl.lit(row[var1]).cast(ice_sample_data[var1].dtype).alias(var1),
                         pl.lit(row[var2]).cast(ice_sample_data[var2].dtype).alias(var2),
                     )
-                    ice_modified_dum = _dummify_for_sk(
-                        ice_modified, transformed, fn
-                    ).select(fn)
+                    ice_modified_dum = _dummify_for_sk(ice_modified, transformed, fn).select(fn)
                     ice_predictions.append(pred_fun(fitted, ice_modified_dum).tolist())
         else:
             for row in grid_df.iter_rows(named=True):
-                iplot = sim_prediction(
-                    base_data, vary={var1: [row[var1]], var2: [row[var2]]}
-                )
+                iplot = sim_prediction(base_data, vary={var1: [row[var1]], var2: [row[var2]]})
                 iplot_dum = _dummify_for_sk(iplot, transformed, fn).select(fn)
                 preds = pred_fun(fitted, iplot_dum)
                 predictions.append(preds[0])
 
-        ice_df = (
-            _interaction_ice_frame(grid_df, ice_predictions) if ice_predictions else None
-        )
+        ice_df = _interaction_ice_frame(grid_df, ice_predictions) if ice_predictions else None
         return grid_df.with_columns(prediction=pl.Series(predictions)), ice_df
 
     # Initialize hline and y-limits
@@ -1222,7 +1171,13 @@ def pdp_sk(
         vl = v.split(":")
         is_num = [_is_numeric_with_many_unique(data, c, 5) for c in vl]
         p = _create_interaction_plot(
-            pred_dict[v], v, vl, is_num, min_max, hline_val, is_pdp=True,
+            pred_dict[v],
+            v,
+            vl,
+            is_num,
+            min_max,
+            hline_val,
+            is_pdp=True,
             ice_data=ice_dict.get(v),
         )
         plot_list.append(p)
@@ -1329,11 +1284,7 @@ def pdp_sm(
     n_obs = base_data.height
     if mode == "pdp":
         sample_size = min(n_sample, n_obs)
-        sample_data = (
-            base_data.sample(sample_size, seed=1234)
-            if sample_size < n_obs
-            else base_data
-        )
+        sample_data = base_data.sample(sample_size, seed=1234) if sample_size < n_obs else base_data
     else:
         sample_data = base_data
 
@@ -1396,9 +1347,7 @@ def pdp_sm(
                 ice_predictions,
             )
         else:
-            iplot = sim_prediction(
-                data, vary=var, nnv=grid_resolution, minq=minq, maxq=maxq
-            )
+            iplot = sim_prediction(data, vary=var, nnv=grid_resolution, minq=minq, maxq=maxq)
             preds = fitted.predict(iplot.to_pandas())
             return iplot.with_columns(prediction=pl.Series(list(preds))), None
 
@@ -1444,15 +1393,11 @@ def pdp_sm(
                     ice_predictions.append(list(ice_preds))
         else:
             for row in grid_df.iter_rows(named=True):
-                iplot = sim_prediction(
-                    data, vary={var1: [row[var1]], var2: [row[var2]]}
-                )
+                iplot = sim_prediction(data, vary={var1: [row[var1]], var2: [row[var2]]})
                 preds = fitted.predict(iplot.to_pandas())
                 predictions.append(preds[0])
 
-        ice_df = (
-            _interaction_ice_frame(grid_df, ice_predictions) if ice_predictions else None
-        )
+        ice_df = _interaction_ice_frame(grid_df, ice_predictions) if ice_predictions else None
         return grid_df.with_columns(prediction=pl.Series(predictions)), ice_df
 
     # Initialize hline and y-limits
@@ -1497,7 +1442,13 @@ def pdp_sm(
         vl = v.split(":")
         is_num = [_is_numeric_with_many_unique(data, c, 5) for c in vl]
         p = _create_interaction_plot(
-            pred_dict[v], v, vl, is_num, min_max, hline_val, is_pdp=True,
+            pred_dict[v],
+            v,
+            vl,
+            is_num,
+            min_max,
+            hline_val,
+            is_pdp=True,
             ice_data=ice_dict.get(v),
         )
         plot_list.append(p)
@@ -1578,9 +1529,7 @@ def pip_plot_sm(fitted, data: pl.DataFrame | pd.DataFrame, rep=10, ret=False):
             # Shuffle the feature column
             shuffled = data.with_columns(pl.col(feature).shuffle(seed=i).alias(feature))
             shuffled_pd = shuffled.select(evars).to_pandas()
-            importance_values[feature] += imp_calc(
-                baseline_fit, fitted.predict(shuffled_pd)
-            )
+            importance_values[feature] += imp_calc(baseline_fit, fitted.predict(shuffled_pd))
 
     # Average importance
     importance_values = {k: v / rep for k, v in importance_values.items()}
@@ -1823,8 +1772,7 @@ def plot_predictions(
     # their own order (household size 3, 4, ..., 10 -- not "10", "3", "4")
     for v in dict.fromkeys(x for x in [color, facet_row, facet_col] if x):
         if isinstance(df.schema[v], pl.Enum | pl.Categorical):
-            present = set(df[v].cast(pl.Utf8).to_list())
-            levels = [lv for lv in df[v].cat.get_categories().to_list() if lv in present]
+            levels = cat_levels(df[v], drop_unused=True)
         else:
             levels = [str(x) for x in df[v].unique().drop_nulls().sort().to_list()]
         df = df.with_columns(pl.col(v).cast(pl.Utf8).cast(pl.Enum(levels)))

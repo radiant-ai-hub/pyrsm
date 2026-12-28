@@ -11,13 +11,14 @@ from __future__ import annotations
 import numpy as np
 import polars as pl
 
+from pyrsm.basics import display_utils as du
+from pyrsm.data_scope import apply_scope, print_dropped, print_scope
 from pyrsm.utils import format_nr
 
 from ._correlation import heterogeneous_corr
 from ._label_layout import layout_labels
 from ._plotting import as_plot_result, symmetric_limit
 from ._utils import (
-    apply_filter,
     as_numeric_matrix,
     factor_scores,
     get_data,
@@ -26,8 +27,6 @@ from ._utils import (
     principal,
     standardize,
 )
-from pyrsm.data_scope import apply_scope, print_dropped, print_scope
-from pyrsm.basics import display_utils as du
 
 __all__ = ["prmap"]
 
@@ -95,18 +94,18 @@ class prmap:
         self.data = apply_scope(self.data, data_filter, sort, slice)
         self.brand = brand
         self.attr = get_vars(self.data.columns, attr)
-        self.pref = (
-            get_vars(self.data.columns, pref) if pref not in ("", None, []) else []
-        )
+        self.pref = get_vars(self.data.columns, pref) if pref not in ("", None, []) else []
         self.nr_dim = int(nr_dim)
         self.hcor = hcor
 
         sel = [brand] + self.attr + self.pref
         # Original row positions (numbered before the scope) so ``store`` can
         # put each respondent's scores back on its own row, as in full_factor.
-        work = apply_scope(
-            unscoped.with_row_index("__row_idx__"), data_filter, sort, slice
-        ).select(["__row_idx__", *sel]).drop_nulls()
+        work = (
+            apply_scope(unscoped.with_row_index("__row_idx__"), data_filter, sort, slice)
+            .select(["__row_idx__", *sel])
+            .drop_nulls()
+        )
         # rows with a missing value in any selected variable (listwise, as R)
         self.nobs_dropped = self.data.height - work.height
         self._orig_height = unscoped.height
@@ -116,9 +115,7 @@ class prmap:
         self.nobs = sub.height
 
         if self.nr_dim > len(self.attr):
-            raise ValueError(
-                "The number of dimensions cannot exceed the number of attributes"
-            )
+            raise ValueError("The number of dimensions cannot exceed the number of attributes")
 
         cmat, self.any_categorical = heterogeneous_corr(sub, self.attr, hcor)
         pr = principal(cmat, self.nr_dim, rotate="varimax")
@@ -210,10 +207,7 @@ class prmap:
             if cutoff > 0:
                 # blank small loadings -> render the whole column as strings so
                 # Polars does not choke on a mixed float/empty-string column
-                disp[fn] = [
-                    "" if abs(v) < cutoff else f"{v:.{dec}f}"
-                    for v in self.loadings[:, j]
-                ]
+                disp[fn] = ["" if abs(v) < cutoff else f"{v:.{dec}f}" for v in self.loadings[:, j]]
             else:
                 disp[fn] = [round(float(v), dec) for v in self.loadings[:, j]]
         print(pl.DataFrame(disp))
@@ -246,11 +240,7 @@ class prmap:
         )
 
         print("\nAttribute communalities:")
-        print(
-            pl.DataFrame(
-                {" ": self.attr, "": [round(float(x), dec) for x in self.communality]}
-            )
-        )
+        print(pl.DataFrame({" ": self.attr, "": [round(float(x), dec) for x in self.communality]}))
 
     def store(self, data=None, name: str | list[str] | None = None):
         """Append the factor scores to the data, returning a Polars DataFrame.
@@ -279,9 +269,7 @@ class prmap:
         elif target.height == self._orig_height:
             full = np.full((self._orig_height, self.nr_dim), np.nan)
             full[self._row_idx] = scores
-            series = [
-                pl.Series(nm, full[:, j]).fill_nan(None) for j, nm in enumerate(name)
-            ]
+            series = [pl.Series(nm, full[:, j]).fill_nan(None) for j, nm in enumerate(name)]
         else:
             raise ValueError(
                 "Cannot store scores: row count of target data does not match "
@@ -313,9 +301,7 @@ class prmap:
         brand = self.scores.to_numpy()[:, 1:].astype(float)
         brand_lab = self.scores["brand"].to_list()
         attr = self.loadings * scaling
-        pref = (
-            self._pref_cor_mat * scaling if self.pref_cor is not None else None
-        )
+        pref = self._pref_cor_mat * scaling if self.pref_cor is not None else None
 
         # symmetric limits across all plotted numeric coordinates
         comps = []
@@ -327,15 +313,13 @@ class prmap:
             comps.append(pref)
         lim = symmetric_limit(*comps, pad=1.05) if comps else symmetric_limit(brand, pad=1.05)
 
-        pairs = [(dim[0] - 1, dim[1] - 1)] if dim else [
-            (i, j)
-            for i in range(self.nr_dim - 1)
-            for j in range(i + 1, self.nr_dim)
-        ]
+        pairs = (
+            [(dim[0] - 1, dim[1] - 1)]
+            if dim
+            else [(i, j) for i in range(self.nr_dim - 1) for j in range(i + 1, self.nr_dim)]
+        )
         out = [
-            self._plot_pair(
-                plots, brand, brand_lab, attr, pref, i, j, lim, fontsz, seed
-            )
+            self._plot_pair(plots, brand, brand_lab, attr, pref, i, j, lim, fontsz, seed)
             for i, j in pairs
         ]
         return as_plot_result(out)
@@ -414,7 +398,12 @@ class prmap:
             return base(lim)
         anchors = np.array(lab_pts)
         lay = layout_labels(
-            base, anchors[:, 0], anchors[:, 1], lab_txt, size=fontsz * 2, lim=lim,
+            base,
+            anchors[:, 0],
+            anchors[:, 1],
+            lab_txt,
+            size=fontsz * 2,
+            lim=lim,
             segments=[(0.0, 0.0, a[0], a[1]) for a in arr_rows],
             segment_owner=[a[3] for a in arr_rows],
             # arrowheads: a label should not sit on another arrow's tip
@@ -426,11 +415,16 @@ class prmap:
         if lay.leader.any():
             ex, ey = lay.leader_ends()
             ldat = pl.DataFrame(
-                {"x": lay.x[lay.leader], "y": lay.y[lay.leader],
-                 "xend": ex[lay.leader], "yend": ey[lay.leader]}
+                {
+                    "x": lay.x[lay.leader],
+                    "y": lay.y[lay.leader],
+                    "xend": ex[lay.leader],
+                    "yend": ey[lay.leader],
+                }
             ).to_pandas()
-            g = g + geom_segment(ldat, aes(x="x", y="y", xend="xend", yend="yend"),
-                                 color=MUTED, size=0.3)
+            g = g + geom_segment(
+                ldat, aes(x="x", y="y", xend="xend", yend="yend"), color=MUTED, size=0.3
+            )
         tdat = pl.DataFrame(
             {"x": lay.lx, "y": lay.ly, "label": lab_txt, "type": lab_col}
         ).to_pandas()

@@ -10,7 +10,14 @@ from __future__ import annotations
 
 import numpy as np
 
-__all__ = ["r_qr_rank", "r_terms", "r_column_order", "fit_like_r", "glm_like_r", "collinearity_note"]
+__all__ = [
+    "r_qr_rank",
+    "r_terms",
+    "r_column_order",
+    "fit_like_r",
+    "glm_like_r",
+    "collinearity_note",
+]
 
 COLLINEARITY_NOTE = (
     "The set of explanatory variables exhibit perfect multicollinearity.\n"
@@ -43,7 +50,7 @@ def r_qr_rank(x: np.ndarray, tol: float = 1e-7) -> tuple[int, np.ndarray]:
     work2[work2 == 0.0] = 1.0
     jpvt = np.arange(p)
     k = p + 1  # one past the last non-negligible column (1-based, as in Fortran)
-    for l in range(min(n, p)):
+    for l in range(min(n, p)):  # noqa: E741 (l as in the Fortran source)
         while (l + 1) < k and qraux[l] < work2[l] * tol:
             # cycle column l to the end
             x[:, l:] = np.concatenate([x[:, l + 1 :], x[:, l : l + 1]], axis=1)

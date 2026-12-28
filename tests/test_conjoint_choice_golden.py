@@ -65,7 +65,13 @@ def _cases() -> dict:
         out[name] = res
 
     cc = rsm.multivariate.conjoint_choice(
-        {"minivan": minivan}, rvar="choice", lev="1", evar=attrs, id="task", alt="alt", price="price"
+        {"minivan": minivan},
+        rvar="choice",
+        lev="1",
+        evar=attrs,
+        id="task",
+        alt="alt",
+        price="price",
     )
     record(
         "minivan",
@@ -130,8 +136,12 @@ def _cases() -> dict:
         "IW": _frame(ch.IW),
         "predict_0": _frame(
             ch.predict(
-                pred_cmd={"brand": ["Hershey", "Lindt", "Godiva"], "chocolate": "Dark",
-                          "price": 3.99, "nuts": "Yes"}
+                pred_cmd={
+                    "brand": ["Hershey", "Lindt", "Godiva"],
+                    "chocolate": "Dark",
+                    "price": 3.99,
+                    "nuts": "Yes",
+                }
             )
         ),
         "predict_1": _frame(ch.predict()),
@@ -146,7 +156,9 @@ def _compare(path: str, got, want) -> None:
             _compare(f"{path}.{k}", got[k], want[k])
     elif isinstance(want, list):
         assert len(got) == len(want), f"{path}: length differs"
-        if want and all(isinstance(w, (int, float)) and not isinstance(w, bool) for w in want if w is not None):
+        if want and all(
+            isinstance(w, (int, float)) and not isinstance(w, bool) for w in want if w is not None
+        ):
             g = np.array([np.nan if v is None else v for v in got], dtype=float)
             w = np.array([np.nan if v is None else v for v in want], dtype=float)
             np.testing.assert_allclose(g, w, rtol=RTOL, atol=1e-12, equal_nan=True, err_msg=path)
@@ -170,7 +182,14 @@ def golden():
 
 @pytest.mark.parametrize(
     "case",
-    ["minivan", "minivan_carpool_yes", "minivan_carpool_no", "minivan_interaction", "choc", "cbc_choc"],
+    [
+        "minivan",
+        "minivan_carpool_yes",
+        "minivan_carpool_no",
+        "minivan_interaction",
+        "choc",
+        "cbc_choc",
+    ],
 )
 def test_results_unchanged(case, current, golden):
     _compare(case, current[case], golden[case])

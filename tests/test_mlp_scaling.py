@@ -100,12 +100,8 @@ class TestMLPScalingStorage:
         assert "x2" in nn.means
 
         # Each mean should match polars computed mean
-        assert np.isclose(
-            nn.means["x1"], simple_regression_data["x1"].mean(), rtol=1e-5
-        )
-        assert np.isclose(
-            nn.means["x2"], simple_regression_data["x2"].mean(), rtol=1e-5
-        )
+        assert np.isclose(nn.means["x1"], simple_regression_data["x1"].mean(), rtol=1e-5)
+        assert np.isclose(nn.means["x2"], simple_regression_data["x2"].mean(), rtol=1e-5)
         assert np.isclose(nn.means["y"], simple_regression_data["y"].mean(), rtol=1e-5)
 
     def test_stds_stored_correctly(self, simple_regression_data):
@@ -120,15 +116,9 @@ class TestMLPScalingStorage:
         )
 
         # stds should use ddof=0 (sklearn convention via scale_df default)
-        assert np.isclose(
-            nn.stds["x1"], simple_regression_data["x1"].std(ddof=0), rtol=1e-5
-        )
-        assert np.isclose(
-            nn.stds["x2"], simple_regression_data["x2"].std(ddof=0), rtol=1e-5
-        )
-        assert np.isclose(
-            nn.stds["y"], simple_regression_data["y"].std(ddof=0), rtol=1e-5
-        )
+        assert np.isclose(nn.stds["x1"], simple_regression_data["x1"].std(ddof=0), rtol=1e-5)
+        assert np.isclose(nn.stds["x2"], simple_regression_data["x2"].std(ddof=0), rtol=1e-5)
+        assert np.isclose(nn.stds["y"], simple_regression_data["y"].std(ddof=0), rtol=1e-5)
 
     def test_categories_stored_alphabetically(self, simple_regression_data):
         """Verify self.categories stores category levels in alphabetical order (after drop_first)."""
@@ -145,9 +135,7 @@ class TestMLPScalingStorage:
         assert "category" in nn.categories
         # Categories are stored in occurrence order, not alphabetical
         # The test fixture data has categories in some order, first is dropped
-        assert (
-            len(nn.categories["category"]) > 0
-        )  # at least one category after drop_first
+        assert len(nn.categories["category"]) > 0  # at least one category after drop_first
 
     def test_feature_names_order_matches_training_data(self, simple_regression_data):
         """Verify self.feature_names preserves column order from training."""
@@ -203,9 +191,7 @@ class TestMLPPredictionConsistency:
         scaled_data = scale_df(raw_data, sf=1, means=nn.means, stds=nn.stds)
 
         # Step 2b: One-hot encode using stored categories
-        data_onehot = get_dummies(
-            scaled_data, drop_nonvarying=False, categories=nn.categories
-        )
+        data_onehot = get_dummies(scaled_data, drop_nonvarying=False, categories=nn.categories)
 
         # Step 2c: Reorder to match feature_names
         data_onehot = data_onehot.select(nn.feature_names)
@@ -242,9 +228,7 @@ class TestMLPPredictionConsistency:
         # Path 2: Manual reconstruction
         raw_data = nn.data.select(nn.evar)
         scaled_data = scale_df(raw_data, sf=1, means=nn.means, stds=nn.stds)
-        data_onehot = get_dummies(
-            scaled_data, drop_nonvarying=False, categories=nn.categories
-        )
+        data_onehot = get_dummies(scaled_data, drop_nonvarying=False, categories=nn.categories)
         data_onehot = data_onehot.select(nn.feature_names)
 
         # For classification: predict_proba, take last column
@@ -272,14 +256,10 @@ class TestMLPPredictionConsistency:
         pred_scaled = nn.predict(data=raw_data, scale=True)["prediction"]
 
         # Approach 2: Pre-scale data, pass with scale=False
-        pre_scaled = scale_df(
-            raw_data.select(nn.evar), sf=1, means=nn.means, stds=nn.stds
-        )
+        pre_scaled = scale_df(raw_data.select(nn.evar), sf=1, means=nn.means, stds=nn.stds)
         pred_unscaled = nn.predict(data=pre_scaled, scale=False)["prediction"]
 
-        np.testing.assert_allclose(
-            pred_scaled.to_numpy(), pred_unscaled.to_numpy(), rtol=1e-10
-        )
+        np.testing.assert_allclose(pred_scaled.to_numpy(), pred_unscaled.to_numpy(), rtol=1e-10)
 
 
 # ============================================================================
@@ -340,9 +320,7 @@ class TestMLPCategoricalHandling:
             max_iter=100,
         )
 
-        pred_data = pl.DataFrame(
-            {"x1": [50.0, 55.0, 60.0], "category": ["A", "B", "C"]}
-        )
+        pred_data = pl.DataFrame({"x1": [50.0, 55.0, 60.0], "category": ["A", "B", "C"]})
 
         pred = nn.predict(data=pred_data)
         assert len(pred) == 3
@@ -688,7 +666,9 @@ def test_test_rows_are_scaled_with_the_training_rows_statistics():
 
     import numpy as np
 
-    data = pl.read_parquet(Path(__file__).resolve().parents[1] / "examples/data/model/diamonds.parquet")
+    data = pl.read_parquet(
+        Path(__file__).resolve().parents[1] / "examples/data/model/diamonds.parquet"
+    )
     data = data.with_columns((pl.int_range(pl.len()) % 3 != 0).alias("training"))
     nn = mlp(
         {"d": data}, rvar="price", evar=["carat", "clarity"], mod_type="regression",

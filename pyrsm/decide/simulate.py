@@ -30,7 +30,6 @@ from __future__ import annotations
 
 import ast
 import itertools
-import pprint
 from dataclasses import asdict, dataclass, field, replace
 from io import StringIO
 from typing import Any
@@ -38,6 +37,7 @@ from typing import Any
 import numpy as np
 import polars as pl
 
+from pyrsm.basics import display_utils as du
 from pyrsm.decide.simlang import (
     DEFAULT_BUDGET,
     Interpreter,
@@ -47,7 +47,6 @@ from pyrsm.decide.simlang import (
     formula_list,
     split_formulas,
 )
-from pyrsm.basics import display_utils as du
 
 #: Variable types, in the order radiant.model lists them
 KINDS = (
@@ -278,7 +277,11 @@ def compile_formula(expr: str, known: set[str] | None = None) -> ast.Expression:
         raise FormulaError(str(exc)) from exc
     if known is not None:
         for node in ast.walk(tree):
-            if isinstance(node, ast.Name) and node.id not in known and node.id not in ("True", "False", "pi"):
+            if (
+                isinstance(node, ast.Name)
+                and node.id not in known
+                and node.id not in ("True", "False", "pi")
+            ):
                 parent_call = False
                 for other in ast.walk(tree):
                     if isinstance(other, ast.Call) and other.func is node:
@@ -353,7 +356,9 @@ def _draw(interp: Interpreter, var: Variable, n: int, exact: bool) -> np.ndarray
     if kind == "lognormal":
         sd = p("sdlog")
         if np.any(np.asarray(sd) <= 0):
-            raise SimLangError(f"log normal '{var.name}': the standard deviation must be larger than 0")
+            raise SimLangError(
+                f"log normal '{var.name}': the standard deviation must be larger than 0"
+            )
         return rng.lognormal(p("meanlog"), sd, n)
     if kind == "uniform":
         lo, hi = p("min"), p("max")
@@ -390,7 +395,9 @@ def _draw(interp: Interpreter, var: Variable, n: int, exact: bool) -> np.ndarray
                 f"discrete '{var.name}': {len(values)} values but {len(probs)} probabilities"
             )
         if any(q < 0 for q in probs):
-            raise SimLangError(f"probabilities for discrete variable '{var.name}' cannot be negative")
+            raise SimLangError(
+                f"probabilities for discrete variable '{var.name}' cannot be negative"
+            )
         if not np.isclose(sum(probs), 1.0, atol=1e-6):
             raise SimLangError(
                 f"probabilities for discrete variable '{var.name}' do not sum to 1 ({sum(probs):g})"
@@ -472,13 +479,21 @@ def _validate(spec: SimulationSpec, diagnostics: list[Diagnostic]) -> None:
             )
         elif var.name in seen:
             diagnostics.append(
-                Diagnostic("error", "duplicate_name", f"variable '{var.name}' is defined more than once", var.name)
+                Diagnostic(
+                    "error",
+                    "duplicate_name",
+                    f"variable '{var.name}' is defined more than once",
+                    var.name,
+                )
             )
         seen.add(var.name)
         if (var.kind or "").lower() not in KINDS:
             diagnostics.append(
                 Diagnostic(
-                    "error", "bad_kind", f"unknown type '{var.kind}' for '{var.name}'. Types: {', '.join(KINDS)}", var.name
+                    "error",
+                    "bad_kind",
+                    f"unknown type '{var.kind}' for '{var.name}'. Types: {', '.join(KINDS)}",
+                    var.name,
                 )
             )
     try:
@@ -489,7 +504,12 @@ def _validate(spec: SimulationSpec, diagnostics: list[Diagnostic]) -> None:
     for f in parsed:
         if not f.name or not f.name.isidentifier() or f.name.startswith("__"):
             diagnostics.append(
-                Diagnostic("error", "bad_name", f"formula name '{f.name}' can only have letters, numbers and _", f.name)
+                Diagnostic(
+                    "error",
+                    "bad_name",
+                    f"formula name '{f.name}' can only have letters, numbers and _",
+                    f.name,
+                )
             )
     for c in spec.correlations:
         names = {v.name for v in spec.variables if (v.kind or "").lower() == "normal"}
@@ -512,7 +532,9 @@ def _validate(spec: SimulationSpec, diagnostics: list[Diagnostic]) -> None:
             except (TypeError, ValueError):
                 diagnostics.append(
                     Diagnostic(
-                        "error", "bad_correlation", f"correlation '{c.get('a')}'-'{c.get('b')}' must be between -1 and 1"
+                        "error",
+                        "bad_correlation",
+                        f"correlation '{c.get('a')}'-'{c.get('b')}' must be between -1 and 1",
                     )
                 )
 
@@ -549,7 +571,9 @@ def _run_once(
         return float(arr[0]) if arr.size and np.all(arr == arr[0]) and arr.dtype != bool else None
 
     def reuse(var: Variable) -> bool:
-        return base is not None and var.name not in (resample or set()) and var.name not in overrides
+        return (
+            base is not None and var.name not in (resample or set()) and var.name not in overrides
+        )
 
     variables = list(spec.variables)
     # grid variables first (they fix the rows), then constants, as radiant.model
@@ -571,9 +595,7 @@ def _run_once(
     for c in spec.correlations:
         pairs[frozenset((c["a"], c["b"]))] = float(c["r"])
     correlated = [
-        v
-        for v in variables
-        if v.kind.lower() == "normal" and any(v.name in key for key in pairs)
+        v for v in variables if v.kind.lower() == "normal" and any(v.name in key for key in pairs)
     ]
     drawn_together = False
     for var in variables:
@@ -588,7 +610,9 @@ def _run_once(
                 for v in correlated:
                     put(v.name, base.columns[v.name])
             else:
-                for name, arr in _correlated(interp, correlated, pairs, n, spec.normal_exact).items():
+                for name, arr in _correlated(
+                    interp, correlated, pairs, n, spec.normal_exact
+                ).items():
                     put(name, arr)
             continue
         if reuse(var):
@@ -647,7 +671,11 @@ def _column_summary(name: str, arr: np.ndarray, constant: bool) -> dict[str, Any
     is_bool = arr.dtype == bool
     values = arr.astype(float)
     values = values[np.isfinite(values)]
-    row: dict[str, Any] = {"name": name, "n": int(values.size), "kind": "logical" if is_bool else "numeric"}
+    row: dict[str, Any] = {
+        "name": name,
+        "n": int(values.size),
+        "kind": "logical" if is_bool else "numeric",
+    }
     if values.size == 0:
         row.update(dict.fromkeys(["mean", "sd", "min", "p5", "p25", "median", "p75", "p95", "max"]))
         return row
@@ -680,7 +708,10 @@ def _histogram(arr: np.ndarray, bins: int = 30) -> dict[str, list[float]]:
     if values.size == 0:
         return {"counts": [], "edges": []}
     if np.allclose(values.min(), values.max()):
-        return {"counts": [int(values.size)], "edges": [float(values[0]) - 0.5, float(values[0]) + 0.5]}
+        return {
+            "counts": [int(values.size)],
+            "edges": [float(values[0]) - 0.5, float(values[0]) + 0.5],
+        }
     counts, edges = np.histogram(values, bins=bins)
     return {"counts": [int(c) for c in counts], "edges": [float(e) for e in edges]}
 
@@ -693,7 +724,9 @@ def _table(header: list[str], rows: list[list[str]], left: int = 1) -> list[str]
     widths = [max(len(header[i]), *(len(r[i]) for r in rows)) for i in range(len(header))]
     lines = []
     for r in [header, *rows]:
-        cells = [r[i].ljust(widths[i]) if i < left else r[i].rjust(widths[i]) for i in range(len(r))]
+        cells = [
+            r[i].ljust(widths[i]) if i < left else r[i].rjust(widths[i]) for i in range(len(r))
+        ]
         lines.append(" " + " ".join(cells))
     return lines
 
@@ -714,9 +747,7 @@ def sim_summary(rows: list[dict[str, Any]], dec: int = 4) -> str:
     if nums:
         lines.append("Variables:")
         keys = ["n", "mean", "sd", "min", "p25", "median", "p75", "max"]
-        body = [
-            [r["name"]] + [f"{r['n']:,}"] + [_fmt(r[k], dec) for k in keys[1:]] for r in nums
-        ]
+        body = [[r["name"]] + [f"{r['n']:,}"] + [_fmt(r[k], dec) for k in keys[1:]] for r in nums]
         lines += _table(["", "n_obs", *keys[1:]], body)
         lines.append("")
     logic = [r for r in rows if r["kind"] == "logical" and r.get("mean") is not None]
@@ -744,7 +775,9 @@ def _plot_columns(data: pl.DataFrame, rows: list[dict[str, Any]], bins: int):
             p = ggplot(df, aes(x=name)) + geom_bar(fill=FILL, alpha=0.8)
         else:
             df = data.select(name).to_pandas()
-            p = ggplot(df, aes(x=name)) + geom_histogram(bins=bins, fill=FILL, color="white", alpha=0.8)
+            p = ggplot(df, aes(x=name)) + geom_histogram(
+                bins=bins, fill=FILL, color="white", alpha=0.8
+            )
         plots.append(p + labs(x=name, y="") + theme_pyrsm())
     if not plots:
         raise ValueError("Nothing to plot: every column is a constant")
@@ -926,12 +959,20 @@ def _functions_code(*sources: str) -> tuple[list[str], list[str], list[str]]:
     return imports, text.splitlines(), names
 
 
-def _code_head(spec: SimulationSpec, data_name: str, *extra_functions: str) -> tuple[list[str], list[str]]:
+def _code_head(
+    spec: SimulationSpec, data_name: str, *extra_functions: str
+) -> tuple[list[str], list[str]]:
     """Imports, function definitions and ``spec = {...}``; also the names of
     the extra functions (those of a repeated simulation)."""
     imports_sim, defs_sim, names_sim = _functions_code(spec.functions)
     imports_extra, defs_extra, names_extra = _functions_code(*extra_functions)
-    used = sorted({n.strip() for ln in imports_sim + imports_extra for n in ln.split(" import ", 1)[1].split(",")})
+    used = sorted(
+        {
+            n.strip()
+            for ln in imports_sim + imports_extra
+            for n in ln.split(" import ", 1)[1].split(",")
+        }
+    )
     lines = ["import pyrsm as rsm"]
     if used:
         lines.append(f"from pyrsm.decide.simfuns import {', '.join(used)}")
@@ -1017,10 +1058,14 @@ def simulate(
         except SimLangError as exc:
             diagnostics.append(Diagnostic("error", "bad_function", str(exc)))
             return SimulationResult(spec=spec, data=pl.DataFrame(), diagnostics=diagnostics)
-        spec = replace(spec, functions="\n\n\n".join(f for f in (spec.functions.strip(), extra) if f))
+        spec = replace(
+            spec, functions="\n\n\n".join(f for f in (spec.functions.strip(), extra) if f)
+        )
     _validate(spec, diagnostics)
     if not any(v.kind.lower() == "grid" for v in spec.variables) and int(spec.runs) <= 0:
-        diagnostics.append(Diagnostic("error", "bad_runs", "the number of simulations must be at least 1"))
+        diagnostics.append(
+            Diagnostic("error", "bad_runs", "the number of simulations must be at least 1")
+        )
     if any(d.severity == "error" for d in diagnostics):
         return SimulationResult(spec=spec, data=pl.DataFrame(), diagnostics=diagnostics)
 
@@ -1152,7 +1197,9 @@ class RepeatResult:
 
     def plot(self, bins: int = 20):
         """Histograms of the repeated-simulation outputs."""
-        return _plot_columns(self.data, [r for r in self.summary_rows if r["name"] not in (".rep", ".sim")], bins)
+        return _plot_columns(
+            self.data, [r for r in self.summary_rows if r["name"] not in (".rep", ".sim")], bins
+        )
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -1254,7 +1301,14 @@ def repeat_simulate(
     vars = list(vars or [])
     funs = [f for f in funs if f and f != "none"]
     by = "rep" if by in ("rep", ".rep", "repeat") else "sim"
-    grid_vars = [g if isinstance(g, Variable) else Variable(kind="grid", **{k: v for k, v in g.items() if k != "kind"}) for g in grid or []]
+    grid_vars = [
+        (
+            g
+            if isinstance(g, Variable)
+            else Variable(kind="grid", **{k: v for k, v in g.items() if k != "kind"})
+        )
+        for g in grid or []
+    ]
     if by == "sim":
         grid_vars = []
     entries = _formula_entries(formulas)
@@ -1282,12 +1336,18 @@ def repeat_simulate(
         try:
             Interpreter(names={}, rng=np.random.default_rng(0)).define_functions(functions)
         except SimLangError as exc:
-            diagnostics.append(Diagnostic("error", "bad_repeat_function", f"repeat functions: {exc}"))
+            diagnostics.append(
+                Diagnostic("error", "bad_repeat_function", f"repeat functions: {exc}")
+            )
     names = {v.name for v in spec.variables}
     unknown = [v for v in vars if v not in names]
     if unknown:
         diagnostics.append(
-            Diagnostic("error", "unknown_variable", f"cannot re-simulate {', '.join(unknown)}: not a simulation variable")
+            Diagnostic(
+                "error",
+                "unknown_variable",
+                f"cannot re-simulate {', '.join(unknown)}: not a simulation variable",
+            )
         )
     consts = {v.name for v in spec.variables if v.kind.lower() == "constant"}
     bad_grid = [g.name for g in grid_vars if g.name not in consts]
@@ -1307,7 +1367,9 @@ def repeat_simulate(
             )
         )  # fmt: skip
     if not grid_vars and int(reps) <= 0:
-        diagnostics.append(Diagnostic("error", "bad_reps", "the number of repetitions must be at least 1"))
+        diagnostics.append(
+            Diagnostic("error", "bad_reps", "the number of repetitions must be at least 1")
+        )
 
     base = simulate(spec, data, budget=budget)
     diagnostics.extend(d for d in base.diagnostics if d.severity == "error")
@@ -1316,7 +1378,11 @@ def repeat_simulate(
     outputs = result.sum_vars or [f.name for f in spec.formulas] or [v.name for v in spec.variables]
     missing = [v for v in outputs if v not in base.data.columns]
     if missing:
-        diagnostics.append(Diagnostic("error", "unknown_output", f"{', '.join(missing)} is not in the simulated data"))
+        diagnostics.append(
+            Diagnostic(
+                "error", "unknown_output", f"{', '.join(missing)} is not in the simulated data"
+            )
+        )
         return result
     result.sum_vars = outputs
 
@@ -1324,11 +1390,15 @@ def repeat_simulate(
     interp = Interpreter(names=dict(_data_columns(data)), rng=rng, budget=budget)
     n = base.data.height
     result.sims = n
-    base_run = _Run({c: base.data[c].to_numpy() for c in base.data.columns}, list(base.data.columns), set())
+    base_run = _Run(
+        {c: base.data[c].to_numpy() for c in base.data.columns}, list(base.data.columns), set()
+    )
     grid_rows: list[dict[str, float]] = [{}]
     if grid_vars:
         g = _grid(interp, grid_vars)
-        grid_rows = [{k: float(v[i]) for k, v in g.items()} for i in range(len(next(iter(g.values()))))]
+        grid_rows = [
+            {k: float(v[i]) for k, v in g.items()} for i in range(len(next(iter(g.values()))))
+        ]
         result.reps = len(grid_rows)
     total = result.reps
     try:
@@ -1340,7 +1410,9 @@ def repeat_simulate(
                 for row in grid_rows
             ]
         else:
-            reps_out = [_run_once(spec, interp, n, base=base_run, resample=set(vars)) for _ in range(total)]
+            reps_out = [
+                _run_once(spec, interp, n, base=base_run, resample=set(vars)) for _ in range(total)
+            ]
     except SimLangError as exc:
         diagnostics.append(Diagnostic("error", "simulation_error", str(exc)))
         return result
@@ -1372,7 +1444,9 @@ def repeat_simulate(
             interp2.define_functions(spec.functions)
             interp2.define_functions(functions or "")
         except SimLangError as exc:
-            diagnostics.append(Diagnostic("error", "bad_repeat_function", f"repeat functions: {exc}"))
+            diagnostics.append(
+                Diagnostic("error", "bad_repeat_function", f"repeat functions: {exc}")
+            )
             return result
         rows_out = len(next(iter(cols.values())))
         interp2.nrows = rows_out
@@ -1382,14 +1456,30 @@ def repeat_simulate(
                 cols[f.name] = _as_column(value, rows_out, f.name)
                 interp2.names[f.name] = cols[f.name]
             except SimLangError as exc:
-                diagnostics.append(Diagnostic("error", "bad_repeat_formula", f"formula '{f.name} = {f.expr}': {exc}"))
+                diagnostics.append(
+                    Diagnostic(
+                        "error", "bad_repeat_formula", f"formula '{f.name} = {f.expr}': {exc}"
+                    )
+                )
                 return result
 
     result.data = pl.DataFrame(cols)
     ids = {".rep", ".sim"}
-    result.summary_rows = [_column_summary(c, np.asarray(cols[c]), False) for c in cols if c not in ids]
-    result.histograms = {r["name"]: _histogram(np.asarray(cols[r["name"]])) for r in result.summary_rows if r["kind"] != "constant"}
-    kwargs: dict[str, Any] = {"reps": int(reps), "vars": vars, "sum_vars": outputs, "by": by, "fun": funs or "none"}
+    result.summary_rows = [
+        _column_summary(c, np.asarray(cols[c]), False) for c in cols if c not in ids
+    ]
+    result.histograms = {
+        r["name"]: _histogram(np.asarray(cols[r["name"]]))
+        for r in result.summary_rows
+        if r["kind"] != "constant"
+    }
+    kwargs: dict[str, Any] = {
+        "reps": int(reps),
+        "vars": vars,
+        "sum_vars": outputs,
+        "by": by,
+        "fun": funs or "none",
+    }
     if entries:
         kwargs["formulas"] = entries
     if grid_vars:

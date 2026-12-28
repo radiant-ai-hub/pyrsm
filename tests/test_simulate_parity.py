@@ -15,7 +15,13 @@ from pyrsm.decide.simulate import repeat_simulate, simulate
 
 def _sim(variables, formulas=(), **kw):
     return simulate(
-        {"runs": kw.pop("runs", 1000), "seed": kw.pop("seed", 1234), "variables": variables, "formulas": list(formulas) if not isinstance(formulas, str) else formulas, **kw}
+        {
+            "runs": kw.pop("runs", 1000),
+            "seed": kw.pop("seed", 1234),
+            "variables": variables,
+            "formulas": list(formulas) if not isinstance(formulas, str) else formulas,
+            **kw,
+        }
     )
 
 
@@ -38,7 +44,9 @@ def _run_code(code: str) -> dict:
 
 
 def test_formula_text_becomes_a_list_of_formulas():
-    entries = formula_list("# daily\ndemand = 10 * x  # units\nprofit = demand - 2; big = profit > 5\nz = ifelse(x > 1,\n  1, 0)")
+    entries = formula_list(
+        "# daily\ndemand = 10 * x  # units\nprofit = demand - 2; big = profit > 5\nz = ifelse(x > 1,\n  1, 0)"
+    )
     assert entries == [
         "# daily",
         "demand = 10 * x  # units",
@@ -78,12 +86,20 @@ def test_formula_text_becomes_a_list_of_formulas():
     ],
 )
 def test_python_formulas(expr, expected):
-    interp = Interpreter(names={"x": np.array([1.0, 2.0, 3.0]), "y": np.array([2.0, 2.0, 1.0])}, rng=np.random.default_rng(1), nrows=3)
+    interp = Interpreter(
+        names={"x": np.array([1.0, 2.0, 3.0]), "y": np.array([2.0, 2.0, 1.0])},
+        rng=np.random.default_rng(1),
+        nrows=3,
+    )
     assert list(np.asarray(interp.evaluate(expr))) == expected
 
 
 def test_one_value_functions_and_indexing():
-    interp = Interpreter(names={"x": np.array([1.0, 5.0, 3.0]), "y": np.array([10.0, 20.0, 30.0])}, rng=np.random.default_rng(1), nrows=3)
+    interp = Interpreter(
+        names={"x": np.array([1.0, 5.0, 3.0]), "y": np.array([10.0, 20.0, 30.0])},
+        rng=np.random.default_rng(1),
+        nrows=3,
+    )
     assert interp.evaluate("min(x, y)") == 1.0  # over all inputs
     assert interp.evaluate("std(x)") == pytest.approx(2.0)
     assert interp.evaluate("y[arg_max(x)]") == 20.0
@@ -126,7 +142,11 @@ def test_formulas_cannot_escape(expr):
 
 
 def test_update_an_existing_variable_and_scalar_formulas():
-    sim = _sim([{"name": "x", "kind": "normal", "mean": 10, "sd": 2}], ["x = x * 2", "avg = mean(x)", "above = x > avg"], runs=500)
+    sim = _sim(
+        [{"name": "x", "kind": "normal", "mean": 10, "sd": 2}],
+        ["x = x * 2", "avg = mean(x)", "above = x > avg"],
+        runs=500,
+    )
     assert not sim.has_errors
     assert sim.data.columns == ["x", "avg", "above"]
     assert sim.data["x"].mean() == pytest.approx(20, abs=0.5)
@@ -140,7 +160,10 @@ def test_update_an_existing_variable_and_scalar_formulas():
 
 def test_grid_expands_all_combinations_first_fastest():
     sim = _sim(
-        [{"name": "x", "kind": "grid", "min": 1, "max": 3, "step": 1}, {"name": "y", "kind": "grid", "min": 4, "max": 5, "step": 1}]
+        [
+            {"name": "x", "kind": "grid", "min": 1, "max": 3, "step": 1},
+            {"name": "y", "kind": "grid", "min": 4, "max": 5, "step": 1},
+        ]
     )
     assert sim.data["x"].to_list() == [1, 2, 3, 1, 2, 3]
     assert sim.data["y"].to_list() == [4, 4, 4, 5, 5, 5]
@@ -162,7 +185,10 @@ def test_parameters_can_use_constants_and_fractions():
 
 def test_exact_normals_and_correlations():
     sim = _sim(
-        [{"name": "a", "kind": "normal", "mean": 5, "sd": 2}, {"name": "b", "kind": "normal", "mean": 0, "sd": 1}],
+        [
+            {"name": "a", "kind": "normal", "mean": 5, "sd": 2},
+            {"name": "b", "kind": "normal", "mean": 0, "sd": 1},
+        ],
         normal_exact=True,
         correlations=[{"a": "a", "b": "b", "r": -0.4}],
         runs=300,
@@ -174,7 +200,10 @@ def test_exact_normals_and_correlations():
 
 def test_exponential_and_triangular():
     sim = _sim(
-        [{"name": "e", "kind": "exponential", "rate": 0.5}, {"name": "t", "kind": "triangular", "min": 1, "mode": 2, "max": 6}],
+        [
+            {"name": "e", "kind": "exponential", "rate": 0.5},
+            {"name": "t", "kind": "triangular", "min": 1, "mode": 2, "max": 6},
+        ],
         runs=20000,
     )
     assert sim.data["e"].mean() == pytest.approx(2, rel=0.05)
@@ -186,14 +215,28 @@ def test_input_data_columns_and_sdw():
     rng = np.random.default_rng(5)
     data = pl.DataFrame({"A": rng.normal(0, 0.05, 200), "B": rng.normal(0, 0.1, 200)})
     sim = simulate(
-        {"variables": [{"name": "w", "kind": "grid", "min": 0, "max": 1, "step": 0.5}], "formulas": ["risk = weighted_sum_std(w, 1 - w, A, B)"], "data": "stocks"},
+        {
+            "variables": [{"name": "w", "kind": "grid", "min": 0, "max": 1, "step": 0.5}],
+            "formulas": ["risk = weighted_sum_std(w, 1 - w, A, B)"],
+            "data": "stocks",
+        },
         data=data,
     )
     assert not sim.has_errors, sim.diagnostics
     assert "A" not in sim.data.columns
-    expected = [np.std(w * data["A"].to_numpy() + (1 - w) * data["B"].to_numpy(), ddof=1) for w in (0, 0.5, 1)]
+    expected = [
+        np.std(w * data["A"].to_numpy() + (1 - w) * data["B"].to_numpy(), ddof=1)
+        for w in (0, 0.5, 1)
+    ]
     assert sim.data["risk"].to_list() == pytest.approx(expected)
-    bad = simulate({"runs": 10, "variables": [{"name": "w", "kind": "constant", "value": 1}], "formulas": ["x = A + w"]}, data=data)
+    bad = simulate(
+        {
+            "runs": 10,
+            "variables": [{"name": "w", "kind": "constant", "value": 1}],
+            "formulas": ["x = A + w"],
+        },
+        data=data,
+    )
     assert "200 values" in bad.diagnostics[0].message
 
 
@@ -216,7 +259,12 @@ def double(x, k=2):
 
 
 def test_custom_functions_with_loops_and_defaults():
-    sim = _sim([{"name": "x", "kind": "normal", "mean": 0, "sd": 1}], ["m = running_max(x)", "d = double(x)", "t = double(x, 3)"], runs=50, functions=FUNCS)
+    sim = _sim(
+        [{"name": "x", "kind": "normal", "mean": 0, "sd": 1}],
+        ["m = running_max(x)", "d = double(x)", "t = double(x, 3)"],
+        runs=50,
+        functions=FUNCS,
+    )
     assert not sim.has_errors, sim.diagnostics
     x = sim.data["x"].to_numpy()
     assert sim.data["m"].to_list() == list(np.maximum.accumulate(x))
@@ -236,7 +284,15 @@ def test_custom_functions_with_loops_and_defaults():
     ],
 )
 def test_custom_function_errors(source, message):
-    sim = simulate({"runs": 5, "variables": [{"name": "x", "kind": "constant", "value": 1}], "functions": source, "formulas": ["y = f(x)"]}, budget=50_000)
+    sim = simulate(
+        {
+            "runs": 5,
+            "variables": [{"name": "x", "kind": "constant", "value": 1}],
+            "functions": source,
+            "formulas": ["y = f(x)"],
+        },
+        budget=50_000,
+    )
     assert sim.has_errors
     import re
 
@@ -266,7 +322,10 @@ def wait_one(gap, service):
     return w
 """
     sim = _sim(
-        [{"name": "gap", "kind": "exponential", "rate": 1}, {"name": "service", "kind": "exponential", "rate": 1.25}],
+        [
+            {"name": "gap", "kind": "exponential", "rate": 1},
+            {"name": "service", "kind": "exponential", "rate": 1.25},
+        ],
         ["a = queue_wait(gap, service, 1)", "b = wait_one(gap, service)"],
         runs=500,
         functions=lindley,
@@ -290,7 +349,15 @@ def test_summary_text_has_rs_sections():
 
 def test_repeat_by_simulation_sums_over_repetitions():
     ex = rsm.decide.simulate_example("profit")
-    rep = repeat_simulate(ex["spec"], reps=365, vars=["E", "price"], sum_vars=["profit"], by="sim", fun="sum", formulas=["low = profit_sum < 36500"])
+    rep = repeat_simulate(
+        ex["spec"],
+        reps=365,
+        vars=["E", "price"],
+        sum_vars=["profit"],
+        by="sim",
+        fun="sum",
+        formulas=["low = profit_sum < 36500"],
+    )
     assert not rep.has_errors, rep.diagnostics
     assert rep.data.columns == [".sim", "profit_sum", "low"]
     assert rep.data.height == 1000
@@ -299,21 +366,44 @@ def test_repeat_by_simulation_sums_over_repetitions():
 
 
 def test_repeat_by_repeat_several_functions():
-    spec = {"runs": 100, "seed": 1, "variables": [{"name": "x", "kind": "normal", "mean": 0, "sd": 1}], "formulas": ["y = x * 2"]}
-    rep = repeat_simulate(spec, reps=20, vars=["x"], sum_vars=["y"], by="rep", fun=["mean", "p95", "std", "std_prop", "first"])
+    spec = {
+        "runs": 100,
+        "seed": 1,
+        "variables": [{"name": "x", "kind": "normal", "mean": 0, "sd": 1}],
+        "formulas": ["y = x * 2"],
+    }
+    rep = repeat_simulate(
+        spec,
+        reps=20,
+        vars=["x"],
+        sum_vars=["y"],
+        by="rep",
+        fun=["mean", "p95", "std", "std_prop", "first"],
+    )
     assert rep.data.height == 20
     assert rep.data.columns == [".rep", "y_mean", "y_p95", "y_std", "y_std_prop", "y_first"]
 
 
 def test_repeat_keeps_variables_not_resimulated():
-    spec = {"runs": 10, "seed": 1, "variables": [{"name": "a", "kind": "normal", "mean": 0, "sd": 1}, {"name": "b", "kind": "normal", "mean": 0, "sd": 1}]}
+    spec = {
+        "runs": 10,
+        "seed": 1,
+        "variables": [
+            {"name": "a", "kind": "normal", "mean": 0, "sd": 1},
+            {"name": "b", "kind": "normal", "mean": 0, "sd": 1},
+        ],
+    }
     rep = repeat_simulate(spec, reps=5, vars=["a"], sum_vars=["a", "b"], by="rep", fun="sum")
     assert rep.data["b_sum"].n_unique() == 1
     assert rep.data["a_sum"].n_unique() == 5
 
 
 def test_repeat_none_keeps_every_row():
-    spec = {"runs": 4, "seed": 1, "variables": [{"name": "a", "kind": "normal", "mean": 0, "sd": 1}]}
+    spec = {
+        "runs": 4,
+        "seed": 1,
+        "variables": [{"name": "a", "kind": "normal", "mean": 0, "sd": 1}],
+    }
     rep = repeat_simulate(spec, reps=3, vars=["a"], sum_vars=["a"], fun="none")
     assert rep.data.columns == [".rep", ".sim", "a"]
     assert rep.data.height == 12
@@ -336,12 +426,19 @@ def test_repeat_grid_replaces_constants():
         ({"vars": []}, "select variables to re-simulate"),
         ({"vars": ["nope"]}, "cannot re-simulate nope"),
         ({"vars": ["x"], "fun": "garbage"}, "unknown function"),
-        ({"vars": ["x"], "by": "rep", "grid": [{"name": "x", "min": 1, "max": 2}]}, "replaces constants"),
+        (
+            {"vars": ["x"], "by": "rep", "grid": [{"name": "x", "min": 1, "max": 2}]},
+            "replaces constants",
+        ),
         ({"vars": ["x"], "sum_vars": ["zz"]}, "not in the simulated data"),
     ],
 )
 def test_repeat_input_errors(kwargs, message):
-    spec = {"runs": 10, "seed": 1, "variables": [{"name": "x", "kind": "normal", "mean": 0, "sd": 1}]}
+    spec = {
+        "runs": 10,
+        "seed": 1,
+        "variables": [{"name": "x", "kind": "normal", "mean": 0, "sd": 1}],
+    }
     rep = repeat_simulate(spec, reps=3, **kwargs)
     assert rep.has_errors
     assert any(message in d.message for d in rep.diagnostics)
@@ -360,7 +457,11 @@ def test_examples_run_and_their_code_reproduces_them(example):
     assert not sim.has_errors, sim.diagnostics
     code = sim.python_code.replace("sim.summary(plain=False)", "").replace("sim.plot()", "")
     if data is not None:
-        code = code.replace("spec = {", "import polars as pl\nimport pyrsm as rsm\nreturns = rsm.decide.simulate(rsm.decide.simulate_example('stock-returns')['spec']).data\nspec = {", 1)
+        code = code.replace(
+            "spec = {",
+            "import polars as pl\nimport pyrsm as rsm\nreturns = rsm.decide.simulate(rsm.decide.simulate_example('stock-returns')['spec']).data\nspec = {",
+            1,
+        )
     ns = _run_code(code)
     assert ns["simdat"].equals(sim.data)
 
@@ -370,7 +471,9 @@ def test_plots():
     sim = simulate(ex["spec"])
     fig = sim.plot()
     assert fig is not None
-    rep = repeat_simulate(ex["spec"], reps=20, vars=["E"], sum_vars=["profit", "profit_small"], fun="mean")
+    rep = repeat_simulate(
+        ex["spec"], reps=20, vars=["E"], sum_vars=["profit", "profit_small"], fun="mean"
+    )
     assert rep.plot() is not None
 
 
@@ -387,7 +490,9 @@ def test_repeat_functions_of_their_own():
     # the functions are written as Python functions and passed by name
     assert "def big(v, k=1):" in rep.python_code and "functions=[big]" in rep.python_code
     assert '"functions": [sq]' in rep.python_code
-    ns = _run_code(rep.python_code.replace("rep.summary(plain=False)", "").replace("rep.plot()", ""))
+    ns = _run_code(
+        rep.python_code.replace("rep.summary(plain=False)", "").replace("rep.plot()", "")
+    )
     assert ns["repdat"].equals(rep.data)
     bad = repeat_simulate(spec, reps=2, vars=["x"], functions="import os")
     assert bad.has_errors and "repeat functions" in bad.diagnostics[0].message

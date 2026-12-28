@@ -13,10 +13,8 @@ from pyrsm.model.simulate import (
     SimulationSpec,
     Variable,
     compile_formula,
-    repeat_simulate,
     simulate,
 )
-
 
 # ---------------------------------------------------------------------------
 # Deterministic seed
@@ -270,7 +268,9 @@ def test_formula_rejects_attribute_access():
 
 def test_formula_chained_compare_works():
     spec = SimulationSpec(
-        runs=200, seed=1, variables=[Variable(name="x", kind="uniform", min=0, max=10)],
+        runs=200,
+        seed=1,
+        variables=[Variable(name="x", kind="uniform", min=0, max=10)],
         formulas=[Formula(name="mid", expr="2 < x < 8")],
     )
     result = simulate(spec)
@@ -404,5 +404,3 @@ def test_diagnostic_is_serializable():
 # ---------------------------------------------------------------------------
 # Repeated simulation
 # ---------------------------------------------------------------------------
-
-

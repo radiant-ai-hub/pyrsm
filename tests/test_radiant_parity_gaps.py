@@ -66,8 +66,7 @@ def test_explore_numeric_columns_match_r(diamonds):
     )
     np.testing.assert_allclose(
         res["sd"].to_numpy(),
-        [3956.91540005997, 0.473826329139292, 1.44602785395269, 2.24110219949434,
-         1.12405453974662],
+        [3956.91540005997, 0.473826329139292, 1.44602785395269, 2.24110219949434, 1.12405453974662],
         rtol=1e-12,
     )
 
@@ -82,11 +81,11 @@ def test_explore_one_variable_matches_r(diamonds):
 
 def test_explore_column_layouts_match_r(diamonds):
     """R: colnames(explore(...)$tab) for the 1x1, 1x1x1, 1x1x2 and 2x2x2 cases."""
-    assert rsm.eda.explore(diamonds, cols=["price"], agg=["n_obs"]).columns == [
-        "variable", "n_obs"
-    ]
+    assert rsm.eda.explore(diamonds, cols=["price"], agg=["n_obs"]).columns == ["variable", "n_obs"]
     assert rsm.eda.explore(diamonds, cols=["price"], agg=["n_obs"], by="color").columns == [
-        "color", "variable", "n_obs"
+        "color",
+        "variable",
+        "n_obs",
     ]
     assert rsm.eda.explore(
         diamonds, cols=["price"], agg=["n_obs"], by=["color", "cut"]
@@ -103,7 +102,10 @@ def test_explore_two_groupings_first_row_matches_r(diamonds):
     assert res.height == 35
     first = res.row(0, named=True)
     assert (str(first["color"]), str(first["cut"]), first["variable"], first["n_obs"]) == (
-        "D", "Fair", "price", 15
+        "D",
+        "Fair",
+        "price",
+        15,
     )
 
 
@@ -133,26 +135,55 @@ def test_compare_means_diamonds_matches_r(diamonds):
     assert cs["Null hyp."].to_list()[:2] == ["Fair = Good", "Fair = Very Good"]
     np.testing.assert_allclose(
         cs["diff"].to_numpy(),
-        [374.805, 545.322, 135.829, 1035.014, 170.517, -238.976, 660.209, -409.493,
-         489.692, 899.185],
+        [
+            374.805,
+            545.322,
+            135.829,
+            1035.014,
+            170.517,
+            -238.976,
+            660.209,
+            -409.493,
+            489.692,
+            899.185,
+        ],
         atol=5e-4,
     )
     np.testing.assert_allclose(
         cs["se"].to_numpy(),
-        [435.661, 402.018, 403.091, 389.429, 270.225, 271.820, 251.115, 213.784,
-         186.752, 189.052],
+        [435.661, 402.018, 403.091, 389.429, 270.225, 271.820, 251.115, 213.784, 186.752, 189.052],
         atol=5e-4,
     )
     np.testing.assert_allclose(
         cs["df"].to_numpy(),
-        [177.365, 134.291, 135.759, 118.618, 528.529, 543.242, 419.577, 1442.922,
-         1389.163, 1527.729],
+        [
+            177.365,
+            134.291,
+            135.759,
+            118.618,
+            528.529,
+            543.242,
+            419.577,
+            1442.922,
+            1389.163,
+            1527.729,
+        ],
         atol=5e-4,
     )
     np.testing.assert_allclose(
         cs["2.5%"].to_numpy(),
-        [-484.941, -249.783, -661.321, 263.879, -360.330, -772.922, 166.609, -828.853,
-         123.346, 528.355],
+        [
+            -484.941,
+            -249.783,
+            -661.321,
+            263.879,
+            -360.330,
+            -772.922,
+            166.609,
+            -828.853,
+            123.346,
+            528.355,
+        ],
         atol=5e-4,
     )
     stars = [s.strip() for s in cs[""].to_list()]
@@ -172,9 +203,7 @@ def test_compare_props_titanic_matches_r(titanic):
     np.testing.assert_allclose(ds["me"].to_numpy(), [0.056, 0.060, 0.039], atol=5e-4)
     cs = cp.comp_stats
     np.testing.assert_allclose(cs["diff"].to_numpy(), [0.194, 0.373, 0.179], atol=5e-4)
-    np.testing.assert_allclose(
-        cs["chisq.value"].to_numpy(), [20.576, 104.704, 25.008], atol=5e-4
-    )
+    np.testing.assert_allclose(cs["chisq.value"].to_numpy(), [20.576, 104.704, 25.008], atol=5e-4)
     np.testing.assert_allclose(cs["2.5%"].to_numpy(), [0.112, 0.305, 0.107], atol=5e-4)
     np.testing.assert_allclose(cs["97.5%"].to_numpy(), [0.277, 0.441, 0.250], atol=5e-4)
 
@@ -200,9 +229,7 @@ def test_single_prop_default_level_is_first_level(diamonds):
 def test_single_prop_custom_level_and_comp_value_matches_r(diamonds):
     """R: single_prop(diamonds, "clarity", lev = "IF", comp_value = 0.05)
     -> p 0.033, ns 99, diff -0.017, CI 0.027 - 0.040"""
-    sp = rsm.basics.single_prop(
-        {"diamonds": diamonds}, "clarity", lev="IF", comp_value=0.05
-    )
+    sp = rsm.basics.single_prop({"diamonds": diamonds}, "clarity", lev="IF", comp_value=0.05)
     assert sp.ns == 99
     assert (sp.p, sp.diff) == pytest.approx((0.033, -0.017), abs=5e-4)
     assert (sp.ci.low, sp.ci.high) == pytest.approx((0.027, 0.040), abs=5e-4)
@@ -256,9 +283,7 @@ def test_regress_diamonds_carat_matches_r(diamonds):
     ids=["linear", "quadratic"],
 )
 def test_regress_predict_cmd_matches_r(diamonds, ivar, pred, lo, hi):
-    reg = regress(
-        {"diamonds": diamonds}, rvar="price", evar=["carat", "clarity"], ivar=ivar
-    )
+    reg = regress({"diamonds": diamonds}, rvar="price", evar=["carat", "clarity"], ivar=ivar)
     out = reg.predict(cmd={"carat": list(range(1, 11))}, ci=True)
     row = out.row(8, named=True)
     assert row["carat"] == 9
@@ -276,10 +301,8 @@ def test_regress_predict_ci_uses_t_distribution_like_r(diamonds):
 
 def test_regress_predict_with_date_matches_r(diamonds):
     """R: predict(regress(diamonds, "price", c("carat", "clarity", "date")),
-                  pred_cmd = "carat = 1:10")[9, ] -> SI1 2012-03-19 9 72719.464"""
-    reg = regress(
-        {"diamonds": diamonds}, rvar="price", evar=["carat", "clarity", "date"]
-    )
+    pred_cmd = "carat = 1:10")[9, ] -> SI1 2012-03-19 9 72719.464"""
+    reg = regress({"diamonds": diamonds}, rvar="price", evar=["carat", "clarity", "date"])
     assert "date" in reg.coef["index"].to_list()
     row = reg.predict(cmd={"carat": list(range(1, 11))}).row(8, named=True)
     assert str(row["date"]) == "2012-03-19"
@@ -289,9 +312,7 @@ def test_regress_predict_with_date_matches_r(diamonds):
 def test_logistic_titanic_matches_r(titanic):
     """R: logistic(titanic, "survived", c("pclass", "sex"))
     -> "sex|male 0.080 -92.0% -2.522 0.163 -15.447 < .001 ***" """
-    lr = logistic(
-        {"titanic": titanic}, rvar="survived", lev="Yes", evar=["pclass", "sex"]
-    )
+    lr = logistic({"titanic": titanic}, rvar="survived", lev="Yes", evar=["pclass", "sex"])
     row = _coef(lr, "sex[male]")
     assert row["OR"] == pytest.approx(0.080, abs=5e-4)
     assert row["OR%"] == pytest.approx(-92.0, abs=5e-2)
@@ -302,12 +323,10 @@ def test_logistic_titanic_matches_r(titanic):
 
 def test_logistic_predict_cmd_and_data_match_r(titanic):
     """R: predict(logistic(titanic, "survived", c("pclass", "sex")),
-                  pred_cmd = "pclass = levels(pclass); sex = 'female'")
-       -> "2nd female 0.779 0.712 0.833"
-       predict(..., pred_data = titanic)[1, ] -> "1st female 0.896 0.856 0.926" """
-    lr = logistic(
-        {"titanic": titanic}, rvar="survived", lev="Yes", evar=["pclass", "sex"]
-    )
+               pred_cmd = "pclass = levels(pclass); sex = 'female'")
+    -> "2nd female 0.779 0.712 0.833"
+    predict(..., pred_data = titanic)[1, ] -> "1st female 0.896 0.856 0.926" """
+    lr = logistic({"titanic": titanic}, rvar="survived", lev="Yes", evar=["pclass", "sex"])
     out = lr.predict(cmd={"pclass": ["1st", "2nd", "3rd"], "sex": "female"}, ci=True)
     row = out.row(1, named=True)
     assert (str(row["pclass"]), str(row["sex"])) == ("2nd", "female")
@@ -322,12 +341,15 @@ def test_logistic_predict_cmd_and_data_match_r(titanic):
 
 def test_logistic_predict_with_quadratic_term_matches_r(titanic):
     """R: logistic(titanic, "survived", c("pclass", "sex", "age"), int = "I(age^2)")
-       pred_cmd = "pclass = levels(pclass); sex = 'female'; age = 1:100"
-         -> "1st female 1 0.976 0.952 0.988"
-       pred_data = titanic -> "1st female 29.000 0.919 0.880 0.945" """
+    pred_cmd = "pclass = levels(pclass); sex = 'female'; age = 1:100"
+      -> "1st female 1 0.976 0.952 0.988"
+    pred_data = titanic -> "1st female 29.000 0.919 0.880 0.945" """
     lr = logistic(
-        {"titanic": titanic}, rvar="survived", lev="Yes",
-        evar=["pclass", "sex", "age"], ivar=["I(age**2)"],
+        {"titanic": titanic},
+        rvar="survived",
+        lev="Yes",
+        evar=["pclass", "sex", "age"],
+        ivar=["I(age**2)"],
     )
     out = lr.predict(
         cmd={"pclass": ["1st", "2nd", "3rd"], "sex": "female", "age": list(range(1, 101))},

@@ -137,6 +137,22 @@ def cat_levels(s, drop_unused: bool = False) -> list:
     return s.drop_nulls().unique(maintain_order=True).to_list()
 
 
+def quantile_bins(s: pl.Series, inner_breaks, n: int) -> np.ndarray:
+    """1-based bin numbers of ``s`` for ``n`` right-closed bins split at ``inner_breaks``.
+
+    Polars 2 replaced ``Series.cut`` (deprecated) with ``bin_intervals``;
+    polars 1.x has only ``cut``. Both give right-closed bins here.
+    """
+    labels = [str(i) for i in range(n)]
+    # NaN stays missing: bin_intervals puts NaN in the top bin, cut left it null.
+    s = s.fill_nan(None)
+    if hasattr(s, "bin_intervals"):
+        binned = s.bin_intervals(list(inner_breaks), labels=labels, right_closed=True)
+    else:
+        binned = s.cut(list(inner_breaks), labels=labels)
+    return binned.cast(pl.String).cast(pl.Int64).to_numpy() + 1
+
+
 def levels_list(df):
     """
     Provide a DataFrame and get a dictionary back with the unique values for
@@ -163,6 +179,33 @@ def levels_list(df):
     if isinstance(df, pd.DataFrame):
         df = pl.from_pandas(df)
     return {str(col): cat_levels(df[col]) for col in df.columns}
+
+
+def _level_text(value) -> str | None:
+    """A grid value as the level it names: 1, 1.0 and "1" all name level "1"."""
+    if value is None:
+        return None
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value)
+
+
+def _to_levels(s: pl.Series, dtype) -> pl.Series:
+    """Values matched to an Enum's (or Categorical's) levels by name.
+
+    A number is the level with that label, never the level at that position:
+    polars 1.x cast the integer 1 to an Enum's second level (pclass = 1 gave
+    "2nd"), and polars 2 refuses the cast. A value that is not a level raises.
+    """
+    text = pl.Series(s.name, [_level_text(v) for v in s.to_list()], dtype=pl.String)
+    if isinstance(dtype, pl.Enum):
+        levels = dtype.categories.to_list()
+        unknown = sorted({v for v in text.drop_nulls().to_list() if v not in levels})
+        if unknown:
+            raise ValueError(
+                f"{s.name} = {', '.join(unknown)} is not one of its levels: " f"{', '.join(levels)}"
+            )
+    return text.cast(dtype)
 
 
 def expand_grid(dct, schema=None):
@@ -197,9 +240,11 @@ def expand_grid(dct, schema=None):
                 target_dtype = schema[col]
                 current_dtype = df[col].dtype
                 # Only cast if types differ and target is a valid polars dtype
-                if current_dtype != target_dtype and isinstance(
-                    target_dtype, pl.DataType
+                if isinstance(target_dtype, (pl.Enum, pl.Categorical)) and (
+                    current_dtype != target_dtype
                 ):
+                    cast_exprs.append(_to_levels(df[col], target_dtype))
+                elif current_dtype != target_dtype and isinstance(target_dtype, pl.DataType):
                     cast_exprs.append(pl.col(col).cast(target_dtype))
                 else:
                     cast_exprs.append(pl.col(col))
@@ -239,6 +284,9 @@ def table2data(df, freq):
     other_cols = [c for c in df.columns if c != freq]
 
     # Repeat each row by its frequency value
+    # Rows with frequency 0 are dropped first: exploding their empty lists gave
+    # a row of nulls on polars 1.x and gives no row on polars 2.
+    df = df.filter(pl.col(freq) > 0)
     return df.select(other_cols).select(pl.all().repeat_by(df[freq])).explode(pl.all())
 
 
@@ -387,11 +435,7 @@ def months_abb(start=1, nr=12, year=datetime.today().year):
     """
 
     rng = ceil((nr + (start - 1)) / 12)
-    mnths = [
-        date(year, m, 1).strftime("%B")[0:3]
-        for i in range(1, rng + 1)
-        for m in range(1, 13)
-    ]
+    mnths = [date(year, m, 1).strftime("%B")[0:3] for i in range(1, rng + 1) for m in range(1, 13)]
     start -= 1
     return mnths[start : (nr + start)]
 
@@ -513,9 +557,11 @@ def complete_rows(df: pl.DataFrame, columns: list[str]) -> pl.Expr:
     """Rows with a value -- not null and not NaN -- in every one of ``columns``
     (the rows a model is estimated on, the points a scatter plot draws)."""
     keep = [
-        pl.col(c).is_not_null() & ~pl.col(c).is_nan()
-        if df.schema[c].is_float()
-        else pl.col(c).is_not_null()
+        (
+            pl.col(c).is_not_null() & ~pl.col(c).is_nan()
+            if df.schema[c].is_float()
+            else pl.col(c).is_not_null()
+        )
         for c in dict.fromkeys(columns)
     ]
     return pl.all_horizontal(keep) if keep else pl.lit(True)
@@ -595,12 +641,8 @@ def _polychoric_nll(x, y, inf=10):
     np.add.at(n_table, (x_idx, y_idx), 1.0)
 
     # Two-step thresholds from the marginals (held fixed while optimizing rho).
-    x_thresh = np.concatenate(
-        ([-inf], norm.ppf(np.cumsum(n_table.sum(axis=1))[:-1] / n), [inf])
-    )
-    y_thresh = np.concatenate(
-        ([-inf], norm.ppf(np.cumsum(n_table.sum(axis=0))[:-1] / n), [inf])
-    )
+    x_thresh = np.concatenate(([-inf], norm.ppf(np.cumsum(n_table.sum(axis=1))[:-1] / n), [inf]))
+    y_thresh = np.concatenate(([-inf], norm.ppf(np.cumsum(n_table.sum(axis=0))[:-1] / n), [inf]))
 
     # Bivariate-normal CDF over the whole threshold grid via Sheppard's
     # formula  Phi2(h,k,rho) = Phi(h)Phi(k) + int_0^rho phi2(h,k,t) dt,
@@ -625,9 +667,7 @@ def _polychoric_nll(x, y, inf=10):
             t = 0.5 * rho * (gl_nodes + 1.0)
             w = 0.5 * rho * gl_weights
             omt2 = 1.0 - t**2
-            expo = -(h2k2[:, None] - 2.0 * t[None, :] * hk[:, None]) / (
-                2.0 * omt2[None, :]
-            )
+            expo = -(h2k2[:, None] - 2.0 * t[None, :] * hk[:, None]) / (2.0 * omt2[None, :])
             dens = np.exp(expo) / (2.0 * np.pi * np.sqrt(omt2)[None, :])
             cdf = base + dens @ w
         return cdf.reshape(p + 1, m + 1)

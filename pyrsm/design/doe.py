@@ -4,9 +4,9 @@ import math
 import numpy as np
 import polars as pl
 
+from pyrsm.basics import display_utils as du
 from pyrsm.multivariate._lm import r_qr_rank
 from pyrsm.utils import expand_grid, polychoric_matrix
-from pyrsm.basics import display_utils as du
 
 
 def _term_type(term: str) -> str:
@@ -101,9 +101,7 @@ def _balanced_random_start(n_trials, levels_list, ff_coded, rng):
     return sorted(rng.choice(N, size=n_trials, replace=False).tolist())
 
 
-def _federov_exchange(
-    Xf, selected, N, levels_list, ff_coded, enforce_balance, max_iter=1000
-):
+def _federov_exchange(Xf, selected, N, levels_list, ff_coded, enforce_balance, max_iter=1000):
     """Run Federov exchange algorithm with optional balance constraint.
 
     Uses the variance-exchange criterion:
@@ -190,9 +188,7 @@ def _find_optimal_design(Xf, ff_coded, levels_list, n_trials, n_repeats=50, seed
         selected = sorted(rng.choice(N, size=n_trials, replace=False).tolist())
 
         # Run Federov exchange without balance enforcement
-        selected = _federov_exchange(
-            Xf, selected, N, levels_list, ff_coded, enforce_balance=False
-        )
+        selected = _federov_exchange(Xf, selected, N, levels_list, ff_coded, enforce_balance=False)
 
         # Evaluate design
         Xd = Xf[selected]
@@ -210,9 +206,7 @@ def _find_optimal_design(Xf, ff_coded, levels_list, n_trials, n_repeats=50, seed
 
     # Check actual balance of the found design
     actually_balanced = (
-        _is_balanced(best_selected, levels_list, ff_coded)
-        if best_selected is not None
-        else False
+        _is_balanced(best_selected, levels_list, ff_coded) if best_selected is not None else False
     )
 
     return best_selected, Dea, actually_balanced
@@ -307,9 +301,7 @@ class doe:
         self.seed = seed
         # Without a seed every search starts somewhere new (as R's set.seed is
         # skipped), so running again can show an alternative design.
-        search_seed = (
-            seed if seed is not None else int(np.random.default_rng().integers(0, 2**31))
-        )
+        search_seed = seed if seed is not None else int(np.random.default_rng().integers(0, 2**31))
 
         # Parse interactions
         int_pairs = _parse_interactions(interactions, df_names)
@@ -531,9 +523,7 @@ class doe:
                 pl.col("Estimable").sum().alias("Estimable"),
             )
             .with_columns(
-                pl.col("Term")
-                .map_elements(_term_type, return_dtype=pl.String)
-                .alias("Type"),
+                pl.col("Term").map_elements(_term_type, return_dtype=pl.String).alias("Type"),
                 pl.when(pl.col("Estimable") == pl.col("Coefficients"))
                 .then(pl.lit("all"))
                 .when(pl.col("Estimable") == 0)
@@ -620,7 +610,9 @@ class doe:
             if est:
                 print("\nEstimable effects from partial factorial design:")
                 print(self.estimable_table())
-                print("\nEstimable coefficients (saturated model, aliased columns dropped as in a regression):")
+                print(
+                    "\nEstimable coefficients (saturated model, aliased columns dropped as in a regression):"
+                )
                 print(self.estimable_table(by="effect"))
 
             if full:

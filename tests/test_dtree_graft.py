@@ -105,7 +105,13 @@ def test_tornado_ranks_variables_by_swing(launch_trees):
     preset = examples.dtree_example("product-launch")["tornado"]["vars"]
     tor = tree.tornado(preset)
     frame = tor.to_frame()
-    assert list(frame["variable"]) == ["margin", "P(high)", "P(pos|high)", "fixed cost", "test cost"]
+    assert list(frame["variable"]) == [
+        "margin",
+        "P(high)",
+        "P(pos|high)",
+        "fixed cost",
+        "test cost",
+    ]
     assert frame["swing"].iloc[0] == pytest.approx(1_408_000)
     assert tor.base_chosen == ["Test market first"]
     # tuple form
@@ -126,7 +132,9 @@ def test_tornado_ranks_variables_by_swing(launch_trees):
     ],
 )
 def test_graft_input_errors_explain_the_fix(branch, code):
-    lib = {"deal": "name: Deal\nvariables:\n    price: 10\ntype: decision\nTake:\n    payoff: price\n"}
+    lib = {
+        "deal": "name: Deal\nvariables:\n    price: 10\ntype: decision\nTake:\n    payoff: price\n"
+    }
     main = "name: Main\ntype: decision\nUse it:\n" + branch + "Pass:\n    payoff: 0\n"
     tree = dtree(main, subtree_library=lib)
     assert code in [d.code for d in tree.errors]

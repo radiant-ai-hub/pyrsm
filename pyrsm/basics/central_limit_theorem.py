@@ -143,9 +143,7 @@ class clt:
             raise ValueError("Please choose a positive rate for the exponential distribution")
         if self.dist == "Binomial":
             if self.binom_size < 1:
-                raise ValueError(
-                    "Please choose a size of 1 or more for the binomial distribution"
-                )
+                raise ValueError("Please choose a size of 1 or more for the binomial distribution")
             if not 0 < self.binom_prob < 1:
                 raise ValueError(
                     "Please choose a probability between 0 and 1 for the binomial distribution"
@@ -285,12 +283,14 @@ class clt:
         params = ", ".join(f"{k.lower()} = {_fmt(v)}" for k, v in self.params().items())
         setup = f"sample size n = {self.n:,}, # of samples m = {self.m:,}"
         plots = [
-            self._hist(self.sim[:, 0], bins, "Histogram of sample #1", f"CLT: {self.dist}") + labs(subtitle=params),
-            self._hist(
-                self.sim[:, -1], bins, f"Histogram of sample #{self.m}", f"CLT: {self.dist}"
-            ) + labs(subtitle=params),
-            self._hist(values, bins, f"Histogram of sample {label}", f"Sample {label}") + labs(subtitle=setup),
-            self._density(values, f"Density of sample {label}", f"Sample {label}") + labs(subtitle=setup),
+            self._hist(self.sim[:, 0], bins, "Histogram of sample #1", f"CLT: {self.dist}")
+            + labs(subtitle=params),
+            self._hist(self.sim[:, -1], bins, f"Histogram of sample #{self.m}", f"CLT: {self.dist}")
+            + labs(subtitle=params),
+            self._hist(values, bins, f"Histogram of sample {label}", f"Sample {label}")
+            + labs(subtitle=setup),
+            self._density(values, f"Density of sample {label}", f"Sample {label}")
+            + labs(subtitle=setup),
         ]
         return compose_plots(plots, ncol=2, width_per_col=4.5, height_per_row=3.5)
 
@@ -316,8 +316,5 @@ class clt:
             + theme_pyrsm()
         )
         if sd > 0:
-            p = p + stat_function(
-                fun=lambda v: stats.norm.pdf(v, mean, sd), color=REF, size=1
-            )
+            p = p + stat_function(fun=lambda v: stats.norm.pdf(v, mean, sd), color=REF, size=1)
         return p
-

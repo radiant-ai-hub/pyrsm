@@ -21,9 +21,7 @@ def prob_expo(rate, lb=None, ub=None, plb=None, pub=None):
     p_int = None
     if lb is not None and ub is not None:
         if lb > ub:
-            raise ValueError(
-                "Please ensure the lower bound is smaller than the upper bound value"
-            )
+            raise ValueError("Please ensure the lower bound is smaller than the upper bound value")
         else:
             p_int = max(p_ub - p_lb, 0)
     if pub is not None:

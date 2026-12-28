@@ -15,7 +15,12 @@ DATA = Path(__file__).resolve().parents[1] / "examples" / "data" / "multivariate
 
 def _rects(lay):
     return np.column_stack(
-        [lay.lx - lay.width / 2, lay.lx + lay.width / 2, lay.ly - lay.height / 2, lay.ly + lay.height / 2]
+        [
+            lay.lx - lay.width / 2,
+            lay.lx + lay.width / 2,
+            lay.ly - lay.height / 2,
+            lay.ly + lay.height / 2,
+        ]
     )
 
 
@@ -47,8 +52,9 @@ def test_loadings_labels_are_adjacent_inside_and_apart():
     tp = pl.read_parquet(DATA / "toothpaste.parquet")
     ff = full_factor({"tp": tp}, vars=["v1", "v2", "v3", "v4", "v5", "v6"], nr_fact=2)
     x, y = ff.floadings[:, 0], ff.floadings[:, 1]
-    lay = _layout(x, y, ff.vars, segments=[(0, 0, a, b) for a, b in zip(x, y)],
-                  segment_owner=list(range(6)))
+    lay = _layout(
+        x, y, ff.vars, segments=[(0, 0, a, b) for a, b in zip(x, y)], segment_owner=list(range(6))
+    )
     rects = _rects(lay)
     assert not _overlaps(rects)
     assert not lay.leader.any()  # room for every label next to its point
@@ -88,9 +94,12 @@ def test_maps_draw_every_label_once():
     texts = [layer for layer in g.layers if type(layer.geom).__name__ == "geom_text"]
     assert len(texts) == 1 and len(texts[0]._data) == 10
     rt = pl.read_parquet(DATA / "retailers.parquet")
-    pm = prmap({"rt": rt}, brand="retailer",
-               attr=["good_value", "quality_prod", "service", "convenience"],
-               pref=["segment1", "segment2"])
+    pm = prmap(
+        {"rt": rt},
+        brand="retailer",
+        attr=["good_value", "quality_prod", "service", "convenience"],
+        pref=["segment1", "segment2"],
+    )
     g = pm.plot(plots=["brand", "attr", "pref"])
     texts = [layer for layer in g.layers if type(layer.geom).__name__ == "geom_text"]
     assert len(texts[0]._data) == 6 + 4 + 2

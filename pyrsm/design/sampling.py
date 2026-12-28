@@ -1,9 +1,9 @@
 import numpy as np
 import polars as pl
 
+from pyrsm.basics import display_utils as du
 from pyrsm.data_scope import apply_scope, print_scope
 from pyrsm.utils import check_dataframe
-from pyrsm.basics import display_utils as du
 
 
 class sampling:

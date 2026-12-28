@@ -19,6 +19,7 @@ from typing import Any, Literal
 
 import pandas as pd
 import yaml
+
 from pyrsm.basics import display_utils as du
 
 NodeKind = Literal["decision", "chance", "terminal"]
@@ -293,7 +294,7 @@ def _resolve_variables(
                 # dtree("name") -> the EMV of that tree, before label
                 # substitution can touch the quoted name
                 expr = _TREE_REF_RE.sub(
-                lambda m: repr(float(subtree_resolver(m.group(2)))), str(expr)
+                    lambda m: repr(float(subtree_resolver(m.group(2)))), str(expr)
                 )
             substituted = _substitute_labels(expr, label_to_safe)
             value = safe_eval(substituted, safe_vars, subtree_resolver=subtree_resolver)
@@ -500,12 +501,19 @@ def dtree_parser(yl: str) -> tuple[str, list[str]]:
 
     lines = str(yl).split("\n")
     lines = [
-        unicodedata.normalize("NFKD", ln).encode("ascii", "ignore").decode("ascii").replace("\t", "    ")
+        unicodedata.normalize("NFKD", ln)
+        .encode("ascii", "ignore")
+        .decode("ascii")
+        .replace("\t", "    ")
         for ln in lines
     ]
     err: list[str] = []
 
-    missing = [i + 1 for i, ln in enumerate(lines) if not (":" in ln or not ln.strip() or ln.lstrip().startswith("#"))]
+    missing = [
+        i + 1
+        for i, ln in enumerate(lines)
+        if not (":" in ln or not ln.strip() or ln.lstrip().startswith("#"))
+    ]
     if missing:
         err.append(
             "Each line in the tree input must have a ':'. Add a ':' in line(s): "
@@ -518,10 +526,17 @@ def dtree_parser(yl: str) -> tuple[str, list[str]]:
         lines = [re.sub(rf"(^\s*){key}(\s*:)", rf"\g<1>{key}\2", ln, flags=re.I) for ln in lines]
 
     type_id = [i for i, ln in enumerate(lines) if re.match(r"^\s*type\s*:\s*(.*)$", ln)]
-    type_cid = [i for i, ln in enumerate(lines) if re.match(r"^\s*type\s*:\s*((chance)|(decision)|())\s*$", ln)]
+    type_cid = [
+        i
+        for i, ln in enumerate(lines)
+        if re.match(r"^\s*type\s*:\s*((chance)|(decision)|())\s*$", ln)
+    ]
     if type_id != type_cid:
         bad = [i + 1 for i in type_id if i not in type_cid]
-        err.append("Node type should be 'type: chance', or 'type: decision' in line(s): " + ", ".join(map(str, bad)))
+        err.append(
+            "Node type should be 'type: chance', or 'type: decision' in line(s): "
+            + ", ".join(map(str, bad))
+        )
 
     nc_id = [i for i, ln in enumerate(lines) if not re.match(r"^\s*#", ln)]
     for i in nc_id:
@@ -1074,7 +1089,11 @@ def _r_tree_table(root: DecisionNode | None, dec: int = 2) -> str:
         else:
             name = prefix + (" \u00b0--" if is_last else " \u00a6--") + node.label
             child_prefix = prefix + ("    " if is_last else " \u00a6  ")
-        prob = "" if node.p is None or parent is None or parent.kind != "chance" else f"{100 * node.p:.2f} %"
+        prob = (
+            ""
+            if node.p is None or parent is None or parent.kind != "chance"
+            else f"{100 * node.p:.2f} %"
+        )
         ptype = "" if parent is None else parent.kind
         rows.append((name, prob, money(node.payoff), money(node.cost), ptype))
         for i, child in enumerate(node.children):
@@ -1085,7 +1104,9 @@ def _r_tree_table(root: DecisionNode | None, dec: int = 2) -> str:
     widths = [max(len(header[i]), *(len(r[i]) for r in rows)) for i in range(5)]
     lines = [" " + " " * widths[0] + "".join(" " + header[i].rjust(widths[i]) for i in range(1, 5))]
     for r in rows:
-        lines.append(" " + r[0].ljust(widths[0]) + "".join(" " + r[i].rjust(widths[i]) for i in range(1, 5)))
+        lines.append(
+            " " + r[0].ljust(widths[0]) + "".join(" " + r[i].rjust(widths[i]) for i in range(1, 5))
+        )
     return "\n".join(lines)
 
 
@@ -2004,9 +2025,7 @@ class dtree:
             )
             return None
         text, _ = _library_entry(entry)
-        sub_dict, sub_diags = (
-            (text, []) if isinstance(text, dict) else _yaml_to_dict(text)
-        )
+        sub_dict, sub_diags = (text, []) if isinstance(text, dict) else _yaml_to_dict(text)
         sub_errors = [d for d in sub_diags if d.severity == "error"]
         if sub_dict is None or sub_errors:
             first = sub_errors[0].message if sub_errors else "it is empty"
@@ -2120,7 +2139,14 @@ class dtree:
             node.raw_p = None if isinstance(raw_p, int | float) else str(raw_p)
         if cost_value is not None:
             raw_cost = branch["cost"]
-            raws = [r for r in (node.raw_cost, None if isinstance(raw_cost, int | float) else str(raw_cost)) if r]
+            raws = [
+                r
+                for r in (
+                    node.raw_cost,
+                    None if isinstance(raw_cost, int | float) else str(raw_cost),
+                )
+                if r
+            ]
             node.cost = (node.cost or 0.0) + cost_value
             node.raw_cost = " + ".join(raws) if raws else None
         self._use(name)
@@ -2193,7 +2219,9 @@ class dtree:
     # Public methods
     # ------------------------------------------------------------------
 
-    def summary(self, input: bool = True, output: bool = False, dec: int = 2, plain: bool = True) -> None:
+    def summary(
+        self, input: bool = True, output: bool = False, dec: int = 2, plain: bool = True
+    ) -> None:
         """Print the decision tree as radiant.model's ``summary.dtree``.
 
         ``input`` prints the tree specification. ``output`` adds the
@@ -2238,7 +2266,9 @@ class dtree:
                 at = " > ".join(use["at"][1:]) or use["at"][0]
                 values = ", ".join(f"{k} = {v:.4g}" for k, v in use["with"].items())
                 emv = "" if use.get("emv") is None else f": {use['emv']:,.{dec}f}"
-                buf.write(f"  {at} uses '{use['tree']}'{f' with {values}' if values else ''}{emv}\n")
+                buf.write(
+                    f"  {at} uses '{use['tree']}'{f' with {values}' if values else ''}{emv}\n"
+                )
         if output and self.normalized is not None and not self.errors:
             buf.write("\nInitial decision tree:\n")
             buf.write(_r_tree_table(self.initial_tree, dec=dec) + "\n")
@@ -2465,7 +2495,9 @@ class dtree:
         base_chosen = []
         if self.normalized is not None:
             base_chosen = [
-                c.label for c in self.normalized.children if c.id in self.normalized.chosen_child_ids
+                c.label
+                for c in self.normalized.children
+                if c.id in self.normalized.chosen_child_ids
             ]
         return TornadoResult(base_payoff=self.payoff, base_chosen=base_chosen, rows=rows)
 

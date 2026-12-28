@@ -138,7 +138,9 @@ def _r_print_table(rname: str, cname: str, rownames, colnames, columns) -> list[
     ``columns`` holds one list of numbers per column.
     """
     cells = [_fmt_column(c) for c in columns]
-    widths = [max(len(cn), max((len(v) for v in c), default=0)) + 1 for cn, c in zip(colnames, cells)]
+    widths = [
+        max(len(cn), max((len(v) for v in c), default=0)) + 1 for cn, c in zip(colnames, cells)
+    ]
     rlabw = max((len(r) for r in rownames), default=0)
     if len(rname) < rlabw + 2:
         lbloff = 2
@@ -216,8 +218,11 @@ def _levels(s: pl.Series) -> list[str]:
         return [str(v) for v in uniq.to_list()]
     # text: order of appearance (pyrsm policy: categorical data should be an
     # Enum with a deliberate order; never sort alphabetically)
-    return [v for v in s.cast(pl.Utf8).drop_nulls().unique(maintain_order=True).to_list()
-            if v in present]
+    return [
+        v
+        for v in s.cast(pl.Utf8).drop_nulls().unique(maintain_order=True).to_list()
+        if v in present
+    ]
 
 
 def _response_levels(s: pl.Series) -> list[str]:
@@ -681,7 +686,11 @@ class nb:
             pred = on_prediction_rows(pred, full, keep)
         if dec is not None:
             pred = pred.with_columns(
-                [pl.col(c).round(dec) for c in pred.columns if pred[c].dtype in (pl.Float64, pl.Float32)]
+                [
+                    pl.col(c).round(dec)
+                    for c in pred.columns
+                    if pred[c].dtype in (pl.Float64, pl.Float32)
+                ]
             )
         return pred
 
@@ -716,9 +725,7 @@ class nb:
             y = np.where(y == self.levels.index(lev), 0, 1)
             levels = [lev, f"not_{lev}"]
         if len(levels) == 2:
-            df = pl.DataFrame(
-                {"vars": self.evar, "auc": [_auc(X[v], y == 0) for v in self.evar]}
-            )
+            df = pl.DataFrame({"vars": self.evar, "auc": [_auc(X[v], y == 0) for v in self.evar]})
             return df.sort("auc", maintain_order=True)
         rows = []
         for a, b in combinations(range(len(levels)), 2):

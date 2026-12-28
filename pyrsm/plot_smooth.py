@@ -37,7 +37,9 @@ def loess(data: pd.DataFrame, xseq, params: dict) -> pd.DataFrame:
     tries = [(span, args.get("degree", 2))] + [(s, d) for s, d in _FALLBACKS if s >= span]
     for i, (s, degree) in enumerate(tries):
         try:
-            fit = _loess(data, xseq, {**params, "span": s, "method_args": {**args, "degree": degree}})
+            fit = _loess(
+                data, xseq, {**params, "span": s, "method_args": {**args, "degree": degree}}
+            )
         except ValueError:
             continue
         if i:

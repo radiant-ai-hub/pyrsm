@@ -2,7 +2,7 @@ from importlib import import_module
 
 import polars as pl
 
-__version__ = "2.6.1"
+__version__ = "2.7.0"
 
 # Global Polars config: always print full tables (no row/column truncation)
 pl.Config.set_tbl_rows(-1)
@@ -80,10 +80,8 @@ _LAZY_FUNCTIONS = {
     "dtab": "pyrsm.interactive_table",
     "md": "pyrsm.utils",
     "register": "pyrsm.data",
-
     "render_summary_html": "pyrsm.summary",
     "render_summary_text": "pyrsm.summary",
-
 }
 
 
@@ -106,6 +104,4 @@ def __dir__():
     return sorted(list(_LAZY_MODULES) + list(_WRAPPER_MAP) + list(_LAZY_FUNCTIONS))
 
 
-__all__ = (
-    list(_LAZY_MODULES) + model_functions + basics_functions + list(_LAZY_FUNCTIONS)
-)
+__all__ = list(_LAZY_MODULES) + model_functions + basics_functions + list(_LAZY_FUNCTIONS)

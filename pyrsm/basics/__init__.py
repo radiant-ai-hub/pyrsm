@@ -52,6 +52,7 @@ try:
     from pyrsm.basics.correlation import correlation as _correlation
     from pyrsm.basics.cross_tabs import cross_tabs as _cross_tabs
     from pyrsm.basics.goodness import goodness as _goodness
+
     # ``prob_calc`` is also the name of a subpackage: once anything imports
     # pyrsm.basics.probability_calculator (which imports .prob_calc), Python sets
     # this module's ``prob_calc`` attribute to that subpackage and

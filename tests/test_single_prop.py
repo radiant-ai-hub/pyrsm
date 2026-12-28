@@ -146,9 +146,7 @@ class TestSinglePropEdgeCases:
 
     def test_single_prop_with_missing_values(self):
         """Test handling of missing values."""
-        df = pl.DataFrame(
-            {"response": ["yes", "no", "yes", None, "no", "yes", None, "no"]}
-        )
+        df = pl.DataFrame({"response": ["yes", "no", "yes", None, "no", "yes", None, "no"]})
         sp = single_prop(
             data=df,
             var="response",

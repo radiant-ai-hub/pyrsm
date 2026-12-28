@@ -15,8 +15,13 @@ from pyrsm.model.model import build_formula, check_formula, formula_term
 
 
 def _data(bad: str) -> pl.DataFrame:
-    return pl.DataFrame({"y": [1.0, 2.0, 4.0, 3.0, 6.0, 5.0], "x": [1.0, 2.0, 3.0, 4.0, 5.0, 7.0],
-                         bad: [0.0, 1.0, 0.0, 1.0, 1.0, 0.0]})
+    return pl.DataFrame(
+        {
+            "y": [1.0, 2.0, 4.0, 3.0, 6.0, 5.0],
+            "x": [1.0, 2.0, 3.0, 4.0, 5.0, 7.0],
+            bad: [0.0, 1.0, 0.0, 1.0, 1.0, 0.0],
+        }
+    )
 
 
 def _payload(marker: Path) -> str:
@@ -43,7 +48,13 @@ def test_a_column_name_never_runs(tmp_path, fit):
 def test_an_interaction_term_never_runs(tmp_path):
     marker = tmp_path / "ran"
     df = _data("z")
-    for term in (f"I(__import__('pathlib').Path({str(marker)!r}).touch())", "x:open", "x:z:I(x)", "C(x)", "x*z"):
+    for term in (
+        f"I(__import__('pathlib').Path({str(marker)!r}).touch())",
+        "x:open",
+        "x:z:I(x)",
+        "C(x)",
+        "x*z",
+    ):
         with pytest.raises(ValueError):
             rsm.model.regress({"d": df}, rvar="y", evar=["x", "z"], ivar=[term])
     assert not marker.exists()
@@ -61,7 +72,14 @@ def test_a_typed_formula_is_checked_without_evaluating(tmp_path):
     marker = tmp_path / "ran"
     cols = ["y", "x", "z"]
     assert check_formula("y ~ x + z + x:z + I(x^2) - 1", cols) == "y ~ x + z + x:z + I(x ** 2) - 1"
-    for formula in (f"y ~ {_payload(marker)}", "y ~ np.log(x)", "y ~ C(x)", "x", "y ~ w", "y ~ Q('x')"):
+    for formula in (
+        f"y ~ {_payload(marker)}",
+        "y ~ np.log(x)",
+        "y ~ C(x)",
+        "x",
+        "y ~ w",
+        "y ~ Q('x')",
+    ):
         with pytest.raises(ValueError):
             check_formula(formula, cols)
     assert not marker.exists()

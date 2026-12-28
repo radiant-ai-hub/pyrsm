@@ -16,9 +16,7 @@ EVAR = ["brand", "chocolate", "price", "nuts"]
 
 
 def _fit(mv_data):
-    return cbc(
-        {"choc": mv_data("choc")}, rvar="chosen", evar=EVAR, id="choice_id", alt="alt"
-    )
+    return cbc({"choc": mv_data("choc")}, rvar="chosen", evar=EVAR, id="choice_id", alt="alt")
 
 
 def test_cbc_construction(mv_data):
@@ -96,9 +94,12 @@ def test_cbc_predict_expand_grid(mv_data):
 
 def test_cbc_predict_cmd_string(mv_data):
     m = _fit(mv_data)
-    g1 = m.predict(pred_cmd="brand = c('Hershey','Godiva'); chocolate = Dark; price = 3.99; nuts = No")
-    g2 = m.predict(pred_cmd={"brand": ["Hershey", "Godiva"], "chocolate": "Dark",
-                             "price": 3.99, "nuts": "No"})
+    g1 = m.predict(
+        pred_cmd="brand = c('Hershey','Godiva'); chocolate = Dark; price = 3.99; nuts = No"
+    )
+    g2 = m.predict(
+        pred_cmd={"brand": ["Hershey", "Godiva"], "chocolate": "Dark", "price": 3.99, "nuts": "No"}
+    )
     assert g1.height == 2
     assert np.allclose(g1["probability"].to_numpy(), g2["probability"].to_numpy())
 
@@ -107,7 +108,11 @@ def test_cbc_interactions(mv_data):
     base = _fit(mv_data)
     inter = cbc(
         {"choc": mv_data("choc")},
-        rvar="chosen", evar=EVAR, id="choice_id", alt="alt", int="brand:nuts",
+        rvar="chosen",
+        evar=EVAR,
+        id="choice_id",
+        alt="alt",
+        int="brand:nuts",
     )
     # interaction terms add coefficients (brand has 2 non-base x nuts 1 non-base)
     assert inter.coeff.height > base.coeff.height
@@ -133,6 +138,12 @@ def test_cbc_store_and_summary_plot(mv_data, capsys):
 
 def test_cbc_data_filter(mv_data):
     df = mv_data("choc")
-    m = cbc({"choc": df}, rvar="chosen", evar=EVAR, id="choice_id", alt="alt",
-            data_filter="price <= 3.99")
+    m = cbc(
+        {"choc": df},
+        rvar="chosen",
+        evar=EVAR,
+        id="choice_id",
+        alt="alt",
+        data_filter="price <= 3.99",
+    )
     assert m.nobs < df.height

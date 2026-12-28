@@ -15,9 +15,7 @@ def test_varprop():
 
 
 def test_seprop():
-    assert (
-        seprop([1, 1, 1, 0, 0, 0]) == 0.2041241452319315
-    ), "Proportion standard error incorrect"
+    assert seprop([1, 1, 1, 0, 0, 0]) == 0.2041241452319315, "Proportion standard error incorrect"
 
 
 # create example df and wt vector for testing
@@ -73,10 +71,7 @@ def test_correlation():
     cr = correlation(df)
     assert round(cr.cr[2, 0], 3) == -0.493, "Correlations incorrect"
     df_nan = df.with_columns(
-        pl.when(pl.int_range(pl.len()) == 4)
-        .then(None)
-        .otherwise(pl.col("x"))
-        .alias("x")
+        pl.when(pl.int_range(pl.len()) == 4).then(None).otherwise(pl.col("x")).alias("x")
     )
     cr_nan = correlation(df_nan)
     assert round(cr_nan.cr[2, 0], 3) == -0.567, "Correlations with np.nan incorrect"

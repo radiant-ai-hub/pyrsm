@@ -1,6 +1,5 @@
 """pyrsm.data.compare_frames: strict equality plus actionable diagnostics."""
 
-import pandas as pd
 import polars as pl
 import pytest
 
@@ -74,7 +73,11 @@ def test_keyed_comparison_reports_duplicates_and_unmatched(expected):
 
 def test_keyed_comparison_matches_rows_regardless_of_order(expected):
     shuffled = expected.reverse().with_columns(
-        pl.when(pl.col("acctnum") == "10002").then(99).otherwise(pl.col("first")).cast(pl.Int32).alias("first")
+        pl.when(pl.col("acctnum") == "10002")
+        .then(99)
+        .otherwise(pl.col("first"))
+        .cast(pl.Int32)
+        .alias("first")
     )
     result = compare_frames(expected, shuffled, key="acctnum")
     first = {c.name: c for c in result.columns}["first"]

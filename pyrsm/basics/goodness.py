@@ -5,10 +5,10 @@ from typing import Literal
 import polars as pl
 
 import pyrsm.basics.display_utils as du
-from pyrsm.plot_utils import compose_plots
-from pyrsm.utils import check_dataframe, ifelse
 from pyrsm.data_scope import apply_scope, print_scope
 from pyrsm.plot_style import ALPHA, FILL, theme_pyrsm
+from pyrsm.plot_utils import compose_plots
+from pyrsm.utils import check_dataframe, ifelse
 
 
 @lru_cache(maxsize=1)
@@ -135,9 +135,7 @@ class goodness:
         self.observed = self.observed.with_columns(pl.lit(obs_total).alias("Total"))
 
         # Build expected DataFrame using polars
-        exp_data = {
-            sorted_keys[i]: [self.probs[i] * obs_total] for i in range(len(sorted_keys))
-        }
+        exp_data = {sorted_keys[i]: [self.probs[i] * obs_total] for i in range(len(sorted_keys))}
         self.expected = pl.DataFrame(exp_data)
         exp_total = sum(exp_data[k][0] for k in sorted_keys)
         self.expected = self.expected.with_columns(pl.lit(exp_total).alias("Total"))
@@ -184,7 +182,9 @@ class goodness:
             # Radiant's formatted report (pyrsm.report), as its Summary tab shows it
             from pyrsm.basics.report import goodness_report
 
-            return du.show_report(self, goodness_report(self, output=output, dec=dec), output=output, dec=dec)
+            return du.show_report(
+                self, goodness_report(self, output=output, dec=dec), output=output, dec=dec
+            )
         output = ifelse(isinstance(output, str), [output], output)
         self._validate_and_print_header()
 
@@ -233,15 +233,11 @@ class goodness:
                 print(self.expected)
 
             if "chisq" in output:
-                print(
-                    "\nContribution to chi-squared: (observed - expected) ^ 2 / expected"
-                )
+                print("\nContribution to chi-squared: (observed - expected) ^ 2 / expected")
                 print(self.chisq)
 
             if "dev_std" in output:
-                print(
-                    "\nDeviation standardized: (observed - expected) / sqrt(expected)\n"
-                )
+                print("\nDeviation standardized: (observed - expected) / sqrt(expected)\n")
                 print(self.stdev)
 
     def _summary_footer(self, dec: int = 2) -> None:
@@ -255,9 +251,7 @@ class goodness:
 
         # statistic and p-value with one more decimal than the tables, as radiant.basics
         p_val_str = du.format_pval(p_val, dec + 1)
-        print(
-            f"\nChi-squared: {round(chisq, dec + 1)} df ({self.nlev - 1}), p.value {p_val_str}"
-        )
+        print(f"\nChi-squared: {round(chisq, dec + 1)} df ({self.nlev - 1}), p.value {p_val_str}")
 
     def plot(
         self,
@@ -286,7 +280,9 @@ class goodness:
             cols = [c for c in df.columns if c != "Total"]
             values = [df[c].item() for c in cols]
             # An Enum keeps the bars in level order (plotnine sorts strings).
-            return pl.DataFrame({self.var: pl.Series(cols, dtype=pl.Enum(cols)), value_name: values})
+            return pl.DataFrame(
+                {self.var: pl.Series(cols, dtype=pl.Enum(cols)), value_name: values}
+            )
 
         plot_list = []
 
@@ -338,7 +334,9 @@ class goodness:
             plot_list.append(p)
 
         # Return single plot or first plot if multiple requested
-        combined = compose_plots(plot_list, ncol=1, width_per_col=7, height_per_row=4.5)  # stacked, as radiant.basics
+        combined = compose_plots(
+            plot_list, ncol=1, width_per_col=7, height_per_row=4.5
+        )  # stacked, as radiant.basics
         if combined is None:
             raise ValueError("No valid plot type specified.")
         return combined

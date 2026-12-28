@@ -20,9 +20,14 @@ DF = pl.DataFrame({"id": range(1, 101), "g": ["x", "y"] * 50})
 
 
 def test_sampling_prints_its_rows():
-    s = rsm.design.sampling({"d": DF}, vars=["id"], sample_size=5, data_filter="id > 10", sort="-id", slice="1:50")
+    s = rsm.design.sampling(
+        {"d": DF}, vars=["id"], sample_size=5, data_filter="id > 10", sort="-id", slice="1:50"
+    )
     text = _text(s)
-    assert "Data       : d\nFilter     : id > 10\nSort       : -id\nSlice      : 1:50\nVariables  : id" in text
+    assert (
+        "Data       : d\nFilter     : id > 10\nSort       : -id\nSlice      : 1:50\nVariables  : id"
+        in text
+    )
     assert s.selected["id"].max() <= 100 and s.selected["id"].min() >= 51
 
 
@@ -36,10 +41,14 @@ def test_randomizer_prints_its_rows_and_tables():
 
 
 def test_pivot_rows_and_columns_follow_the_levels():
-    df = pl.DataFrame({
-        "a": pl.Series(["3rd", "1st", "2nd", "1st", "3rd"], dtype=pl.Enum(["1st", "2nd", "3rd"])),
-        "b": pl.Series(["no", "yes", "no", "no", "yes"], dtype=pl.Enum(["yes", "no"])),
-    })
+    df = pl.DataFrame(
+        {
+            "a": pl.Series(
+                ["3rd", "1st", "2nd", "1st", "3rd"], dtype=pl.Enum(["1st", "2nd", "3rd"])
+            ),
+            "b": pl.Series(["no", "yes", "no", "no", "yes"], dtype=pl.Enum(["yes", "no"])),
+        }
+    )
     out = rsm.eda.pivot(df, rows="a", cols="b", totals=True)
     assert out["a"].to_list() == ["1st", "2nd", "3rd", "Total"]
     assert out.columns == ["a", "yes", "no", "Total"]

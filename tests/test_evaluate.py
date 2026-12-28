@@ -37,46 +37,126 @@ def _matches_r(py: pl.DataFrame, name: str, key: list[str], cols: list[str]) -> 
         np.testing.assert_allclose(
             joined[c].cast(pl.Float64).to_numpy(),
             joined[f"{c}_r"].cast(pl.Float64).to_numpy(),
-            rtol=1e-6, atol=1e-6, err_msg=f"{name}.{c}",
+            rtol=1e-6,
+            atol=1e-6,
+            err_msg=f"{name}.{c}",
         )
 
 
 def test_evalbin_matches_radiant(dvd):
-    ev = evalbin({"dvd": dvd}, ["pred_logit", "pred_rnd"], "buy", lev="yes", qnt=10,
-                 cost=1, margin=6, train="Both", data_filter="training == 1")
-    _matches_r(ev.dataset, "evalbin", ["pred", "bins"], [
-        "nr_obs", "nr_resp", "resp_rate", "gains", "profit", "ROME", "cum_prop",
-        "cum_resp", "cum_resp_rate", "cum_lift", "cum_gains",
-    ])
+    ev = evalbin(
+        {"dvd": dvd},
+        ["pred_logit", "pred_rnd"],
+        "buy",
+        lev="yes",
+        qnt=10,
+        cost=1,
+        margin=6,
+        train="Both",
+        data_filter="training == 1",
+    )
+    _matches_r(
+        ev.dataset,
+        "evalbin",
+        ["pred", "bins"],
+        [
+            "nr_obs",
+            "nr_resp",
+            "resp_rate",
+            "gains",
+            "profit",
+            "ROME",
+            "cum_prop",
+            "cum_resp",
+            "cum_resp_rate",
+            "cum_lift",
+            "cum_gains",
+        ],
+    )
 
 
 def test_confusion_matches_radiant(dvd):
-    cnf = confusion({"dvd": dvd}, ["pred_logit", "pred_rnd"], "buy", lev="yes", cost=1,
-                    margin=6, train="Both", data_filter="training == 1")
-    _matches_r(cnf.dataset, "confusion", ["Type", "Predictor"], [
-        "TP", "FP", "TN", "FN", "total", "TPR", "TNR", "precision", "Fscore", "RIG",
-        "accuracy", "kappa", "profit", "index", "ROME", "contact", "AUC",
-    ])
+    cnf = confusion(
+        {"dvd": dvd},
+        ["pred_logit", "pred_rnd"],
+        "buy",
+        lev="yes",
+        cost=1,
+        margin=6,
+        train="Both",
+        data_filter="training == 1",
+    )
+    _matches_r(
+        cnf.dataset,
+        "confusion",
+        ["Type", "Predictor"],
+        [
+            "TP",
+            "FP",
+            "TN",
+            "FN",
+            "total",
+            "TPR",
+            "TNR",
+            "precision",
+            "Fscore",
+            "RIG",
+            "accuracy",
+            "kappa",
+            "profit",
+            "index",
+            "ROME",
+            "contact",
+            "AUC",
+        ],
+    )
 
 
 def test_uplift_matches_radiant(dvd):
-    up = uplift({"dvd": dvd}, ["pred_logit", "pred_rnd"], "buy", tvar="treat", lev="yes",
-                tlev="yes", qnt=10, cost=1, margin=6)
-    _matches_r(up.dataset, "uplift", ["pred", "bins"], [
-        "cum_prop", "T_resp", "T_n", "C_resp", "C_n", "incremental_resp",
-        "incremental_profit", "inc_uplift", "uplift",
-    ])
+    up = uplift(
+        {"dvd": dvd},
+        ["pred_logit", "pred_rnd"],
+        "buy",
+        tvar="treat",
+        lev="yes",
+        tlev="yes",
+        qnt=10,
+        cost=1,
+        margin=6,
+    )
+    _matches_r(
+        up.dataset,
+        "uplift",
+        ["pred", "bins"],
+        [
+            "cum_prop",
+            "T_resp",
+            "T_n",
+            "C_resp",
+            "C_n",
+            "incremental_resp",
+            "incremental_profit",
+            "inc_uplift",
+            "uplift",
+        ],
+    )
 
 
 def test_evalreg_matches_radiant(diamonds):
-    ev = evalreg({"diamonds": diamonds}, ["pred_lm", "pred_rnd"], "price", train="Both",
-                 data_filter="training == 1")
+    ev = evalreg(
+        {"diamonds": diamonds},
+        ["pred_lm", "pred_rnd"],
+        "price",
+        train="Both",
+        data_filter="training == 1",
+    )
     _matches_r(ev.dat, "evalreg", ["Type", "Predictor"], ["n", "Rsq", "RMSE", "MAE"])
 
 
 def test_test_rows_are_the_complement_of_the_scope(diamonds):
-    ev = evalreg({"diamonds": diamonds}, "pred_lm", "price", train="Both",
-                 data_filter="training == 1")
+    ev = evalreg(
+        {"diamonds": diamonds}, "pred_lm", "price", train="Both", data_filter="training == 1"
+    )
     n = dict(zip(ev.dat["Type"], ev.dat["n"]))
     assert n["Training"] + n["Test"] == diamonds.height
     assert n["Training"] == diamonds["training"].sum()
@@ -132,7 +212,7 @@ def _ggplots(result):
 @pytest.mark.parametrize("kind", ["lift", "gains", "profit", "expected_profit", "rome"])
 @pytest.mark.parametrize("preds", [["pred_logit"], ["pred_logit", "pred_rnd"]])
 def test_evalbin_plots_are_pyrsm_plotnine(dvd, kind, preds):
-    g, = _ggplots(evalbin(dvd, preds, "buy", lev="yes", margin=6).plot(kind))
+    (g,) = _ggplots(evalbin(dvd, preds, "buy", lev="yes", margin=6).plot(kind))
     g.draw()
 
 
@@ -142,8 +222,11 @@ def test_evalbin_plots_return_one_per_request(dvd):
 
 @pytest.mark.parametrize("kind", ["inc_uplift", "uplift", "inc_profit"])
 def test_uplift_plots_are_pyrsm_plotnine(dvd, kind):
-    g, = _ggplots(uplift(dvd, ["pred_logit", "pred_rnd"], "buy", tvar="treat", lev="yes",
-                         tlev="yes").plot(kind))
+    (g,) = _ggplots(
+        uplift(dvd, ["pred_logit", "pred_rnd"], "buy", tvar="treat", lev="yes", tlev="yes").plot(
+            kind
+        )
+    )
     g.draw()
 
 
@@ -161,9 +244,12 @@ def test_summaries_print(dvd, diamonds, capsys):
     uplift(dvd, "pred_logit", "buy", tvar="treat", lev="yes", tlev="yes").summary()
     evalreg(diamonds, "pred_lm", "price").summary()
     out = capsys.readouterr().out
-    for header in ("Evaluate predictions for binary response models", "Confusion matrix",
-                   "Evaluate uplift for binary response models",
-                   "Evaluate predictions for regression models"):
+    for header in (
+        "Evaluate predictions for binary response models",
+        "Confusion matrix",
+        "Evaluate uplift for binary response models",
+        "Evaluate predictions for regression models",
+    ):
         assert header in out
 
 
@@ -178,23 +264,38 @@ def test_boolean_response(dvd):
     ev = evalbin(d, "pred_logit", "bought", lev="true", margin=6)
     ref = evalbin(dvd, "pred_logit", "buy", lev="yes", margin=6)
     assert ev.lev == "true"
-    np.testing.assert_allclose(ev.dataset["cum_gains"].to_numpy(), ref.dataset["cum_gains"].to_numpy())
+    np.testing.assert_allclose(
+        ev.dataset["cum_gains"].to_numpy(), ref.dataset["cum_gains"].to_numpy()
+    )
 
 
 def test_a_test_filter_picks_the_test_rows(diamonds):
     """Training rows from the filter, test rows from their own filter."""
-    ev = evalreg(diamonds, pred=["pred_lm"], rvar="price", train="Both",
-                 data_filter="training == 1", test_filter="training == 0 and price > 2000")
+    ev = evalreg(
+        diamonds,
+        pred=["pred_lm"],
+        rvar="price",
+        train="Both",
+        data_filter="training == 1",
+        test_filter="training == 0 and price > 2000",
+    )
     assert ev.dat_list["Training"].height == (diamonds["training"] == 1).sum()
-    assert ev.dat_list["Test"].height == ((diamonds["training"] == 0) & (diamonds["price"] > 2000)).sum()
+    assert (
+        ev.dat_list["Test"].height
+        == ((diamonds["training"] == 0) & (diamonds["price"] > 2000)).sum()
+    )
     assert "Test filter : training == 0 and price > 2000" in _out(ev)
 
 
 def test_test_rows_need_only_a_test_filter(diamonds):
-    ev = evalreg(diamonds, pred=["pred_lm"], rvar="price", train="Test", test_filter="training == 0")
+    ev = evalreg(
+        diamonds, pred=["pred_lm"], rvar="price", train="Test", test_filter="training == 0"
+    )
     assert ev.dat_list["Test"].height == (diamonds["training"] == 0).sum()
     with pytest.raises(ValueError, match="filter or a slice is required"):
-        evalreg(diamonds, pred=["pred_lm"], rvar="price", train="Training", test_filter="training == 0")
+        evalreg(
+            diamonds, pred=["pred_lm"], rvar="price", train="Training", test_filter="training == 0"
+        )
 
 
 def _out(ev) -> str:
@@ -212,8 +313,15 @@ def test_evalbin_counts_are_integers(dvd):
     ev = evalbin({"dvd": dvd}, ["pred_logit"], "buy", lev="yes", cost=1, margin=6)
     for c in ("nr_obs", "nr_resp", "profit", "cum_resp"):
         assert ev.dataset[c].dtype == pl.Int64
-    assert confusion({"dvd": dvd}, ["pred_logit"], "buy", lev="yes", cost=1, margin=6).dataset["profit"].dtype == pl.Int64
-    fractional = evalbin({"dvd": dvd}, ["pred_logit"], "buy", lev="yes", cost=0.5, margin=6, scale=1.5)
+    assert (
+        confusion({"dvd": dvd}, ["pred_logit"], "buy", lev="yes", cost=1, margin=6)
+        .dataset["profit"]
+        .dtype
+        == pl.Int64
+    )
+    fractional = evalbin(
+        {"dvd": dvd}, ["pred_logit"], "buy", lev="yes", cost=0.5, margin=6, scale=1.5
+    )
     assert fractional.dataset["profit"].dtype == pl.Float64
 
 
@@ -225,8 +333,14 @@ def test_evalbin_header_lists_cost_and_margin(dvd, capsys):
 
 def test_evalbin_curves_keep_one_order(dvd):
     # every plot lists (and colours) the predictors in the same order
-    ev = evalbin({"dvd": dvd}, ["pred_rnd", "pred_logit"], "buy", lev="yes", train="Both",
-                 data_filter="training == 1")
+    ev = evalbin(
+        {"dvd": dvd},
+        ["pred_rnd", "pred_logit"],
+        "buy",
+        lev="yes",
+        train="Both",
+        data_filter="training == 1",
+    )
     first = list(dict.fromkeys(ev.dataset["pred"].to_list()))
     origin = ev._with_origin(["cum_prop", "cum_gains"])
     assert list(dict.fromkeys(origin["pred"].to_list())) == first

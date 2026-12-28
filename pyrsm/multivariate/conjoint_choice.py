@@ -37,6 +37,8 @@ import numpy as np
 import pandas as pd
 import polars as pl
 
+from pyrsm._logit import clogit_fit as _mnl_fit
+from pyrsm._logit import segment_probs as _segment_probs
 from pyrsm.basics import display_utils as du
 from pyrsm.data_scope import apply_scope, print_scope
 from pyrsm.model.model import sig_stars, sim_prediction
@@ -44,8 +46,6 @@ from pyrsm.utils import cat_levels, check_dataframe
 
 from ._attribute_levels import MAX_LEVELS, few_valued, level_labels, level_text
 from ._plotting import as_plot_result
-from pyrsm._logit import clogit_fit as _mnl_fit
-from pyrsm._logit import segment_probs as _segment_probs
 
 __all__ = ["conjoint_choice"]
 
@@ -193,7 +193,9 @@ class conjoint_choice:
         self.nobs = data.height
         self.nobs_dropped = self.nobs_all - self.nobs
         if self.price and (self.price not in self.evar or not data[self.price].dtype.is_numeric()):
-            raise ValueError(f"The price attribute '{self.price}' must be a numeric attribute in evar")
+            raise ValueError(
+                f"The price attribute '{self.price}' must be a numeric attribute in evar"
+            )
 
         # a numeric attribute with a few values is a categorical one: its
         # values become levels, lowest first
@@ -521,7 +523,11 @@ class conjoint_choice:
         if data_cmd is not None and data_cmd != "":
             pred = pred.with_columns(
                 [
-                    pl.lit(v).alias(k) if k in self.as_categorical else pl.lit(v).cast(pred[k].dtype).alias(k)
+                    (
+                        pl.lit(v).alias(k)
+                        if k in self.as_categorical
+                        else pl.lit(v).cast(pred[k].dtype).alias(k)
+                    )
                     for k, v in data_cmd.items()
                 ]
             )
@@ -542,7 +548,11 @@ class conjoint_choice:
         pred = pred.with_columns(pl.Series("utility", util), pl.Series("prediction", prob))
         if dec is not None:
             pred = pred.with_columns(
-                [pl.col(c).round(dec) for c in pred.columns if pred[c].dtype in (pl.Float64, pl.Float32)]
+                [
+                    pl.col(c).round(dec)
+                    for c in pred.columns
+                    if pred[c].dtype in (pl.Float64, pl.Float32)
+                ]
             )
         return pred
 
@@ -569,9 +579,20 @@ class conjoint_choice:
             ``pyrsm.multivariate.conjoint``).
         """
         from plotnine import (
-            aes, coord_cartesian, coord_flip, element_text, geom_col, geom_errorbar,
-            geom_hline, geom_line, geom_point, ggplot, labs, scale_x_discrete,
-            scale_y_log10, theme,
+            aes,
+            coord_cartesian,
+            coord_flip,
+            element_text,
+            geom_col,
+            geom_errorbar,
+            geom_hline,
+            geom_line,
+            geom_point,
+            ggplot,
+            labs,
+            scale_x_discrete,
+            scale_y_log10,
+            theme,
         )
         from scipy.stats import norm
 

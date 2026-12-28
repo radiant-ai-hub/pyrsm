@@ -189,9 +189,7 @@ class TestValidation:
         assert any(e.code == "no_objective" for e in opt.errors)
 
     def test_unknown_objective_variable(self):
-        opt = optimize(
-            {"variables": {"x": {}}, "objective": {"x": 1, "z": 2}, "constraints": []}
-        )
+        opt = optimize({"variables": {"x": {}}, "objective": {"x": 1, "z": 2}, "constraints": []})
         assert any(e.code == "unknown_objective_var" for e in opt.errors)
 
     def test_unknown_constraint_variable(self):
@@ -215,9 +213,7 @@ class TestValidation:
         assert any(e.code == "bad_sense" for e in opt.errors)
 
     def test_bad_bounds(self):
-        opt = optimize(
-            {"variables": {"x": {"min": 10, "max": 1}}, "objective": {"x": 1}}
-        )
+        opt = optimize({"variables": {"x": {"min": 10, "max": 1}}, "objective": {"x": 1}})
         assert any(e.code == "bad_bounds" for e in opt.errors)
 
     def test_errors_block_solving(self):
@@ -329,9 +325,7 @@ class TestPlot:
         assert type(p).__name__ == "ggplot"
 
     def test_plot_rejects_non_two_var(self):
-        opt = optimize(
-            {"variables": {"x": {"min": 0}}, "objective": {"x": 1}, "constraints": []}
-        )
+        opt = optimize({"variables": {"x": {"min": 0}}, "objective": {"x": 1}, "constraints": []})
         with pytest.raises(ValueError):
             opt.plot()
 

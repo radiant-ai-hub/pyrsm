@@ -117,9 +117,7 @@ def test_compare_means_handles_basics_data(load_basics_dataset):
 
     assert cm.name == "salary"
     assert set(cm.levels) == expected_levels
-    assert {"mean", "n", "n_missing", "sd", "se", "me"}.issubset(
-        cm.descriptive_stats.columns
-    )
+    assert {"mean", "n", "n_missing", "sd", "se", "me"}.issubset(cm.descriptive_stats.columns)
 
     ci_cols = ci_label("less", 0.95)
     assert list(cm.comp_stats.columns[7:9]) == ci_cols
@@ -187,17 +185,12 @@ def test_compare_means_wilcox_and_summary_columns(load_basics_dataset):
 
     ci_cols = ci_label("greater", 0.9)
     assert list(cm.comp_stats.columns[7:9]) == ci_cols
-    assert (
-        cm.comp_stats.select(["Null hyp.", "Alt. hyp.", "diff", "p.value", ""]).width
-        == 5
-    )
+    assert cm.comp_stats.select(["Null hyp.", "Alt. hyp.", "diff", "p.value", ""]).width == 5
     assert cm.sample_type == "independent"
 
 
 def test_compare_means_raises_for_paired_size_mismatch():
-    df = pl.DataFrame(
-        {"group": ["a", "a", "a", "b", "b", "b", "b", "b"], "value": range(1, 9)}
-    )
+    df = pl.DataFrame({"group": ["a", "a", "a", "b", "b", "b", "b", "b"], "value": range(1, 9)})
 
     with pytest.raises(ValueError):
         compare_means(df, var1="group", var2="value", sample_type="paired")

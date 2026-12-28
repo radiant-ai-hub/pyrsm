@@ -13,13 +13,13 @@ import re
 import numpy as np
 import polars as pl
 
+from pyrsm.basics import display_utils as du
+from pyrsm.data_scope import apply_scope, print_scope
 from pyrsm.utils import cat_levels
 
 from ._attribute_levels import MAX_LEVELS, few_valued, level_labels, level_text
 from ._plotting import as_plot_result
 from ._utils import get_data, get_vars
-from pyrsm.data_scope import apply_scope, print_scope
-from pyrsm.basics import display_utils as du
 
 __all__ = ["conjoint", "store_predictions"]
 
@@ -205,7 +205,10 @@ class conjoint:
             )
             # rows left out of the estimation may hold other values: missing
             self.data = self.data.with_columns(
-                [level_text(self.data, v).cast(pl.Enum(labels), strict=False) for v, labels in few.items()]
+                [
+                    level_text(self.data, v).cast(pl.Enum(labels), strict=False)
+                    for v, labels in few.items()
+                ]
             )
 
         # Level order of each categorical attribute (Enum order, else order of
@@ -215,9 +218,13 @@ class conjoint:
         for v in self.evar:
             s = sub[v]
             if isinstance(s.dtype, (pl.Enum, pl.Categorical)) or s.dtype in (
-                pl.Utf8, pl.String, pl.Boolean
+                pl.Utf8,
+                pl.String,
+                pl.Boolean,
             ):
-                self._levels[v] = [str(x) for x in cat_levels(s.cast(pl.Utf8) if s.dtype == pl.Boolean else s)]
+                self._levels[v] = [
+                    str(x) for x in cat_levels(s.cast(pl.Utf8) if s.dtype == pl.Boolean else s)
+                ]
         self.numeric = [v for v in self.evar if v not in self._levels]
         # the part-worth table needs categorical attributes only
         many = f" (more than {max_levels} values)" if max_levels and max_levels > 0 else ""
@@ -233,9 +240,7 @@ class conjoint:
         # ensure attributes are ordered pandas categoricals with the base level
         # first, so patsy/statsmodels uses Enum/observed order (not alphabetical)
         for v in self._levels:
-            pdf[v] = pd.Categorical(
-                pdf[v].astype(str), categories=self._levels[v], ordered=True
-            )
+            pdf[v] = pd.Categorical(pdf[v].astype(str), categories=self._levels[v], ordered=True)
 
         self.model_list = {}
         if by == "none":
@@ -297,7 +302,6 @@ class conjoint:
         # group) and drop aliased terms instead of splitting their effect with
         # a pseudo-inverse. Aliased terms get a coefficient (and part-worth) of
         # 0 and are left out of the coefficient table, as in Radiant.
-        import pandas as pd
 
         from ._lm import fit_like_r
 
@@ -375,7 +379,9 @@ class conjoint:
         ylim = {}
         for v in self.evar:
             lo, hi = mins[v], maxs[v]
-            if hi > abs(lo):
+            # A tie (e.g., -1.333 and 1.333) extends the lower limit, as in Radiant;
+            # without the tolerance rounding in the last digit decides.
+            if hi > abs(lo) and not np.isclose(hi, abs(lo), rtol=1e-9, atol=0):
                 hi = hi + maxrange - ranges[v]
             else:
                 lo = lo - (maxrange - ranges[v])
@@ -390,7 +396,12 @@ class conjoint:
         return show, self.model_list[show]
 
     def summary(
-        self, show=None, mc_diag: bool = False, additional: bool = False, dec: int = 3, plain: bool = True
+        self,
+        show=None,
+        mc_diag: bool = False,
+        additional: bool = False,
+        dec: int = 3,
+        plain: bool = True,
     ) -> None:
         """
         Summarize the conjoint analysis.
@@ -412,7 +423,9 @@ class conjoint:
         """
         if not plain and du.is_notebook():
             # Radiant's formatted report (pyrsm.report), as its Summary tab shows it
-            return du.show_text_report(self, "conjoint", show=show, mc_diag=mc_diag, additional=additional, dec=dec)
+            return du.show_text_report(
+                self, "conjoint", show=show, mc_diag=mc_diag, additional=additional, dec=dec
+            )
 
         from pyrsm.model.model import model_fit, sig_stars
 
@@ -433,8 +446,12 @@ class conjoint:
 
         def fixed(df, cols):
             # fixed decimals (0.000, 8.500), as Radiant prints them
-            return df.with_columns([pl.col(c).map_elements(
-                lambda x: f"{x:.{dec}f}", return_dtype=pl.Utf8) for c in cols])
+            return df.with_columns(
+                [
+                    pl.col(c).map_elements(lambda x: f"{x:.{dec}f}", return_dtype=pl.Utf8)
+                    for c in cols
+                ]
+            )
 
         if m["PW"] is None:
             print("Conjoint part-worths:")
@@ -485,8 +502,11 @@ class conjoint:
         _, m = self._active(show)
         v = gvif(m["model"], dec=dec)
         out = pl.DataFrame(
-            {"term": [str(t) for t in v.index], "VIF": v["vif"].astype(float).round(dec),
-             "Rsq": v["Rsq"].astype(float).round(dec)}
+            {
+                "term": [str(t) for t in v.index],
+                "VIF": v["vif"].astype(float).round(dec),
+                "Rsq": v["Rsq"].astype(float).round(dec),
+            }
         )
         return out.sort("VIF", descending=True, maintain_order=True)
 
@@ -589,8 +609,7 @@ class conjoint:
             multi = [k for k, v in cmd.items() if len(v) != 1]
             if multi:
                 raise ValueError(
-                    "With data, pred_cmd can set a single value per attribute: "
-                    + ", ".join(multi)
+                    "With data, pred_cmd can set a single value per attribute: " + ", ".join(multi)
                 )
             d = d.with_columns([pl.lit(v[0]).alias(k) for k, v in cmd.items()])
             pred_pl = self._coerce_levels(d).select(self.evar)
@@ -603,9 +622,7 @@ class conjoint:
             grid = {k: [r[i] for r in rows] for i, k in enumerate(keys)}
             plug = self._plug_values()
             others = [v for v in self.evar if v not in cmd]
-            pred_pl = pl.DataFrame(
-                {**{v: [plug[v]] * len(rows) for v in others}, **grid}
-            )
+            pred_pl = pl.DataFrame({**{v: [plug[v]] * len(rows) for v in others}, **grid})
             pred_pl = self._coerce_levels(pred_pl)
         elif data is None:
             pred_pl = None

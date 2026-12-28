@@ -15,13 +15,13 @@ from __future__ import annotations
 import numpy as np
 import polars as pl
 
+from pyrsm.basics import display_utils as du
+from pyrsm.data_scope import apply_scope, print_dropped, print_scope
 from pyrsm.utils import format_nr
 
 from ._plotting import as_plot_result
 from ._utils import get_data, get_vars, gower_dist, is_categorical
-from pyrsm.data_scope import apply_scope, print_dropped, print_scope
 from ._utils import r_scale as _standardize
-from pyrsm.basics import display_utils as du
 
 __all__ = ["hclus"]
 
@@ -308,9 +308,7 @@ class hclus:
             if len(set(raw_labels)) == len(raw_labels):
                 self.row_labels = raw_labels
             else:
-                print(
-                    "** Label variable is not unique; using row numbers instead **"
-                )
+                print("** Label variable is not unique; using row numbers instead **")
                 self.row_labels = [str(i + 1) for i in range(sub.height)]
             sub = sub.select(self.vars)
         else:
@@ -320,9 +318,7 @@ class hclus:
         self.any_categorical = any(cat)
         # Radiant forces Gower distance when categorical variables are present.
         if self.any_categorical and distance != "gower":
-            print(
-                "** Categorical variables selected; using Gower distance **"
-            )
+            print("** Categorical variables selected; using Gower distance **")
             distance = "gower"
         self.distance = distance
 
@@ -402,7 +398,10 @@ class hclus:
         hmax = h.max() if len(h) else 1.0
         hn = (h / hmax if hmax > 0 else h)[::-1]
         k = min(max_clus, len(hn))
-        change = [float(abs((hn[i + 1] - hn[i]) / hn[i])) if i + 1 < len(hn) and hn[i] else None for i in range(k)]
+        change = [
+            float(abs((hn[i + 1] - hn[i]) / hn[i])) if i + 1 < len(hn) and hn[i] else None
+            for i in range(k)
+        ]
         return pl.DataFrame(
             {
                 "Clusters": list(range(1, k + 1)),
@@ -428,9 +427,7 @@ class hclus:
         valid = ("dendro", "scree", "change")
         unknown = [p for p in plots if p not in valid]
         if unknown:
-            raise ValueError(
-                f"Unknown plot type(s) {unknown}. Choose from {list(valid)}."
-            )
+            raise ValueError(f"Unknown plot type(s) {unknown}. Choose from {list(valid)}.")
         out = []
         for ptype in plots:
             if ptype == "dendro":
@@ -559,9 +556,7 @@ class hclus:
         else:  # change
             change = np.abs((heights_norm[1:] - heights_norm[:-1]) / heights_norm[:-1])
             labels = [f"{i + 1}-{i + 2}" for i in range(len(change))]
-            dat = pl.DataFrame(
-                {"nr_clus": labels, "bump": [float(v) for v in change]}
-            ).to_pandas()
+            dat = pl.DataFrame({"nr_clus": labels, "bump": [float(v) for v in change]}).to_pandas()
             # keep the order of the labels ("10-11" must not sort before "2-3")
             dat["nr_clus"] = pd.Categorical(labels, categories=labels, ordered=True)
             return (

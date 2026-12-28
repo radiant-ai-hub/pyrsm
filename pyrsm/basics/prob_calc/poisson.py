@@ -45,6 +45,7 @@ def prob_pois(lamb, lb=None, ub=None, plb=None, pub=None):
             plb = 0
         elif plb > 1:
             plb = 1
+
     # Probability bounds map to the smallest value whose cumulative
     # probability reaches the bound (R's qpois), then get the same
     # discrete table as a value bound.
